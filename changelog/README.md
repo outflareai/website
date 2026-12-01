@@ -4,9 +4,13 @@ One file per day for what reached Outflare Cloud, named by the date in UTC. A da
 
 Also at https://outflare.ai/changelog/, as JSON at https://outflare.ai/changelog.json and as RSS at https://outflare.ai/changelog.xml. These files are generated from `src/data/changelog/`; edit those, then run `node scripts/changelog.mjs render`.
 
+## December 2026
+
+- [2026.12.01](2026/2026-12-01.md): 1 change (in progress)
+
 ## November 2026
 
-- [2026.11.30](2026/2026-11-30.md): 31 changes (in progress)
+- [2026.11.30](2026/2026-11-30.md): 31 changes
 - [2026.11.29](2026/2026-11-29.md): 18 changes
 - [2026.11.28](2026/2026-11-28.md): 45 changes
 - [2026.11.27](2026/2026-11-27.md): 29 changes
