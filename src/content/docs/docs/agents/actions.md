@@ -40,12 +40,30 @@ From then on the token reads as before, and each change it makes is an action. O
 | Your rules say | The agent gets | What happens |
 | --- | --- | --- |
 | **Run** | The normal answer | It runs, and is kept as a change that ran (or failed) |
+| Nothing for this agent, and the change is a [low-risk kind](#low-risk-changes-run-on-their-own) | The normal answer | It runs, and is kept as a change a company rule ran |
 | **Hold**, or nothing matches | `202` with the held `action` | Nothing changes until a person approves it |
 | **Refuse** | `403 action_refused` | Nothing changes |
 
-A new agent has no rules, so it starts out asking for everything.
+A new agent has no rules of its own: everyday, low-risk changes run under the company's rules, and everything else waits for you.
 
 **Always a person.** These wait for a person whatever the rules say: mailboxes, sending servers, senders, sign-ins, API tokens, webhooks, connections, email providers, the suppression list, company context, one-off emails, and the fixes that [fix autonomy](/docs/guides/fix-autonomy/) holds. Every email still passes the [policy check](/docs/concepts/policy-check/).
+
+## Low-risk changes run on their own
+
+Everyday work that stays inside Outflare, keeps its history and can be undone runs without asking, for every agent in the company. You see and change it at the top of **Agents → Rules**:
+
+| Kind | What it covers |
+| --- | --- |
+| Customer records | Adding, changing, archiving, merging, linking and importing people and companies |
+| CRM | Activities and notes, saved views, moving a deal to another stage, partnership prospects |
+| How your data is set up | Record types, fields, option lists and sub-sources |
+| Lists | Smart lists, and adding and taking people off lists |
+| What Outflare knows | Memories, brand facts, personas, findings and suggested answers |
+| Goals and work | Goals, projects, tasks and decisions |
+
+Each kind has its own switch, and one switch turns them all off. A rule for one agent still wins, so a rule that holds or refuses a change still does. Sending, spending money and deleting always wait for you. Publishing, connections, members and settings wait too, unless you tick **Always approve** on one. Every change is still listed under **All changes**.
+
+With the API: `GET` and `PATCH /v1/workspaces/{ws}/agent-rules` (`{"modes": {"records": "hold"}}` or `{"enabled": false}`); agents read them with the MCP tool `get_company_agent_rules`.
 
 ## Rules for an agent
 
@@ -88,7 +106,7 @@ curl -X POST "$OUTFLARE_URL/v1/workspaces/$WS/action-grants" \
 
 ## Always approve
 
-Every waiting change has **Always approve this from now on**. Tick it and approve, and the agent makes changes of that kind on its own from then on, for every item of the kind, not only the one you approved: approve one edit to a customer record, and the agent's next edits to any record in that brand run without asking. **Narrow it down** adds a daily limit, or fields that must match this change.
+Every waiting change has **Always approve this from now on**. Rules you set for an app you connected stay when it connects again. Tick it and approve, and the agent makes changes of that kind on its own from then on, for every item of the kind, not only the one you approved: approve one edit to a customer record, and the agent's next edits to any record in that brand run without asking. **Narrow it down** adds a daily limit, or fields that must match this change.
 
 When you tick several changes and press **Approve**, a box lists each kind of change in them (for example "Change or archive a customer record, 48 changes"), each with its own tick. After you approve, a message says what the new rule allows, with **Undo**. Every rule is under **What agents may do**, **Rules**, in words, and you can remove it there. **Waiting for you** links there too.
 
