@@ -68,6 +68,7 @@ export const areas: Record<string, string> = {
 	records: 'Customer records',
 	connectors: 'Connectors',
 	api: 'API, SDK, MCP and CLI',
+	'developer-setup': 'Developer setup',
 	workspace: 'Workspace and settings',
 	'self-hosting': 'Self-hosting',
 	general: 'Everything else',
