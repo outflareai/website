@@ -1,6 +1,6 @@
 ---
 title: Support assistant
-description: An AI assistant that answers your customers' chats and emails in a few short sentences from your approved knowledge, asks one question back, or hands the conversation to your team with the reason.
+description: An AI assistant that answers customer chats and emails from your approved knowledge, asks one question back, or hands the conversation to your team.
 sidebar:
   order: 17
 ---

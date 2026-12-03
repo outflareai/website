@@ -1,6 +1,6 @@
 ---
 title: Connectors
-description: How Outflare connects to verification services, mailbox suppliers, other sequencers, CRMs, calendars, website analytics, SEO tools and DNS, with an API key or an OAuth sign-in, for people and agents alike.
+description: How Outflare connects to verifiers, mailbox suppliers, sequencers, CRMs, calendars, analytics, SEO tools and DNS, with an API key or OAuth sign-in.
 sidebar:
   order: 0
 ---

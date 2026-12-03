@@ -1,6 +1,6 @@
 ---
 title: Paid media
-description: Read spend, clicks and platform conversions from every ad network you connect, per brand, send your own conversions back, and act on suggestions, tests, targeting and new ads, with your own ad accounts.
+description: Read spend, clicks and conversions from every ad network you connect, per brand, send your own conversions back, and act on suggestions and tests.
 sidebar:
   order: 5
 ---

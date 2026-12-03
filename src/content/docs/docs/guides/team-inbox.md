@@ -1,6 +1,6 @@
 ---
 title: Team inbox
-description: Support for customer conversations and the Inbox for replies to outreach, with views, teams, private notes, looping teammates in, saved replies, Online and Away for chats, alerts for new chats and a hand-off to sales.
+description: Support for customer conversations and the Inbox for outreach replies, with views, teams, private notes, saved replies and a hand-off to sales.
 sidebar:
   order: 8
 ---

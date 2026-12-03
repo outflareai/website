@@ -1,6 +1,6 @@
 ---
 title: AI models
-description: Choose the AI model that plans missions and runs Outflare's own agent (Claude, OpenAI, Gemini, Mistral, xAI, DeepSeek, or a router such as OpenRouter) with your own API key, and how that key and your spend are kept safe.
+description: "Choose the AI model that runs Outflare's own agent (Claude, OpenAI, Gemini, Mistral, xAI, DeepSeek or a router) with your own key, and how spend stays safe."
 sidebar:
   order: 4
 ---

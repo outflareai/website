@@ -11,8 +11,8 @@ points:
   - Prices checked on each vendor's own site in November 2026
   - Outflare is not the best pick for content-only teams
 docs:
-  - label: Missions
-    href: /docs/agents/missions/
+  - label: Agent actions
+    href: /docs/agents/actions/
   - label: Connect your AI
     href: /docs/agents/connect/
   - label: Playbooks
@@ -38,7 +38,7 @@ related:
   - /solutions/marketing-teams/
   - /compare/outflare-vs-hubspot/
 checked: 2026-11-09
-updated: 2026-11-09
+updated: 2026-12-04
 order: 10
 ---
 
@@ -57,7 +57,7 @@ Every fact about another company below was checked on its own website in Novembe
 
 ### Outflare
 
-An open-source workspace where an agent runs [missions](/docs/agents/missions/): you give it a goal such as "book 10 meetings with fintech CFOs", it drafts a plan from your workspace, and works within the mode, send limits and spend limits you approve. It acts on cold email, lead lists, the reply inbox, SEO, AI visibility, analytics and customer records, and every call it makes is shown. You can also drive it from Claude, ChatGPT or Cursor through the [MCP server](/product/mcp/).
+An open-source workspace where an agent runs [playbooks](/docs/agents/playbooks/), such as answering interested replies within the hour, on your own AI model. Every change it makes is an [agent action](/docs/agents/actions/): what you allowed runs within daily limits and spend caps, and the rest waits for you. It acts on cold email, lead lists, the reply inbox, SEO, AI visibility, analytics and customer records, and every call it makes is shown. You can also drive it from Claude, ChatGPT or Cursor through the [MCP server](/product/mcp/).
 
 **Best for:** teams that want one agent working across outreach, SEO and CRM, with approvals and their own AI key. **Not the best pick** if you mainly want a content-writing agent with brand templates: Jasper or Copy.ai do that better.
 

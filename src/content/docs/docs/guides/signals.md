@@ -1,6 +1,6 @@
 ---
 title: Signals and Needs attention
-description: One queue of the customers someone should act on now, such as churn risk, an upsell or a renewal coming up. Each signal has an owner, a due date and an outcome, so you can see what was acted on and whether it helped.
+description: One queue of customers someone should act on now, such as churn risk, an upsell or a renewal, each with an owner, a due date and an outcome.
 sidebar:
   order: 1.6
 ---

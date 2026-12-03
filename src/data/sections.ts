@@ -15,7 +15,7 @@ export const sections: Section[] = [
 		id: 'product',
 		label: 'Product',
 		title: 'Product: every module · Outflare',
-		description: 'Every Outflare module: AI agents and missions, MCP, website analytics, SEO, AI visibility, cold email, deliverability, leads, inbox and more, in one open-source workspace.',
+		description: 'Every Outflare module: AI agents, MCP, website analytics, SEO, AI visibility, cold email, deliverability, leads, inbox and more, in one open-source workspace.',
 		h1: 'One workspace, every part of your marketing.',
 		lede: 'Each module shares the same connectors, brand context, customer records and API, so your agents can work across all of them. Use one, or all of them.',
 	},
