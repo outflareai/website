@@ -1,6 +1,6 @@
 ---
 title: Website visitors
-description: See which companies and people visit your website, what they look at, and who is ready to talk, with an alert when someone becomes hot. Optionally, match unknown visitors to a company with your own data provider.
+description: See which companies and people visit your website, what they look at and who is ready to talk, with an alert when someone becomes hot.
 sidebar:
   order: 9.7
 ---

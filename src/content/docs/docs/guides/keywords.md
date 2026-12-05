@@ -1,6 +1,6 @@
 ---
 title: See what each page ranks for
-description: The Keywords page shows what Google shows each page of your site for, the keyword each page targets, where you rank on Google, which pages bring conversions, what dropped, pages that compete for one search, and how Google indexed your pages, from your own Search Console.
+description: What Google shows each page of your site for, where you rank, which pages convert, what dropped and which pages compete, from your own Search Console.
 sidebar:
   order: 14
 ---

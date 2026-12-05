@@ -1,6 +1,6 @@
 ---
 title: Retention
-description: Of the people who first did something in a week, how many came back the week after, and the one after that. And each week, how many active people were new, returning or back after a gap, and how many days people come back in.
+description: How many people come back the week after they first did something, and each week how many active people were new, returning or back after a gap.
 sidebar:
   order: 9.75
 ---

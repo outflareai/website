@@ -1,6 +1,6 @@
 ---
 title: FAQ
-description: Common questions about Outflare.
+description: "Common questions about Outflare: who it is for, what it costs, hosted or self-hosted, sending email, mailboxes and warm-up, AI keys and licensing."
 ---
 
 **What is Outflare?**

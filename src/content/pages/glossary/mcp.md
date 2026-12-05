@@ -39,7 +39,7 @@ related:
   - /solutions/cursor/
   - /glossary/agentic-marketing/
 checked: 2026-11-09
-updated: 2026-11-09
+updated: 2026-12-04
 order: 40
 ---
 
@@ -79,6 +79,6 @@ That raises the stakes. An AI app connected to your mailboxes or ad accounts can
 
 ## Using MCP with Outflare
 
-Outflare's [MCP server](/product/mcp/) is open source and hosted at `https://app.outflare.ai/mcp` (on a self-hosted server, `https://<your server>/mcp`). Add it in Claude, ChatGPT, Cursor or VS Code, sign in and approve; [Connect your AI](/docs/agents/connect/) has the steps for each app. It gives the app more than 500 tools across cold email, leads, the reply inbox, SEO, AI visibility, analytics, customer records and [missions](/docs/agents/missions/).
+Outflare's [MCP server](/product/mcp/) is open source and hosted at `https://app.outflare.ai/mcp` (on a self-hosted server, `https://<your server>/mcp`). Add it in Claude, ChatGPT, Cursor or VS Code, sign in and approve; [Connect your AI](/docs/agents/connect/) has the steps for each app. It gives the app {{mcpTools}} tools across cold email, leads, the reply inbox, SEO, AI visibility, analytics, customer records and [playbooks](/docs/agents/playbooks/).
 
 The app can do only what its token's scopes allow, every email it sends passes the [policy check](/docs/concepts/policy-check/), a token can carry a daily send budget, and every change is in the audit log. Outflare never supplies an AI key: you use your own AI app, or connect your own model for Outflare's built-in agent. Other servers are compared on [the best MCP servers for marketing](/best/mcp-servers-for-marketing/).

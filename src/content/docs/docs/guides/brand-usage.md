@@ -1,6 +1,6 @@
 ---
 title: Usage and limits
-description: See how many events, tracker clicks, contacts and session recordings each brand uses this month, how close its company is to a limit, and what stops when a limit is reached. You hear about it before anything stops.
+description: See how many events, clicks, contacts and session recordings each brand uses this month, how close it is to a limit, and what stops when it is reached.
 sidebar:
   order: 18
 ---

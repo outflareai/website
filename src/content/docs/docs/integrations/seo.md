@@ -1,6 +1,6 @@
 ---
 title: SEO
-description: Read domain rating, backlinks, keyword rankings, competitors and site audit from DataForSEO or Ahrefs, within a monthly budget, in the app, over the API and from an agent.
+description: Read domain rating, backlinks, rankings, competitors and site audits from DataForSEO or Ahrefs, within a monthly budget, in the app, API or an agent.
 sidebar:
   order: 5
 ---

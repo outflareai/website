@@ -25,6 +25,13 @@ export const repo = {
 	website: 'https://github.com/outflareai/website',
 };
 
+// How many tools the MCP server registers with every group listed
+// (?tools=all), counted on outflareai/outflare main at ce78454 (21 November
+// 2026): 1,509, of which 402 only read. This is the one place the site states
+// the number. Pages import mcpTools; Markdown pages and docs write
+// {{mcpTools}}, which src/lib/facts.ts fills in at build time.
+export const mcpTools = 'more than 1,500';
+
 export type Status = 'shipped' | 'building' | 'planned' | 'later';
 
 export interface Milestone {
@@ -98,7 +105,7 @@ export const milestones: Milestone[] = [
 		step: 9,
 		title: 'MCP server for agents',
 		status: 'shipped',
-		summary: 'Claude, Cursor and other MCP clients run a workspace through 542 tools over the API, held to the token\'s scopes and the send policy.',
+		summary: `Claude, Cursor and other MCP clients run a workspace through ${mcpTools} tools over the API, held to the token's scopes and the send policy.`,
 		docs: '/docs/agents/mcp/',
 	},
 	{

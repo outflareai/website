@@ -1,6 +1,6 @@
 ---
 title: Partner programs
-description: Run affiliate, referral and influencer programs per brand. Partners get links and codes, and the events and payments your product already sends credit them, each counted once.
+description: "Run affiliate, referral and influencer programs per brand. Partners get links and codes, and each sale your product reports counts for them once."
 sidebar:
   order: 9.6
 ---
