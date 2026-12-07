@@ -1,0 +1,57 @@
+---
+title: Learn from other accounts' posts
+description: Keep a list of people and companies to learn from, read their public posts every day, and see which posts did far better than usual for their author.
+sidebar:
+  order: 16
+---
+
+<span class="pill shipped">Shipped</span> A list of accounts to learn from per brand, their posts on X with numbers, and a rating for each post, in the app, through the API and for agents.
+
+The Library shows what works on social channels for accounts like yours. You keep a list of people and companies whose posts you want to study, Outflare reads their public posts once a day, and each post is rated against what is usual for its own author. So a small account's good post counts as much as a big account's.
+
+Choose a [brand](/docs/guides/brands/), then open **Social → Library**. It has two tabs: **Posts** and **Accounts to learn from**.
+
+## Add accounts
+
+Press **Add accounts** and paste handles or profile links, one per line, many at once. A bare handle such as `@northpeak` is read as an X account. Give them a label, such as "Founders", to group your list; you can change it later.
+
+An address that isn't a profile stays in the box so you can fix it. An account already on your list is skipped.
+
+## Whose account reads them
+
+Outflare reads these profiles through your own page reading connection, the same one that reads your brand's public profiles. Until you connect one under **Connectors**, nothing is read, and the page says so.
+
+Each account is read once a day. A long list is read at a steady pace over the day. When a read fails, for example because the site showed a bot check, the account says why and Outflare tries again the same day.
+
+## What is kept
+
+On X, a public profile page shows the pinned post and the latest few, with replies, reposts, likes, bookmarks and views. Outflare keeps those posts and a reading of their numbers each day, so you can see how a post grew. Two limits come from the public page: a long post can be cut short, and quotes aren't shown.
+
+Other channels give followers only.
+
+Your tracked [competitors'](/docs/guides/competitors/) posts on X show up in the Library too.
+
+## How a post is rated
+
+Every post shows **Against their usual**: how many times its author's usual post it reached. The usual post is the middle one of the author's last half year, by views, or by likes when the page shows no views.
+
+| How it did | What it means |
+| --- | --- |
+| Breakout | Ten times the author's usual, or more |
+| Hit | Three times the author's usual, or more |
+| Usual | About what the author usually gets |
+| Quiet | Under half of what the author usually gets |
+
+An author needs three posts before its posts are rated. A post younger than a day is only rated when it is already a hit, because its numbers are still growing.
+
+Filter by who wrote it (your list, competitors, or one label), how it did and the period. Open a post to read it in full, with its numbers and every reading.
+
+Your own social numbers, under **Social → Accounts**, leave these accounts out.
+
+## For agents and the API
+
+Agents use `list_social_watched_posts` to see what works before they draft, for example sorted by `times_usual` or filtered to `verdict: breakout`, and `get_social_watched_post` for one post with its readings. They read and change the list with `list_social_watch_accounts`, `add_social_watch_accounts`, `update_social_watch_account` and `remove_social_watch_account`.
+
+In SQL, the tables are `social_watch_accounts` and `social_watched_posts`.
+
+The API is under `/v1/brands/{brand}/social/watch-accounts` and `/v1/brands/{brand}/social/watched-posts`.
