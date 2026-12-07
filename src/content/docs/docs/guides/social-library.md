@@ -42,6 +42,8 @@ Every post shows **Against their usual**: how many times its author's usual post
 | Usual | About what the author usually gets |
 | Quiet | Under half of what the author usually gets |
 
+These lines are the defaults. To move them for a brand, choose **Change how posts are rated** above the posts. Every post follows the new lines at once.
+
 An author needs three posts before its posts are rated. A post younger than a day is only rated when it is already a hit, because its numbers are still growing.
 
 Filter by who wrote it (your list, competitors, or one label), how it did and the period. Open a post to read it in full, with its numbers and every reading.
@@ -52,6 +54,8 @@ Your own social numbers, under **Social → Accounts**, leave these accounts out
 
 Agents use `list_social_watched_posts` to see what works before they draft, for example sorted by `times_usual` or filtered to `verdict: breakout`, and `get_social_watched_post` for one post with its readings. They read and change the list with `list_social_watch_accounts`, `add_social_watch_accounts`, `update_social_watch_account` and `remove_social_watch_account`.
 
-In SQL, the tables are `social_watch_accounts` and `social_watched_posts`.
+They read and move the rating lines with `get_social_rating_settings` and `update_social_rating_settings`.
+
+In SQL, the tables are `social_watch_accounts`, `social_watched_posts` and `social_rating_settings`.
 
 The API is under `/v1/brands/{brand}/social/watch-accounts` and `/v1/brands/{brand}/social/watched-posts`.
