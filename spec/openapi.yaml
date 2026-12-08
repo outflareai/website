@@ -39732,12 +39732,13 @@ paths:
       operationId: listProductReleaseNotes
       x-outflare-access: { scope: product.read, brand: true }
       summary: List a brand's release notes
-      description: "Scope: product.read. Drafts first, then published notes, newest first, each with the items it ships and the changes it is made of."
+      description: "Scope: product.read. Drafts first, then published notes, newest first, each with the items it ships, the changes it is made of and its launch plan."
       tags: [product]
       parameters:
         - { name: status, in: query, schema: { type: string, enum: [draft, published] } }
         - { name: state, in: query, description: "Only releases in this state.", schema: { type: string, enum: [building, ready, announced] } }
         - { name: size, in: query, description: "Only releases of this size.", schema: { type: string, enum: [major, minor, fix, internal] } }
+        - { name: flag, in: query, description: "Only releases with this flag.", schema: { type: string, enum: [breaking, security] } }
         - { name: item_id, in: query, description: "Only notes that ship this item.", schema: { type: string, format: uuid } }
         - { name: limit, in: query, description: "1 to 200. Default 50.", schema: { type: integer, minimum: 1, maximum: 200 } }
         - { $ref: "#/components/parameters/Cursor" }
@@ -39798,7 +39799,7 @@ paths:
       x-outflare-access: { scope: product.manage, brand: true }
       parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
       summary: Change a release note
-      description: "Scope: product.manage. Send only what to change. `published: true` publishes a draft now; `false` takes it back to a draft. `ready: true` says it is ready to announce. `item_ids` replaces its items and `change_ids` its changes."
+      description: "Scope: product.manage. Send only what to change. `published: true` publishes a draft now; `false` takes it back to a draft. `ready: true` says it is ready to announce. `item_ids` replaces its items, `change_ids` its changes and `flags` its flags."
       tags: [product]
       requestBody:
         required: true
@@ -39822,6 +39823,78 @@ paths:
       tags: [product]
       responses:
         "204": { description: Removed. }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/product/release-notes/{note}/steps/{content_type}/{channel}:
+    parameters:
+      - { $ref: "#/components/parameters/BrandID" }
+      - { name: note, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: content_type, in: path, required: true, description: "The step's content type, by its key.", schema: { type: string }, example: article }
+      - { name: channel, in: path, required: true, description: "The step's channel, by its key.", schema: { type: string }, example: blog }
+    put:
+      operationId: updateProductReleaseStep
+      x-outflare-access: { scope: product.manage, brand: true }
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      summary: Mark a step of a release's launch plan
+      description: "Scope: product.manage. Says a step of the release's launch plan is done or skipped, or puts it back to todo, and where the finished piece is. Send only what to change. 404 when the release's plan has no such step. It publishes and sends nothing."
+      tags: [product]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status: { type: string, enum: [todo, done, skipped] }
+                url: { type: string, maxLength: 1000, description: "Where the finished piece is, as an http or https address. Empty clears it.", example: "https://northpeak.example/blog/spreadsheet-exports" }
+      responses:
+        "200":
+          description: The release note, with its plan.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProductReleaseNote" }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/product/release-settings:
+    parameters:
+      - { $ref: "#/components/parameters/BrandID" }
+    get:
+      operationId: getProductReleaseSettings
+      x-outflare-access: { scope: product.read, brand: true }
+      summary: Get where a brand's releases go
+      description: "Scope: product.read. The brand's words for each release size, the kinds of content it makes, the channels it publishes on, and the rules that say which content a release gets on which channel. The defaults until the brand changes them (`is_default`)."
+      tags: [product]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProductReleaseSettings" }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      operationId: replaceProductReleaseSettings
+      x-outflare-access: { scope: product.manage, brand: true }
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      summary: Change where a brand's releases go
+      description: "Scope: product.manage. Each list sent replaces that list; a list left out stays as it is. `sizes` always names all four sizes. A rule's `content_type` and `channel` are keys of the two lists, so a content type or channel a rule names can't be taken away; archive it instead. Every release's launch plan follows from the new settings at once."
+      tags: [product]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sizes: { type: array, items: { $ref: "#/components/schemas/ProductReleaseSize" } }
+                content_types: { type: array, maxItems: 50, items: { $ref: "#/components/schemas/ProductReleaseContentType" } }
+                channels: { type: array, maxItems: 50, items: { $ref: "#/components/schemas/ProductReleaseChannel" } }
+                rules: { type: array, maxItems: 200, items: { $ref: "#/components/schemas/ProductReleaseRule" } }
+      responses:
+        "200":
+          description: The settings as saved.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProductReleaseSettings" }
         "202": { $ref: "#/components/responses/MissionHeld" }
         default: { $ref: "#/components/responses/Error" }
   /v1/brands/{brand}/product/ship-messages:
@@ -84423,6 +84496,80 @@ components:
         size_reason: { type: [string, "null"], maxLength: 1000, description: "Why it has that size, in a sentence." }
         ready: { type: boolean, description: "true says it is ready to announce; false takes that back." }
         change_ids: { type: array, maxItems: 500, items: { type: string, format: uuid }, description: "The changes it is made of. A change in another release note moves to this one." }
+        flags: { type: [array, "null"], items: { type: string, enum: [breaking, security] }, description: "What else the release is. Null or an empty list clears them." }
+    ProductReleaseSize:
+      type: object
+      description: A brand's word for one release size.
+      required: [key, label]
+      properties:
+        key: { type: string, enum: [major, minor, fix, internal], description: "What Outflare reads." }
+        label: { type: string, minLength: 1, maxLength: 80, example: Launch }
+        description: { type: string, maxLength: 500, description: "What counts as this size for the brand, in a sentence." }
+    ProductReleaseContentType:
+      type: object
+      description: A kind of content a brand makes about a release.
+      required: [key, label, kind]
+      properties:
+        key: { type: string, pattern: "^[a-z0-9_]{1,50}$", example: launch_post }
+        label: { type: string, minLength: 1, maxLength: 80, example: Launch post }
+        kind: { type: string, enum: [article, post, thread, video, image, changelog, roundup, email, in_app, docs, knowledge, briefing, other], description: "What it is, whatever the brand calls it." }
+        description: { type: string, maxLength: 500 }
+        archived: { type: boolean, description: "No longer in use: rules that name it make no step." }
+    ProductReleaseChannel:
+      type: object
+      description: A place a brand publishes on.
+      required: [key, label, kind]
+      properties:
+        key: { type: string, pattern: "^[a-z0-9_]{1,50}$", example: x_company }
+        label: { type: string, minLength: 1, maxLength: 80, example: "X, company account" }
+        kind: { type: string, enum: [blog, x, linkedin, email, in_app, changelog, docs, knowledge, chat, other], description: "What it is, whatever the brand calls it." }
+        account: { type: string, maxLength: 200, description: "The account or place it publishes to, in the brand's words.", example: "@northpeak" }
+        rules: { type: string, maxLength: 2000, description: "What a piece for this channel must follow, in words." }
+        cap_per_week: { type: [integer, "null"], minimum: 1, maximum: 1000, description: "The most pieces a week; null for no cap." }
+        archived: { type: boolean, description: "No longer in use: rules that name it make no step." }
+    ProductReleaseRule:
+      type: object
+      description: "Which content a release gets on which channel: when a release has one of `sizes` (any size when empty) and, when `flag` is set, that flag, its launch plan gets `content_type` for `channel`."
+      required: [content_type, channel]
+      properties:
+        sizes: { type: array, items: { type: string, enum: [major, minor, fix, internal] }, description: "The release sizes it applies to; empty for every size." }
+        flag: { type: string, enum: [breaking, security, ""], description: "It applies only to a release with this flag; empty for any." }
+        content_type: { type: string, description: "A content type's key.", example: article }
+        channel: { type: string, description: "A channel's key.", example: blog }
+        days: { type: integer, minimum: -30, maximum: 90, description: "Days after the release is announced; below zero is before." }
+        enabled: { type: boolean }
+    ProductReleaseSettings:
+      type: object
+      description: Where a brand's releases go.
+      required: [sizes, content_types, channels, rules, is_default, updated_at]
+      properties:
+        sizes: { type: array, items: { $ref: "#/components/schemas/ProductReleaseSize" } }
+        content_types: { type: array, items: { $ref: "#/components/schemas/ProductReleaseContentType" } }
+        channels: { type: array, items: { $ref: "#/components/schemas/ProductReleaseChannel" } }
+        rules: { type: array, items: { $ref: "#/components/schemas/ProductReleaseRule" } }
+        is_default: { type: boolean, description: "Whether these are the defaults, never changed for this brand." }
+        updated_at: { type: [string, "null"], format: date-time }
+    ProductReleaseStepPart:
+      type: object
+      required: [key, label, kind, account, rules]
+      properties:
+        key: { type: string }
+        label: { type: string }
+        kind: { type: string }
+        account: { type: string, description: "A channel's account; empty on a content type." }
+        rules: { type: string, description: "What a piece for the channel must follow; empty on a content type." }
+    ProductReleaseStep:
+      type: object
+      description: "A step of a release's launch plan: one piece of content on one channel."
+      required: [content_type, channel, days, due_at, status, url, updated_at]
+      properties:
+        content_type: { $ref: "#/components/schemas/ProductReleaseStepPart" }
+        channel: { $ref: "#/components/schemas/ProductReleaseStepPart" }
+        days: { type: integer, description: "Days after the release is announced; below zero is before." }
+        due_at: { type: [string, "null"], format: date-time, description: "When it is due; null until the release is announced." }
+        status: { type: string, enum: [todo, done, skipped] }
+        url: { type: string, description: "Where the finished piece is." }
+        updated_at: { type: [string, "null"], format: date-time, description: "When someone last marked it; null when nobody has." }
     ProductChange:
       type: object
       description: A pull request merged in a repository the brand watches, read from the brand's own code connection.
@@ -84456,7 +84603,7 @@ components:
     ProductReleaseNote:
       type: object
       description: What shipped, in words, with the product items it ships and the changes it is made of.
-      required: [id, brand_id, title, body, public, published_at, size, size_reason, state, ready_at, shipped_at, items, changes, created_by, created_at, updated_at]
+      required: [id, brand_id, title, body, public, published_at, size, size_reason, state, ready_at, shipped_at, flags, plan, items, changes, created_by, created_at, updated_at]
       properties:
         id: { type: string, format: uuid }
         brand_id: { type: string, format: uuid }
@@ -84469,6 +84616,11 @@ components:
         state: { type: string, enum: [building, ready, announced], description: "building until someone says it is ready to announce, ready until it is published, then announced." }
         ready_at: { type: [string, "null"], format: date-time, description: "When someone said it is ready to announce." }
         shipped_at: { type: [string, "null"], format: date-time, description: "When the last of its changes went live; null while one hasn't, or when it lists none." }
+        flags: { type: array, items: { type: string, enum: [breaking, security] }, description: "What else it is: breaking (customers must change something), security." }
+        plan:
+          type: array
+          description: "Its launch plan: the content the brand's rules give a release of this size and with these flags, each piece on its channel, earliest first. Empty while it has neither a size nor a flag."
+          items: { $ref: "#/components/schemas/ProductReleaseStep" }
         changes:
           type: array
           description: The changes it is made of, newest first.

@@ -1,11 +1,11 @@
 ---
 title: Release notes from what shipped
-description: See every pull request merged in your repositories with the deploy that took it live, group them into releases, size each release and mark it ready to announce.
+description: See every pull request merged in your repositories with the deploy that took it live, group them into releases, size each release, and get a launch plan for it from your own rules for where releases go.
 sidebar:
   order: 17
 ---
 
-<span class="pill shipped">Shipped</span> Merged pull requests per brand with the deploy that took each live, releases with a size and a stage, in the app, through the API and for agents.
+<span class="pill shipped">Shipped</span> Merged pull requests per brand with the deploy that took each live, releases with a size, a stage and a launch plan, in the app, through the API and for agents.
 
 Release notes usually start from memory: someone tries to recall what went out this week. Outflare starts from what was merged. When a brand watches a repository, each merged pull request shows under **Product → Release notes** with the deploy that took it live, and you group them into releases.
 
@@ -39,11 +39,32 @@ A release is a release note with three more things:
 | **Size** | Major (something new worth announcing), Minor (an improvement), Fix (a repair) or Internal (nothing customers notice), with a sentence on why. Anyone who may manage Product can change it. |
 | **Stage** | Building until you click **Ready to announce**, then Ready to announce until the note is published, then Announced. |
 | **Changes** | The merged pull requests it is made of. The page says when the last of them went live, or that some are not live yet. |
+| **Flags** | Breaking (customers must change something) and Security, next to the size. |
+| **Launch plan** | What to make for this release and where each piece goes, from your rules below. |
 
 Write the note itself in the editor as before, add the requests and bugs it closes, and publish it when you are ready. Marking a release ready or publishing it sends nothing to anyone.
 
+## Where releases go
+
+Say once what you do when something ships, and every release gets its launch plan from that. Open **Product → Settings** and find **Where releases go**. It starts with defaults you can change freely, and has one Save.
+
+- **Sizes.** Your own word for each of the four sizes, and a sentence on what counts as one.
+- **Channels.** Where you publish: your blog, your X account, your changelog, your docs, email to customers, team chat, or a channel of your own. Each has the account it publishes to, the rules anything written for it must follow, and an optional cap per week.
+- **Content types.** What you make about a release: an article, a launch post, a changelog line, a customer email, a doc change, or a type of your own.
+- **Rules.** Each rule reads: when a release is one of these sizes (any size when none is ticked), or only when it is breaking or about security, make this content for this channel, this many days after it is announced. Below zero is before the announcement. A rule can be switched off.
+
+A channel or content type that a rule uses can't be removed. Switch it off instead and it makes no more steps.
+
+## The launch plan
+
+Once a release has a size or a flag, its page shows the launch plan: one step per rule that matches, earliest first. Each step names the content, the channel with its account and rules, and when it is due. A release with no size and no flag has no plan yet.
+
+Work through the plan by hand. When a piece is published, paste its link and click **Done**; click **Skip** when this release doesn't need it. The list of releases shows how many steps are done or skipped.
+
+Outflare writes and publishes none of the pieces. Changing your rules changes the plan of every release at once, and a step you finished stays on its plan.
+
 ## For agents and the API
 
-Agents list what was merged with `list_product_changes` (the ones waiting: `status: waiting`), put changes in a release with `create_product_release_note` or `update_product_release_note` (`change_ids`, `size`, `size_reason`, `ready`), and set a change aside with `update_product_change`. The same calls are in the [API reference](/docs/api/) under Product, and the table `product_changes` is in [Query](/docs/guides/query-and-search/).
+Agents list what was merged with `list_product_changes` (the ones waiting: `status: waiting`), put changes in a release with `create_product_release_note` or `update_product_release_note` (`change_ids`, `size`, `size_reason`, `ready`), and set a change aside with `update_product_change`. They read where releases go with `get_product_release_settings`, change it with `replace_product_release_settings`, read a release's `plan` on `get_product_release_note`, set `flags` with `update_product_release_note`, and mark a step with `update_product_release_step`, which publishes nothing. The same calls are in the [API reference](/docs/api/) under Product, and the tables `product_changes`, `product_release_settings` and `product_release_steps` are in [Query](/docs/guides/query-and-search/).
 
 An agent's change waits for a person where your approval rules say so.
