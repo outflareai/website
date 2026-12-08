@@ -21,7 +21,7 @@ An address that isn't a profile stays in the box so you can fix it. An account a
 
 Outflare reads these profiles through your own page reading connection, the same one that reads your brand's public profiles. Until you connect one under **Connectors**, nothing is read, and the page says so.
 
-Each account is read once a day. A long list is read at a steady pace over the day. When a read fails, for example because the site showed a bot check, the account says why and Outflare tries again the same day.
+Each account is read once a day. A long list is read at a steady pace over the day, and a very long one is read faster so every account still gets its daily read. When a read fails, for example because the site showed a bot check or said the page is not there, the account says why and Outflare tries again the same day.
 
 ## What is kept
 
