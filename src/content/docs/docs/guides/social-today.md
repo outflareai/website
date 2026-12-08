@@ -1,0 +1,81 @@
+---
+title: Decide what to post today
+description: One page per person for the day, for each of your own social accounts. Ideas to start a post from, posts worth replying to, and your progress, with every draft waiting for your yes.
+sidebar:
+  order: 16
+---
+
+<span class="pill shipped">Shipped</span> A page for the day per account, with ideas, posts worth replying to and progress, in the app, through the API and for agents.
+
+Today is where one person runs one account for the day. It shows a few ideas to start a post from, other people's posts worth a reply, and how the account is doing against its plan. You approve an idea, reject it or say what should change, and you post it yourself.
+
+Choose a [brand](/docs/guides/brands/), then open **Social → Today**. When an account's plan names you as its person, that account opens first. Pick another with the account picker.
+
+## Nothing is posted for you
+
+Outflare never posts, replies, likes or follows from this page. Every idea and every draft waits until a person says yes, and that person posts it on the channel by hand. Accounts that reply automatically end up on block lists, so this is a rule, not a setting.
+
+Text for X never carries a long dash (the em dash or the en dash), which reads as machine writing. Outflare refuses to save an idea that has one, whoever wrote it. Use a comma, a full stop or a new line.
+
+## Your progress
+
+Four numbers at the top, judged for your own size and never against bigger accounts:
+
+- **Post today**: posts made today against your plan, and this week's count.
+- **Replies today**: replies done today against your plan.
+- **Followers**: where you are on the way to the end of your growth stage.
+- **Views this week**: against the week before, beside the goal the account steers by.
+
+The plan, the goal and the stages are set on the account's plan in the Playbook.
+
+## Pick your post
+
+Ideas for the day, the most urgent first. An idea is a starting point, not a finished post:
+
+- the kind of post and why today;
+- the idea in one line and the angle to take;
+- facts you can use;
+- one way to open, shown as it will look on X with a character count;
+- why it fits the account, and a post from the [Library](/docs/guides/social-library/) it is modelled on;
+- what a good result is at your size, beside what your posts usually get.
+
+Then choose:
+
+| Button | What it does |
+| --- | --- |
+| **Approve** | Marks the draft as yours to post. It posts nothing. |
+| **Copy and open X** | Copies the text and opens X with it filled in. You press Post there. |
+| **Edit** | Change the words yourself, then Save. |
+| **Reject** | Takes the idea off the list. It stays under **Rejected**, where you can put it back. |
+| **I posted this** | Paste the link to your post (optional) and mark it posted. It counts toward the day. |
+
+**Add an idea** adds one of your own. Agents add ideas with `add_social_ideas`.
+
+## Reply to these
+
+Recent posts by the accounts you learn from and your competitors, from accounts at least as big as yours, with the ones doing best against their author's usual first. A short, useful reply under a bigger account puts a small one in front of its readers.
+
+**Reply on X** opens the post, with the draft copied when there is one. Press **Done** when you have replied, or **Reject** to drop it.
+
+## Fill the page every morning
+
+<span class="pill cloud">Outflare Cloud</span>
+
+Turn on **Fill this page every morning** and each of the brand's own X accounts gets its ideas and its posts worth a reply at the start of the day. **Fill it now** runs it straight away.
+
+Cloud also adds four buttons:
+
+- **Write the full post** drafts the post from the starting point, in the way the account writes.
+- **Try another angle** gives the same subject a different starting point.
+- **Give feedback** rewrites the draft from what you say, such as "shorter" or "lead with the number". The new draft waits for your yes again, and later ideas follow what you said.
+- **Draft a reply** writes a short reply under a post worth replying to.
+
+All of this runs on your own AI model, connected under **AI model**. Until you connect one, the page says so and nothing is written. Ideas use the brand's context, the account's plan and its own recent posts, and never invent numbers, customers or events.
+
+## API and agents
+
+- `GET` and `POST /v1/brands/{brand}/social/ideas`, `GET` and `PATCH /v1/brands/{brand}/social/ideas/{id}`
+- `GET /v1/brands/{brand}/social/reply-candidates?account_id=`
+- `GET /v1/brands/{brand}/social/growth-plans/{account_id}/progress`
+
+Reading needs the scope `social.read`; changes need `social.manage`. Agents use `list_social_ideas`, `get_social_idea`, `add_social_ideas`, `update_social_idea`, `list_social_reply_candidates` and `get_social_growth_progress`. An agent can add ideas; only a person approves one. In SQL the table is `social_ideas`.
