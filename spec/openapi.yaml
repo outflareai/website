@@ -489,6 +489,14 @@ paths:
           explode: true
           schema: { type: array, maxItems: 3, items: { type: string, enum: [interested, contact, not_yet] } }
         - in: query
+          name: replied
+          description: "true: only conversations whose person has written to us (an incoming message)."
+          schema: { type: string, enum: ["true"] }
+        - in: query
+          name: order
+          description: "updated (the default) lists the most recently changed first; reply lists the newest reply from the person first, as an inbox does (paging follows the same order)."
+          schema: { type: string, enum: [updated, reply] }
+        - in: query
           name: quality
           description: "Only conversations a rep marked this way, or unrated for those nobody marked."
           schema: { type: string, enum: [good, poor_fit, junk, unrated] }
@@ -55545,7 +55553,15 @@ paths:
         and content) to the same address from one brand at most
         repeat_per_hour times in any hour and repeat_per_day in any 24 hours
         (1 and 3 by default; 0 turns a limit off). Emails whose content
-        differs each time, such as one-time codes, are never the same. Past it the send is refused with 429
+        differs each time, such as one-time codes, are never the same.
+        An email sent with a reference is the same email only as another
+        with that reference, and goes once. The cap per address applies to
+        the same sends whatever they say: one address gets at most
+        recipient_per_hour emails in any hour and recipient_per_day in any
+        24 hours from one brand (20 and 50 by default; 0 turns a limit
+        off), past which a send is refused with 429
+        email_recipient_limited. The first refusal of a day raises the
+        alert email.sends_refused. Past it the send is refused with 429
         email_repeat_limited, so a sending app stuck in a loop can't flood
         a person or use up the provider's sending quota.
       tags: [emails]
@@ -55580,6 +55596,8 @@ paths:
                 time_zone: { type: string, maxLength: 100 }
                 repeat_per_hour: { type: integer, minimum: 0, maximum: 1000 }
                 repeat_per_day: { type: integer, minimum: 0, maximum: 10000 }
+                recipient_per_hour: { type: integer, minimum: 0, maximum: 1000 }
+                recipient_per_day: { type: integer, minimum: 0, maximum: 10000 }
       responses:
         "200":
           description: The guardrails.
@@ -60210,10 +60228,17 @@ paths:
         limiting or over its quota, the email is tried again with a growing
         wait for about 10 minutes, then ends as failed: subscribe a webhook
         to email.failed (and email.delivered) to learn the outcome, or GET
-        the email. The same email (same sender, subject and content) to the
-        same address from one brand is refused with 429 email_repeat_limited past the workspace's repeat
-        limit (GET .../email-guardrails), so a sending app stuck in a loop
-        can't flood a person or use up the provider's quota.
+        the email.
+
+        Two guardrails keep a sending app stuck in a loop from flooding a
+        person or using up the provider's quota (GET .../email-guardrails
+        has the workspace's limits). The same email to the same address
+        from one brand is refused with 429 email_repeat_limited past the
+        repeat limit: the same sender, subject and content, or, when you
+        send a `reference` (your name for the event, such as an order
+        number), the same reference, which goes once. And an address that
+        already got as many emails as the limit for one address allows is
+        refused with 429 email_recipient_limited, whatever the email says.
       tags: [emails]
       requestBody:
         required: true
@@ -75288,7 +75313,7 @@ components:
         quality:
           type: [string, "null"]
           enum: [good, poor_fit, junk, null]
-        last_message_at: { type: [string, "null"], format: date-time, description: When its newest message was sent or received. }
+        last_message_at: { type: [string, "null"], format: date-time, description: "The last contact with its person: its newest email sent or received, or the newest chat or call logged or imported on them (an interaction), at the time it happened, not when it was added. Cards nobody placed in their column come newest first by it." }
         amount_minor: { type: [integer, "null"], description: "Expected monthly revenue in minor units of currency." }
         currency: { type: string }
         close_on: { type: [string, "null"], format: date, description: "When its owner expects it to close: the close_date of the person's deal (the newest deal pointing at them or their company, an open one first)." }
@@ -75297,6 +75322,14 @@ components:
         lifecycle_stage: { type: [string, "null"], description: "The company's lifecycle stage (the person's without a company): an option key of the catalog field lifecycle_stage." }
         can_move: { type: boolean, description: "The caller may move it: its owner or a Sales manager." }
         draft_waiting: { $ref: "#/components/schemas/SalesDraftMark" }
+        introduction:
+          type: string
+          enum: [ready, connect_email]
+          description: >-
+            Whether the caller can send their introduction from the card, with the conversation's take action: ready, or
+            connect_email when they must connect their own email first. Left out where the conversation offers no
+            introduction (not new, someone else's, no email thread from a connected campaign, or not an SDR or account
+            manager).
       required: [lead_id, record_id, column_id, position, name, company, state, owner_id, unread, quality, last_message_at, can_move]
     SequenceStage:
       type: object
@@ -75737,6 +75770,8 @@ components:
         on the conversation. Details saves the shared note and amount, and any of `close_on`, `trial_ends_on`,
         `trial_size` and `handoff` it is given.
         Read records that the person opened the conversation (it is seen too), without assigning or sending.
+        Unread, on the caller's own conversation, makes its newest reply from the person wait for them again
+        (`reply_waiting`), as if they had not opened it since; the version sent is not checked.
         Rate marks how good the conversation was (`quality`: good, poor_fit, junk, or empty to clear), for anyone with
         a Sales role who can see it; the version sent is not checked, and it does not move the conversation in its list.
         Archive preserves the conversation and shared notes. Reopen restores a
@@ -75765,6 +75800,7 @@ components:
             - retry_send
             - rate
             - decline
+            - unread
         quality:
           type: string
           enum: ["", good, poor_fit, junk]
@@ -83587,6 +83623,7 @@ components:
         brand_id: { type: string, description: "The brand's id or handle. Default: the route's brand, or on the workspace route the template's brand, else the workspace's first. Its template and topic must be that brand's, and recipients' choices are that brand's." }
         tags: { type: array, maxItems: 10, items: { type: string, minLength: 1, maxLength: 64 } }
         metadata: { type: object, additionalProperties: true, description: "Your own ids, up to 8 KB." }
+        reference: { type: string, maxLength: 200, description: "Your own name for the event behind this email, such as an order number. An email with the same reference goes to an address once: a repeat is refused with 429 email_repeat_limited (a failed or cancelled one may be sent again). With a reference, two emails with the same content for two different events both go." }
         send_at: { type: string, format: date-time, description: "Send later, within 30 days." }
         test: { type: boolean, description: "Marks a test send, kept out of the overview's numbers." }
         track:
@@ -83661,8 +83698,9 @@ components:
         occurred_at: { type: string, format: date-time }
     Email:
       type: object
-      required: [id, provider_id, connector, brand_id, channel, purpose, status, status_reason, bounce_type, from, to, cc, bcc, reply_to, subject, template_id, template_handle, template_version, topic, tags, metadata, test, provider_message_id, send_at, sent_at, delivered_at, attempts, trigger, track_opens, track_clicks, opens, clicks, opened_at, clicked_at, created_at, updated_at]
+      required: [id, provider_id, connector, brand_id, channel, purpose, status, status_reason, bounce_type, from, to, cc, bcc, reply_to, subject, template_id, template_handle, template_version, topic, tags, metadata, reference, test, provider_message_id, send_at, sent_at, delivered_at, attempts, trigger, track_opens, track_clicks, opens, clicks, opened_at, clicked_at, created_at, updated_at]
       properties:
+        reference: { type: [string, "null"], description: "The sender's own name for the event behind the email, when one was given." }
         id: { type: string, format: uuid }
         provider_id: { type: [string, "null"], format: uuid }
         connector: { type: [string, "null"] }
@@ -96342,7 +96380,7 @@ components:
                 retry_at: { type: [string, "null"], format: date-time, description: "After a failure, when it is tried again, from where it stopped." }
     EmailGuardrails:
       type: object
-      required: [cap_enabled, per_day, per_week, quiet_hours_enabled, quiet_start, quiet_end, time_zone, repeat_per_hour, repeat_per_day]
+      required: [cap_enabled, per_day, per_week, quiet_hours_enabled, quiet_start, quiet_end, time_zone, repeat_per_hour, repeat_per_day, recipient_per_hour, recipient_per_day]
       properties:
         cap_enabled: { type: boolean, description: "Cap how much marketing email one person gets." }
         per_day: { type: integer, description: "At most this many in any 24 hours; 0 for no daily limit." }
@@ -96353,6 +96391,8 @@ components:
         time_zone: { type: string, description: "The IANA time zone for people whose own (their timezone attribute) is unknown." }
         repeat_per_hour: { type: integer, description: "Email sent through the API, transactional too: the same email (same sender, subject and content) to the same address from one brand at most this many times in any hour (default 1); 0 for no limit. Past it the send is refused with 429 email_repeat_limited." }
         repeat_per_day: { type: integer, description: "The same, in any 24 hours (default 3); 0 for no limit." }
+        recipient_per_hour: { type: integer, description: "Email sent through the API, transactional too: one address gets at most this many emails in any hour from one brand, whatever they say (default 20); 0 for no limit. Past it the send is refused with 429 email_recipient_limited." }
+        recipient_per_day: { type: integer, description: "The same, in any 24 hours (default 50); 0 for no limit." }
     PartnerSettings:
       type: object
       required: [erase_payout_notes]
