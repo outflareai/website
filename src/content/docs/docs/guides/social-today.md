@@ -79,13 +79,14 @@ The posts are read through the account's own [X connection](/docs/guides/social/
 
 Turn on **Fill this page every morning** and each of the brand's own X accounts gets its ideas and its posts worth a reply at the start of the day. **Fill it now** runs it straight away.
 
-Cloud also adds five buttons:
+Cloud also adds six buttons:
 
 - **Write the full post** drafts the post from the starting point, in the way the account writes.
 - **Try another angle** gives the same subject a different starting point.
 - **Give feedback** rewrites the draft from what you say, such as "shorter" or "lead with the number". The new draft waits for your yes again, and later ideas follow what you said.
-- **Draft a reply** writes a short reply under a post worth replying to.
+- **Draft a reply** writes a short reply under a post worth replying to. The morning run drafts these for you too.
 - **Draft an answer** writes an answer to a reply, a mention or a post with one of your phrases. It adds something useful and never pitches, flatters or links.
+- **Redraft** sits under every reply and answer draft, beside a box. Say what should change, such as "shorter" or "friendlier", and the draft is written again. It waits for your yes again.
 
 All of this runs on your own AI model, connected under **AI model**. Until you connect one, the page says so and nothing is written. Ideas use the brand's context, the account's plan and its own recent posts, and never invent numbers, customers or events.
 
