@@ -2441,7 +2441,7 @@ paths:
     get:
       operationId: getSalesLeadSequence
       summary: The conversation's latest sequence and whether one can start
-      description: Each email's state (sent, sending, scheduled with its time, skipped, waiting), why it stopped, and when the next email goes. `unavailable` says why no sequence can start here (`emailbison_thread`, `no_email`).
+      description: Each email's state (sent, sending, scheduled with its time, skipped, waiting), why it stopped, and when the next email goes. `unavailable` says why no sequence can start here (`linkedin_thread`, `no_email`; `emailbison_thread` is no longer returned).
       tags: [records]
       x-outflare-access: { scope: customers.read, brand: true }
       responses:
@@ -2456,7 +2456,7 @@ paths:
                     oneOf:
                       - $ref: "#/components/schemas/SalesEnrollment"
                       - type: "null"
-                  unavailable: { type: [string, "null"], enum: [emailbison_thread, no_email, null] }
+                  unavailable: { type: [string, "null"], enum: [emailbison_thread, linkedin_thread, no_email, null] }
                   time_zone: { type: string, description: "The time zone of the brand's sequence window (getSalesSettings): the brand's." }
                   daily_cap: { type: integer, description: "Sequence emails one mailbox sends in a rolling 24 hours: the brand's Sales setting." }
                   sent_today: { type: integer, description: Sequence emails your mailbox sent in the last 24 hours. }
@@ -2522,7 +2522,7 @@ paths:
                     type: array
                     items: { $ref: "#/components/schemas/SalesEnrollmentStep" }
                   first_email: { type: boolean, description: The conversation has no email thread yet, so the first email starts one with its subject. }
-                  unavailable: { type: [string, "null"], enum: [emailbison_thread, no_email, null] }
+                  unavailable: { type: [string, "null"], enum: [emailbison_thread, linkedin_thread, no_email, null] }
                   time_zone: { type: string }
                   fields:
                     type: array
@@ -30374,6 +30374,190 @@ paths:
         "400": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
         default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/social/growth-plans/{account_id}/progress:
+    parameters:
+      - { $ref: "#/components/parameters/BrandID" }
+      - { name: account_id, in: path, required: true, schema: { type: string, format: uuid }, description: One of the brand's own social accounts. }
+    get:
+      operationId: getBrandSocialGrowthProgress
+      x-outflare-access: { scope: social.read, brand: true }
+      summary: Get how one account is doing today against its plan
+      description: |
+        Scope: social.read. Posts and replies done on the day against the
+        account's plan, followers against its stage, views of its posts this
+        week and the week before, and what a post of this account usually
+        gets, so every account is judged for its own size.
+      tags: [social]
+      parameters:
+        - { name: day, in: query, schema: { type: string, format: date }, description: "The day, in the person's own time zone. Default: today in UTC." }
+      responses:
+        "200":
+          description: The progress.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SocialGrowthProgress" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/social/ideas:
+    parameters: [{ $ref: "#/components/parameters/BrandID" }]
+    get:
+      operationId: listBrandSocialIdeas
+      x-outflare-access: { scope: social.read, brand: true }
+      summary: List ideas for the brand's own accounts
+      description: |
+        Scope: social.read. Starting points for a post and posts worth
+        replying to, for each of the brand's own accounts and day, with
+        whether the person posted or skipped each one. Nothing here posts:
+        people write and post by hand.
+      tags: [social]
+      parameters:
+        - { name: account_id, in: query, schema: { type: string, format: uuid } }
+        - { name: day, in: query, schema: { type: string, format: date }, description: One day. }
+        - { name: days, in: query, schema: { type: integer, minimum: 1, maximum: 365 }, description: The last this many days, when day is left out. }
+        - { name: kind, in: query, schema: { type: string, enum: [post, reply] } }
+        - { name: status, in: query, schema: { type: string, enum: [open, approved, done, skipped] } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 100 } }
+        - { $ref: "#/components/parameters/Cursor" }
+        - { $ref: "#/components/parameters/Fields" }
+      responses:
+        "200":
+          description: The ideas, newest day first, then in their order.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, next_cursor]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/SocialIdea" } }
+                  next_cursor: { type: [string, "null"] }
+        "400": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createBrandSocialIdeas
+      x-outflare-access: { scope: social.manage, brand: true }
+      summary: Add ideas for the brand's own accounts
+      description: |
+        Scope: social.manage. Up to 50 at once. Read the account's growth
+        plan first (getBrandSocialGrowthPlan): its topics, hard rules and
+        what the person is comfortable posting. A reply idea names the post
+        to reply under (listBrandSocialReplyCandidates); one the account
+        already has for that day is left out and listed in skipped. Nothing
+        is posted.
+      tags: [social]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ideas]
+              properties:
+                ideas:
+                  type: array
+                  minItems: 1
+                  maxItems: 50
+                  items: { $ref: "#/components/schemas/SocialIdeaInput" }
+      responses:
+        "201":
+          description: The ideas added.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, skipped]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/SocialIdea" } }
+                  skipped: { type: array, description: Places in ideas of reply ideas left out because the account already had one for that post and day., items: { type: integer } }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        "400": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/social/ideas/{id}:
+    parameters:
+      - { $ref: "#/components/parameters/BrandID" }
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getBrandSocialIdea
+      x-outflare-access: { scope: social.read, brand: true }
+      summary: Get one idea
+      description: "Scope: social.read."
+      tags: [social]
+      responses:
+        "200":
+          description: The idea.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SocialIdea" }
+        "404": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+    patch:
+      operationId: updateBrandSocialIdea
+      x-outflare-access: { scope: social.manage, brand: true }
+      summary: Change an idea, or mark it posted or skipped
+      description: |
+        Scope: social.manage. Send only what changes: the full post someone
+        wrote, the starting point after an edit, or status done (with the
+        link to the post) or skipped. Nothing is posted.
+      tags: [social]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title: { type: string, maxLength: 300 }
+                angle: { type: string, maxLength: 1000 }
+                facts: { type: array, maxItems: 10, items: { type: string } }
+                opening: { type: string, maxLength: 300 }
+                full_post: { type: string, maxLength: 25000 }
+                status: { type: string, enum: [open, approved, done, skipped] }
+                posted_url: { type: string, description: "The post's link, or empty." }
+                rank: { type: integer }
+                feedback: { type: string, maxLength: 2000, description: What should change about the draft, in the person's words. }
+      responses:
+        "200":
+          description: The idea.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SocialIdea" }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/social/reply-candidates:
+    parameters: [{ $ref: "#/components/parameters/BrandID" }]
+    get:
+      operationId: listBrandSocialReplyCandidates
+      x-outflare-access: { scope: social.read, brand: true }
+      summary: List posts worth replying to for one account
+      description: |
+        Scope: social.read. Recent posts on the account's channel by the
+        accounts the brand learns from and its competitors, from accounts
+        at least as big as it, best against their author's usual first.
+        Posts the account already has a reply idea for that day are left
+        out.
+      tags: [social]
+      parameters:
+        - { name: account_id, in: query, required: true, schema: { type: string, format: uuid }, description: One of the brand's own social accounts. }
+        - { name: day, in: query, schema: { type: string, format: date } }
+        - { name: hours, in: query, schema: { type: integer, minimum: 1, maximum: 168, default: 48 }, description: Posts of the last this many hours. }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+        - { $ref: "#/components/parameters/Cursor" }
+        - { $ref: "#/components/parameters/Fields" }
+      responses:
+        "200":
+          description: The posts.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, next_cursor]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/SocialWatchedPost" } }
+                  next_cursor: { type: [string, "null"] }
+        "400": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
   /v1/brands/{brand}/social/growth-settings:
     parameters: [{ $ref: "#/components/parameters/BrandID" }]
     get:
@@ -55218,6 +55402,15 @@ paths:
         skips the person with the reason, and it is recorded as
         email.capped on their timeline. An email due in quiet hours is
         held until they end (step outcome quiet_hours).
+
+        The repeat limit applies to every email sent through POST
+        .../emails, transactional too: the same email (same sender, subject
+        and content) to the same address from one brand at most
+        repeat_per_hour times in any hour and repeat_per_day in any 24 hours
+        (1 and 3 by default; 0 turns a limit off). Emails whose content
+        differs each time, such as one-time codes, are never the same. Past it the send is refused with 429
+        email_repeat_limited, so a sending app stuck in a loop can't flood
+        a person or use up the provider's sending quota.
       tags: [emails]
       responses:
         "200":
@@ -55248,6 +55441,8 @@ paths:
                 quiet_start: { type: integer, minimum: 0, maximum: 23 }
                 quiet_end: { type: integer, minimum: 0, maximum: 23 }
                 time_zone: { type: string, maxLength: 100 }
+                repeat_per_hour: { type: integer, minimum: 0, maximum: 1000 }
+                repeat_per_day: { type: integer, minimum: 0, maximum: 10000 }
       responses:
         "200":
           description: The guardrails.
@@ -59873,6 +60068,15 @@ paths:
         this call (its request_id is on the Logs page). Send an
         Idempotency-Key so a retry never sends twice. Cold outreach does not
         belong here: use sequences.
+
+        202 means queued, not sent. When the provider is unreachable, rate
+        limiting or over its quota, the email is tried again with a growing
+        wait for about 10 minutes, then ends as failed: subscribe a webhook
+        to email.failed (and email.delivered) to learn the outcome, or GET
+        the email. The same email (same sender, subject and content) to the
+        same address from one brand is refused with 429 email_repeat_limited past the workspace's repeat
+        limit (GET .../email-guardrails), so a sending app stuck in a loop
+        can't flood a person or use up the provider's quota.
       tags: [emails]
       requestBody:
         required: true
@@ -59889,6 +60093,7 @@ paths:
         "404": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
         default: { $ref: "#/components/responses/Error" }
   /v1/brands/{brand}/emails/{id}:
     parameters:
@@ -89886,6 +90091,93 @@ components:
         up_to: { type: [integer, "null"], description: The stage lasts until the account has this many followers. Only the last stage leaves it out. }
         focus: { type: string, description: What to work on in this stage. }
         good_post_views: { type: [integer, "null"], description: Views that make a good post for an account in this stage. }
+    SocialIdeaPost:
+      type: object
+      required: [id, handle, account_name, avatar_url, followers, url, body, posted_at, impressions, likes, replies, times_usual]
+      properties:
+        id: { type: string, format: uuid }
+        handle: { type: string }
+        account_name: { type: string }
+        avatar_url: { type: string }
+        followers: { type: [integer, "null"] }
+        url: { type: string }
+        body: { type: string }
+        posted_at: { type: string, format: date-time }
+        impressions: { type: [integer, "null"], description: Views; null when the channel didn't show them. }
+        likes: { type: [integer, "null"] }
+        replies: { type: [integer, "null"] }
+        times_usual: { type: [number, "null"], description: How many times its author's usual it reached; null until the author has enough posts. }
+    SocialIdea:
+      type: object
+      required: [id, account_id, day, kind, label, context, title, angle, facts, opening, why, model_post, reply_to, best_before, rank, full_post, status, posted_url, done_at, source, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        account_id: { type: string, format: uuid, description: The brand's own account it is for. }
+        day: { type: string, format: date }
+        kind: { type: string, enum: [post, reply], description: "post: a starting point for a post; reply: a post worth replying to." }
+        label: { type: string, description: "The kind of post as people call it (Data story, Trend, News)." }
+        context: { type: string, description: A short line on why it is on the list today. }
+        title: { type: string, description: The idea in one line. }
+        angle: { type: string, description: The angle to take; for a reply, what the person could add. }
+        facts: { type: array, items: { type: string } }
+        opening: { type: string, description: One opening line to start from. }
+        why: { type: string }
+        model_post: { oneOf: [{ $ref: "#/components/schemas/SocialIdeaPost" }, { type: "null" }], description: The Library post it is modelled on. }
+        reply_to: { oneOf: [{ $ref: "#/components/schemas/SocialIdeaPost" }, { type: "null" }], description: For a reply, the post to reply under. }
+        best_before: { type: [string, "null"], format: date-time }
+        rank: { type: integer, description: Order on the list, lower first. }
+        full_post: { type: string, description: The whole post, once someone wrote it. }
+        status: { type: string, enum: [open, approved, done, skipped], description: "open waits for a person; approved means a person said yes and still posts it by hand; done is posted; skipped means a person said no." }
+        approved_at: { type: [string, "null"], format: date-time }
+        feedback: { type: string, description: What the person last asked to be changed about the draft. }
+        feedback_at: { type: [string, "null"], format: date-time }
+        posted_url: { type: string }
+        done_at: { type: [string, "null"], format: date-time }
+        source: { type: string, enum: [person, agent] }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    SocialIdeaInput:
+      type: object
+      required: [account_id, kind]
+      properties:
+        account_id: { type: string, format: uuid }
+        day: { type: string, format: date, description: "Default: today in UTC." }
+        kind: { type: string, enum: [post, reply] }
+        label: { type: string, maxLength: 40 }
+        context: { type: string, maxLength: 200 }
+        title: { type: string, maxLength: 300, description: Required for a post. }
+        angle: { type: string, maxLength: 1000 }
+        facts: { type: array, maxItems: 10, items: { type: string } }
+        opening: { type: string, maxLength: 300 }
+        why: { type: string, maxLength: 1000 }
+        model_post_id: { type: [string, "null"], format: uuid }
+        reply_to_post_id: { type: [string, "null"], format: uuid, description: Required for a reply. }
+        best_before: { type: [string, "null"], format: date-time }
+        rank: { type: integer }
+        full_post: { type: string }
+        status: { type: string, enum: [open, approved, done, skipped], description: "Default: open." }
+        posted_url: { type: string }
+    SocialGrowthProgress:
+      type: object
+      required: [account_id, day, posts_done, posts_target, posts_week, posts_week_target, replies_done, replies_target, followers, followers_week_ago, stage, stage_info, views_week, views_last_week, usual_views, good_post_views, goal]
+      properties:
+        account_id: { type: string, format: uuid }
+        day: { type: string, format: date }
+        posts_done: { type: integer, description: Posts made that day (read from the channel, or ideas marked done, whichever is more). }
+        posts_target: { type: integer }
+        posts_week: { type: integer, description: Posts made in the seven days to the day. }
+        posts_week_target: { type: integer }
+        replies_done: { type: integer, description: Reply ideas marked done that day. }
+        replies_target: { type: integer }
+        followers: { type: [integer, "null"] }
+        followers_week_ago: { type: [integer, "null"] }
+        stage: { type: [integer, "null"], description: Which of the brand's stages the account is in, counted from 0. }
+        stage_info: { oneOf: [{ $ref: "#/components/schemas/SocialGrowthStage" }, { type: "null" }] }
+        views_week: { type: [integer, "null"], description: Views of posts made in the seven days to the day. }
+        views_last_week: { type: [integer, "null"] }
+        usual_views: { type: [number, "null"], description: What a post of this account usually gets. }
+        good_post_views: { type: [integer, "null"], description: What the account's stage counts as a good post. }
+        goal: { $ref: "#/components/schemas/SocialGrowthGoal" }
     SocialComfortKind:
       type: object
       required: [key, name]
@@ -95776,7 +96068,7 @@ components:
                 retry_at: { type: [string, "null"], format: date-time, description: "After a failure, when it is tried again, from where it stopped." }
     EmailGuardrails:
       type: object
-      required: [cap_enabled, per_day, per_week, quiet_hours_enabled, quiet_start, quiet_end, time_zone]
+      required: [cap_enabled, per_day, per_week, quiet_hours_enabled, quiet_start, quiet_end, time_zone, repeat_per_hour, repeat_per_day]
       properties:
         cap_enabled: { type: boolean, description: "Cap how much marketing email one person gets." }
         per_day: { type: integer, description: "At most this many in any 24 hours; 0 for no daily limit." }
@@ -95785,6 +96077,8 @@ components:
         quiet_start: { type: integer, description: "The hour quiet hours start, 0 to 23, in the person's time zone." }
         quiet_end: { type: integer, description: "The hour quiet hours end and held email goes." }
         time_zone: { type: string, description: "The IANA time zone for people whose own (their timezone attribute) is unknown." }
+        repeat_per_hour: { type: integer, description: "Email sent through the API, transactional too: the same email (same sender, subject and content) to the same address from one brand at most this many times in any hour (default 1); 0 for no limit. Past it the send is refused with 429 email_repeat_limited." }
+        repeat_per_day: { type: integer, description: "The same, in any 24 hours (default 3); 0 for no limit." }
     PartnerSettings:
       type: object
       required: [erase_payout_notes]
