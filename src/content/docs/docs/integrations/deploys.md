@@ -20,7 +20,7 @@ account.
 
 | Connector | How it connects | What counts as a deploy |
 | --- | --- | --- |
-| GitHub | **Sign in with GitHub**, or a fine-grained personal access token with read-only Contents, Deployments and Metadata on the website's repositories | A deployment to a production environment (`production`, `Production`, `github-pages`, or one GitHub marks as production) whose latest status is success. A repository that records no deployments deploys on push: each commit to its default branch counts |
+| GitHub | **Sign in with GitHub**, or a fine-grained personal access token with read-only Contents, Deployments, Metadata and Pull requests on the website's repositories | A deployment to a production environment (`production`, `Production`, `github-pages`, or one GitHub marks as production) whose latest status is success. A repository that records no deployments deploys on push: each commit to its default branch counts |
 | Vercel | An access token from Account Settings → Tokens, plus the Team ID for a team's projects | A production deployment that reached Ready |
 
 GitHub's sign-in has no read-only option for private repositories, so it
@@ -28,6 +28,11 @@ asks for repository access; Outflare still only reads. Use a fine-grained
 token if you want the access itself to be read-only. On a self-hosted server,
 signing in needs a GitHub OAuth app (`CONNECTOR_GITHUB_CLIENT_ID` and
 `CONNECTOR_GITHUB_CLIENT_SECRET`); a token works on any server.
+
+With GitHub, Outflare also reads the pull requests merged into a watched
+repository's default branch, so [release notes](/docs/guides/release-notes/)
+can start from what shipped. Without read access to Pull requests, deploys
+are still read.
 
 ## Watching a website
 
