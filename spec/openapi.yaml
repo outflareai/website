@@ -30415,7 +30415,7 @@ paths:
         - { name: account_id, in: query, schema: { type: string, format: uuid } }
         - { name: day, in: query, schema: { type: string, format: date }, description: One day. }
         - { name: days, in: query, schema: { type: integer, minimum: 1, maximum: 365 }, description: The last this many days, when day is left out. }
-        - { name: kind, in: query, schema: { type: string, enum: [post, reply] } }
+        - { name: kind, in: query, schema: { type: string, enum: [post, reply, answer, help] } }
         - { name: status, in: query, schema: { type: string, enum: [open, approved, done, skipped] } }
         - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 100 } }
         - { $ref: "#/components/parameters/Cursor" }
@@ -30558,6 +30558,69 @@ paths:
                   next_cursor: { type: [string, "null"] }
         "400": { $ref: "#/components/responses/Error" }
         default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/social/conversations:
+    parameters: [{ $ref: "#/components/parameters/BrandID" }]
+    get:
+      operationId: listBrandSocialConversations
+      x-outflare-access: { scope: social.read, brand: true }
+      summary: List posts by other people that involve the brand's accounts
+      description: |
+        Scope: social.read. Replies to and mentions of the brand's own
+        accounts, and posts that carry one of the brand's phrases, newest
+        first. They are read every hour through each account's own
+        connection, only for what the brand turned on in its growth
+        settings (conversations) and within its limit for the day. People
+        answer by hand: add an idea of kind answer or help with the
+        conversation's id. Page with cursor=next_cursor.
+      tags: [social]
+      parameters:
+        - { name: account_id, in: query, schema: { type: string, format: uuid } }
+        - { name: source, in: query, schema: { type: string, enum: [mention, search] } }
+        - { name: hours, in: query, schema: { type: integer, minimum: 1, maximum: 720 }, description: Posts of the last this many hours. }
+        - { name: answered, in: query, schema: { type: boolean }, description: "false: only the ones no idea answers yet; true: only the ones an idea answers." }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { $ref: "#/components/parameters/Cursor" }
+        - { $ref: "#/components/parameters/Fields" }
+      responses:
+        "200":
+          description: The posts.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, next_cursor]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/SocialConversation" } }
+                  next_cursor: { type: [string, "null"] }
+        "400": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/social/conversations/read:
+    parameters: [{ $ref: "#/components/parameters/BrandID" }]
+    post:
+      operationId: readBrandSocialConversations
+      x-outflare-access: { scope: social.manage, brand: true }
+      summary: Read the brand's conversations now
+      description: |
+        Scope: social.manage. Queues a read for each of the brand's own
+        accounts instead of waiting for the next hour. It reads only what
+        the brand turned on, within what is left of the day's limit.
+        conflict (409) when reading is off, or when none of the brand's
+        accounts is signed in through a connection that reads conversations.
+      tags: [social]
+      responses:
+        "202":
+          description: Queued, or held for approval.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - type: object
+                    required: [queued]
+                    properties:
+                      queued: { type: boolean, enum: [true] }
+                  - { $ref: "#/components/schemas/MissionHeld" }
+        "409": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
   /v1/brands/{brand}/social/growth-settings:
     parameters: [{ $ref: "#/components/parameters/BrandID" }]
     get:
@@ -30595,6 +30658,7 @@ paths:
                 stages: { type: array, maxItems: 8, items: { $ref: "#/components/schemas/SocialGrowthStage" } }
                 comfort_kinds: { type: array, maxItems: 40, items: { $ref: "#/components/schemas/SocialComfortKind" } }
                 account_defaults: { $ref: "#/components/schemas/SocialAccountDefaults" }
+                conversations: { $ref: "#/components/schemas/SocialConversationSettings" }
       responses:
         "200":
           description: The settings.
@@ -90114,7 +90178,7 @@ components:
         id: { type: string, format: uuid }
         account_id: { type: string, format: uuid, description: The brand's own account it is for. }
         day: { type: string, format: date }
-        kind: { type: string, enum: [post, reply], description: "post: a starting point for a post; reply: a post worth replying to." }
+        kind: { type: string, enum: [post, reply, answer, help], description: "post: a starting point for a post; reply: a post worth replying to; answer: a reply to or mention of the account to answer; help: a post by someone asking about the problem the brand solves." }
         label: { type: string, description: "The kind of post as people call it (Data story, Trend, News)." }
         context: { type: string, description: A short line on why it is on the list today. }
         title: { type: string, description: The idea in one line. }
@@ -90124,6 +90188,7 @@ components:
         why: { type: string }
         model_post: { oneOf: [{ $ref: "#/components/schemas/SocialIdeaPost" }, { type: "null" }], description: The Library post it is modelled on. }
         reply_to: { oneOf: [{ $ref: "#/components/schemas/SocialIdeaPost" }, { type: "null" }], description: For a reply, the post to reply under. }
+        conversation: { oneOf: [{ $ref: "#/components/schemas/SocialConversation" }, { type: "null" }], description: "For an answer or a help idea, the post by someone else it answers." }
         best_before: { type: [string, "null"], format: date-time }
         rank: { type: integer, description: Order on the list, lower first. }
         full_post: { type: string, description: The whole post, once someone wrote it. }
@@ -90142,7 +90207,7 @@ components:
       properties:
         account_id: { type: string, format: uuid }
         day: { type: string, format: date, description: "Default: today in UTC." }
-        kind: { type: string, enum: [post, reply] }
+        kind: { type: string, enum: [post, reply, answer, help] }
         label: { type: string, maxLength: 40 }
         context: { type: string, maxLength: 200 }
         title: { type: string, maxLength: 300, description: Required for a post. }
@@ -90152,6 +90217,7 @@ components:
         why: { type: string, maxLength: 1000 }
         model_post_id: { type: [string, "null"], format: uuid }
         reply_to_post_id: { type: [string, "null"], format: uuid, description: Required for a reply. }
+        conversation_id: { type: [string, "null"], format: uuid, description: "Required for an answer (a reply to or mention of the account) and for help (a post found by a phrase). One idea per conversation: a second one is skipped." }
         best_before: { type: [string, "null"], format: date-time }
         rank: { type: integer }
         full_post: { type: string }
@@ -90199,13 +90265,47 @@ components:
       properties:
         profile: { $ref: "#/components/schemas/SocialAccountDefault" }
         page: { $ref: "#/components/schemas/SocialAccountDefault" }
+    SocialConversationSettings:
+      type: object
+      description: |
+        Which posts by other people the brand reads through its own
+        accounts' connections, and how many a day. Nothing is read until
+        answers or help is on. The channel may bill each post it returns
+        to the workspace's own account with it, so reads_per_day is the
+        most the brand reads in a day, for all of its accounts.
+      properties:
+        answers: { type: boolean, description: "Read replies to and mentions of the brand's own accounts. Default: false." }
+        help: { type: boolean, description: "Read posts that carry one of the phrases. Needs at least one phrase. Default: false." }
+        phrases: { type: array, maxItems: 20, items: { type: string, minLength: 3, maxLength: 80 }, description: What people write when they have the problem the brand solves. }
+        reads_per_day: { type: integer, minimum: 10, maximum: 5000, description: "The most posts read in a day. Default: 2000." }
+    SocialConversation:
+      type: object
+      required: [id, account_id, channel, url, source, phrase, in_reply_to_post_id, author_handle, author_name, author_followers, body, posted_at, likes, replies, found_at, idea_id]
+      properties:
+        id: { type: string, format: uuid }
+        account_id: { type: string, format: uuid, description: The brand's own account whose connection found it. }
+        channel: { $ref: "#/components/schemas/SocialAccountChannel" }
+        url: { type: string }
+        source: { type: string, enum: [mention, search], description: "mention: a reply to or mention of the account; search: a post that carries one of the brand's phrases." }
+        phrase: { type: string, description: The phrase that found it; empty for a mention. }
+        in_reply_to_post_id: { type: [string, "null"], format: uuid, description: The account's own post it replies to. }
+        author_handle: { type: string }
+        author_name: { type: string }
+        author_followers: { type: [integer, "null"] }
+        body: { type: string }
+        posted_at: { type: string, format: date-time }
+        likes: { type: [integer, "null"] }
+        replies: { type: [integer, "null"] }
+        found_at: { type: string, format: date-time }
+        idea_id: { type: [string, "null"], format: uuid, description: The idea that answers it, once there is one. }
     SocialGrowthSettings:
       type: object
-      required: [stages, comfort_kinds, account_defaults, custom, updated_at]
+      required: [stages, comfort_kinds, account_defaults, conversations, custom, updated_at]
       properties:
         stages: { type: array, description: Smallest following first., items: { $ref: "#/components/schemas/SocialGrowthStage" } }
         comfort_kinds: { type: array, items: { $ref: "#/components/schemas/SocialComfortKind" } }
         account_defaults: { $ref: "#/components/schemas/SocialAccountDefaults" }
+        conversations: { $ref: "#/components/schemas/SocialConversationSettings" }
         custom: { type: boolean, description: False while the brand uses the defaults for all of them. }
         updated_at: { type: [string, "null"], format: date-time }
     SocialGrowthPlan:
