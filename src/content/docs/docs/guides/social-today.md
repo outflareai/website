@@ -55,6 +55,8 @@ Then choose:
 
 Recent posts by the accounts you learn from and your competitors, from accounts at least as big as yours, with the ones doing best against their author's usual first. A short, useful reply under a bigger account puts a small one in front of its readers.
 
+Click a row to open it on a page of its own: their whole post and its numbers on one side, your reply in a large box on the other, with the same buttons. The **Answer these** rows open the same way.
+
 **Reply on X** opens the post, with the draft copied when there is one. Press **Done** when you have replied, or **Reject** to drop it.
 
 ## Answer these
