@@ -90,6 +90,16 @@ Cloud also adds six buttons:
 - **Draft an answer** writes an answer to a reply, a mention or a post with one of your phrases. It adds something useful and never pitches, flatters or links.
 - **Redraft** sits under every reply and answer draft, beside a box. Say what should change, such as "shorter" or "friendlier", and the draft is written again. It waits for your yes again.
 
+### Write a post
+
+When you already know what you want to say, use the **Write a post** box at the top of the page:
+
+1. In **What do you want to say?**, write the idea in your own words.
+2. In **Posts to write it like**, paste the text of posts you like, or the link to a post in your [Library](/docs/guides/social-library/), with an empty line between posts. Yours gets the same shape, never the same words. This box is optional.
+3. Press **Write two versions**.
+
+Pick one with **Use this** and it joins your ideas, where you approve it, change it or give feedback like any other. If neither is right, say what should change and press **Write two more**. A post's page in the Library has **Write one like this**, which opens this box with that post filled in.
+
 All of this runs on your own AI model, connected under **AI model**. Until you connect one, the page says so and nothing is written. Ideas use the brand's context, the account's plan and its own recent posts, and never invent numbers, customers or events.
 
 ## API and agents
