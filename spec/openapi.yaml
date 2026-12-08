@@ -75189,11 +75189,12 @@ components:
     SalesForYou:
       type: object
       description: "What waits for the caller in their own conversations, each counted to 1000: conversations that became theirs by someone else's doing and that they haven't opened (passed_to_you), and those with a reply they haven't opened (reply_waiting). Replies and Outflare's own assignments count only after the caller's starting point (for_you_from on their Sales membership), so nothing older counts; a teammate's pass counts until opened, as in passed_to_you. All zero for an API token and for someone with no Sales role."
-      required: [assigned, replies, total]
+      required: [assigned, replies, reminders, total]
       properties:
         assigned: { type: integer, minimum: 0, description: "Conversations given to them that they haven't opened." }
         replies: { type: integer, minimum: 0, description: "Conversations with a reply waiting." }
-        total: { type: integer, minimum: 0, description: "Conversations in either, each once." }
+        reminders: { type: integer, minimum: 0, description: "Conversations with a reminder of theirs due (reminder_due)." }
+        total: { type: integer, minimum: 0, description: "Conversations in any of these, each once." }
     SalesBoardCard:
       type: object
       additionalProperties: false
@@ -75209,6 +75210,7 @@ components:
         owner_id: { type: [string, "null"], format: uuid }
         unread: { type: boolean }
         reply_waiting: { type: boolean, description: "As on a conversation: a reply from its person that the caller, its owner, hasn't opened it since. Such cards come first in their column, the newest reply first, until opened." }
+        reminder_due: { type: boolean, description: "As on a conversation: a reminder of the caller's on it is due." }
         passed_to_you: { type: boolean, description: "Someone else made it the caller's and they haven't opened it since, as in passed_to_you on the lists. Such cards come first in their column too." }
         quality:
           type: [string, "null"]
@@ -75371,6 +75373,9 @@ components:
         reply_waiting:
           type: boolean
           description: "The caller owns it and its person replied since they last opened it (and since it became theirs). Opening it (action read) clears it. Counted in for_you.replies."
+        reminder_due:
+          type: boolean
+          description: "A reminder of the caller's on it is due (as in reminders_due). Counted in for_you.reminders."
         interested:
           type: boolean
           description: "The person showed interest: a reply from them on any channel labelled interested, meeting_booked or question (not referral) and not waiting for review, or a hand-over post opened it. A new conversation is in queue=new when true and queue=others when false."
@@ -76324,6 +76329,22 @@ components:
               company: { type: string }
               at: { type: [string, "null"], format: date-time, description: "When the newest reply was written." }
               updated_at: { type: string, format: date-time, description: "The conversation's version, for recordSalesLeadViews." }
+        reminders_due:
+          type: array
+          maxItems: 20
+          description: "The caller's reminders that are due, the earliest first: open CRM tasks on a conversation's person, given to the caller and made in Outflare (not brought in by an import), on a conversation they own, are the SDR of or the account manager of. Marking the task done (updateCRMActivity, status done) takes it off. Every queue returns it; empty for an API token and for someone with no Sales role."
+          items:
+            type: object
+            required: [lead_id, task_id, name, company, title, note, due_at, version]
+            properties:
+              lead_id: { type: string, format: uuid }
+              task_id: { type: string, format: uuid, description: "The CRM task (CRMActivity)." }
+              name: { type: string }
+              company: { type: string }
+              title: { type: string }
+              note: { type: string, description: "The task's body." }
+              due_at: { type: string, format: date-time }
+              version: { type: integer, description: "The task's version, for updateCRMActivity." }
         unseen:
           $ref: "#/components/schemas/SalesUnseen"
       required:
@@ -76331,6 +76352,7 @@ components:
         - next_cursor
         - for_you
         - replies_waiting
+        - reminders_due
         - unseen
         - new_unseen
         - unread
