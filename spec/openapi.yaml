@@ -40558,6 +40558,49 @@ paths:
         "202": { $ref: "#/components/responses/MissionHeld" }
         "409": { $ref: "#/components/responses/Error" }
         default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/product/release-roundups:
+    parameters:
+      - { $ref: "#/components/parameters/BrandID" }
+    post:
+      operationId: draftProductRoundup
+      x-outflare-access: { scope: product.manage, brand: true }
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      summary: Draft a roundup of releases
+      description: |
+        Scope: product.manage. Proposes a roundup for a person to check: a release note flagged `roundup` that is being
+        built and gathers other releases, such as a week's. It is never ready or published; a person reads it, changes
+        it and decides. Its launch plan follows the brand's rules for roundups. With `note_id` it writes a draft
+        roundup nobody has checked yet again, and its releases become `release_ids`. 409 when a release is in another
+        roundup already, or when the note was checked, marked ready, published, written by a person or is not a roundup.
+      tags: [product]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, release_ids]
+              properties:
+                note_id: { type: [string, "null"], format: uuid, description: "The draft roundup to write again. Left out: a new one." }
+                title: { type: string, minLength: 1, maxLength: 300, example: "What shipped this week" }
+                body: { type: string, maxLength: 100000, description: "Markdown." }
+                changelog_line: { type: string, maxLength: 300, description: "One line that sums the roundup up." }
+                public: { type: boolean, description: "Whether customers read it once a person publishes it. Default true." }
+                release_ids: { type: array, minItems: 1, maxItems: 100, items: { type: string, format: uuid }, description: "The releases it gathers: release notes of this brand that are not roundups and are in no other roundup." }
+      responses:
+        "200":
+          description: The draft roundup, written again.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProductReleaseNote" }
+        "201":
+          description: The new draft roundup.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProductReleaseNote" }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        "409": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
   /v1/brands/{brand}/product/doc-changes:
     parameters:
       - { $ref: "#/components/parameters/BrandID" }
@@ -40701,7 +40744,8 @@ paths:
         - { name: status, in: query, schema: { type: string, enum: [draft, published] } }
         - { name: state, in: query, description: "Only releases in this state.", schema: { type: string, enum: [building, ready, announced] } }
         - { name: size, in: query, description: "Only releases of this size.", schema: { type: string, enum: [major, minor, fix, internal] } }
-        - { name: flag, in: query, description: "Only releases with this flag.", schema: { type: string, enum: [breaking, security] } }
+        - { name: flag, in: query, description: "Only releases with this flag. `roundup`: only roundups.", schema: { type: string, enum: [breaking, security, roundup] } }
+        - { name: in_roundup, in: query, description: "true: only releases a roundup gathers. false: only ones in no roundup.", schema: { type: string, enum: ["true", "false"] } }
         - { name: needs_check, in: query, description: "true: only notes an API token drafted that no person has checked yet. false: every other note.", schema: { type: string, enum: ["true", "false"] } }
         - { name: item_id, in: query, description: "Only notes that ship this item.", schema: { type: string, format: uuid } }
         - { name: limit, in: query, description: "1 to 200. Default 50.", schema: { type: integer, minimum: 1, maximum: 200 } }
@@ -85516,7 +85560,8 @@ components:
         size_reason: { type: [string, "null"], maxLength: 1000, description: "Why it has that size, in a sentence." }
         ready: { type: boolean, description: "true says it is ready to announce; false takes that back." }
         change_ids: { type: array, maxItems: 500, items: { type: string, format: uuid }, description: "The changes it is made of. A change in another release note moves to this one." }
-        flags: { type: [array, "null"], items: { type: string, enum: [breaking, security] }, description: "What else the release is. Null or an empty list clears them." }
+        flags: { type: [array, "null"], items: { type: string, enum: [breaking, security, roundup] }, description: "What else the release is. `roundup` makes it a note that gathers other releases; it then follows only the rules for roundups. Null or an empty list clears them." }
+        release_ids: { type: [array, "null"], maxItems: 100, items: { type: string, format: uuid }, description: "For a note flagged roundup: the releases it gathers. A release in another roundup moves to this one. Null or an empty list lets them go." }
         changelog_line: { type: [string, "null"], maxLength: 300, description: "The one line that goes on a changelog. Empty or null clears it.", example: Export any report to a spreadsheet }
         claims: { type: [array, "null"], maxItems: 60, items: { $ref: "#/components/schemas/ProductReleaseClaim" }, description: "What the text says, each claim with the changes that back it. Null or an empty list clears them. Changing the title, body or changelog line without sending claims clears them too, because they describe the old text." }
         checked: { type: boolean, description: "true says a person checked a note an API token drafted; false takes that back. Only a signed-in person can send it: a token gets 403. Marking such a note ready, or publishing it, as a person checks it too." }
@@ -85565,7 +85610,7 @@ components:
       required: [content_type, channel]
       properties:
         sizes: { type: array, items: { type: string, enum: [major, minor, fix, internal] }, description: "The release sizes it applies to; empty for every size." }
-        flag: { type: string, enum: [breaking, security, ""], description: "It applies only to a release with this flag; empty for any." }
+        flag: { type: string, enum: [breaking, security, roundup, ""], description: "It applies only to a release with this flag; empty for any. A roundup follows only the rules with `roundup`." }
         content_type: { type: string, description: "A content type's key.", example: article }
         channel: { type: string, description: "A channel's key.", example: blog }
         days: { type: integer, minimum: -30, maximum: 90, description: "Days after the release is announced; below zero is before." }
@@ -85660,7 +85705,7 @@ components:
     ProductReleaseNote:
       type: object
       description: What shipped, in words, with the product items it ships and the changes it is made of.
-      required: [id, brand_id, title, body, public, published_at, size, size_reason, state, ready_at, shipped_at, flags, changelog_line, drafted_by_agent, checked_at, needs_check, claims, plan, items, changes, created_by, created_at, updated_at]
+      required: [id, brand_id, title, body, public, published_at, size, size_reason, state, ready_at, shipped_at, flags, roundup_id, releases, changelog_line, drafted_by_agent, checked_at, needs_check, claims, plan, items, changes, created_by, created_at, updated_at]
       properties:
         id: { type: string, format: uuid }
         brand_id: { type: string, format: uuid }
@@ -85673,7 +85718,21 @@ components:
         state: { type: string, enum: [building, ready, announced], description: "building until someone says it is ready to announce, ready until it is published, then announced." }
         ready_at: { type: [string, "null"], format: date-time, description: "When someone said it is ready to announce." }
         shipped_at: { type: [string, "null"], format: date-time, description: "When the last of its changes went live; null while one hasn't, or when it lists none." }
-        flags: { type: array, items: { type: string, enum: [breaking, security] }, description: "What else it is: breaking (customers must change something), security." }
+        flags: { type: array, items: { type: string, enum: [breaking, security, roundup] }, description: "What else it is: breaking (customers must change something), security, or roundup for a note that gathers other releases." }
+        roundup_id: { type: [string, "null"], format: uuid, description: "The roundup this release is in; null when it is in none." }
+        releases:
+          type: array
+          description: The releases a roundup gathers, newest first. Empty for any other note.
+          items:
+            type: object
+            required: [id, title, size, state, changelog_line, published_at]
+            properties:
+              id: { type: string, format: uuid }
+              title: { type: string }
+              size: { type: string, enum: [major, minor, fix, internal, ""] }
+              state: { type: string, enum: [building, ready, announced] }
+              changelog_line: { type: string }
+              published_at: { type: [string, "null"], format: date-time }
         changelog_line: { type: string, description: "The one line that goes on a changelog; empty when it has none." }
         drafted_by_agent: { type: boolean, description: "True when an API token wrote the note, such as an agent that drafts releases." }
         checked_at: { type: [string, "null"], format: date-time, description: "When a person said they checked it; null until one has." }

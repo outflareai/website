@@ -111,10 +111,26 @@ No page and no answer changes by itself.
 
 On Outflare Cloud, once you mark a release ready to announce, **Draft for me** also reads the parts of your knowledge the release touches and suggests its doc changes, each quoting the passage as it reads now. It runs on your own AI model, and a person makes every change.
 
+## Roundups
+
+A roundup is one summary of several releases, such as everything you shipped in a week. It is a release note that gathers other releases, so you write, check and publish it the same way.
+
+- **Start one** with **New roundup** on Release notes. It gathers the releases you marked ready or announced in the last 7 days that are in no roundup yet, with one line for each.
+- **Change what it covers** under **Releases in this roundup**: add a release, remove one, and click **Write the summary from these releases** to start the text again from the list. A release is in one roundup at a time, and its own page says which.
+- **Its launch plan** follows only your rules for roundups. By default that is a roundup for the blog, one for the email to customers and a post on the company's X account. Under [Where releases go](#where-releases-go), a rule set to **Only roundups** applies to them and to nothing else.
+
+Deleting a roundup keeps its releases.
+
+### Outflare drafts a weekly one for you
+
+<span class="pill cloud">Outflare Cloud</span>
+
+On Outflare Cloud, **Draft for me** also writes a roundup of the releases you announced that week, biggest first, for you to check. It runs on your own AI model, says **Drafted for you, check it** like any draft, and nothing is published until you do. Switch only the roundup off with **Weekly roundup** on the same card.
+
 ## For agents and the API
 
 Agents list what was merged with `list_product_changes` (the ones waiting: `status: waiting`), put changes in a release with `create_product_release_note` or `update_product_release_note` (`change_ids`, `size`, `size_reason`, `ready`), and set a change aside with `update_product_change`. They read where releases go with `get_product_release_settings`, change it with `replace_product_release_settings`, read a release's `plan` on `get_product_release_note`, set `flags` with `update_product_release_note`, and mark a step with `update_product_release_step`, which publishes nothing. The same calls are in the [API reference](/docs/api/) under Product, and the tables `product_changes`, `product_doc_changes`, `product_release_settings` and `product_release_steps` are in [Query](/docs/guides/query-and-search/).
 
-An agent proposes a whole release with `draft_product_release`: the changes, a size with its reason, the note, the changelog line and the facts check. It becomes a draft to check and needs no approval, because nothing about it is announced until a person checks it. Find the drafts that wait with `list_product_release_notes` and `needs_check: true`. It proposes the draft of one piece of a launch plan with `draft_product_release_step`, which also needs no approval and never writes over a person's draft. It suggests a doc change with `suggest_product_doc_change`, quoting the passage as it reads now, lists them with `list_product_doc_changes` and marks one with `update_product_doc_change`. A suggestion changes no page.
+An agent proposes a whole release with `draft_product_release`: the changes, a size with its reason, the note, the changelog line and the facts check. It becomes a draft to check and needs no approval, because nothing about it is announced until a person checks it. Find the drafts that wait with `list_product_release_notes` and `needs_check: true`. It proposes the draft of one piece of a launch plan with `draft_product_release_step`, which also needs no approval and never writes over a person's draft. It proposes a roundup of releases with `draft_product_roundup` (find the ones in none with `list_product_release_notes` and `in_roundup: false`), which waits for a person in the same way and never takes a release out of another roundup. It suggests a doc change with `suggest_product_doc_change`, quoting the passage as it reads now, lists them with `list_product_doc_changes` and marks one with `update_product_doc_change`. A suggestion changes no page.
 
 An agent's change waits for a person where your approval rules say so.
