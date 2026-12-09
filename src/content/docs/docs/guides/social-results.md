@@ -33,6 +33,14 @@ The top of the page follows the period you picked: views, profile visits, visits
 
 Visits and sign-ups are counted for the whole brand, since a visit from X can't be tied to one account.
 
+## How results are judged
+
+The numbers above are the defaults. Each brand can change them under **How results are judged**:
+
+- how many days back "usual" looks, and how many earlier posts it needs;
+- how close in followers an account must be to count as your size, and how many such posts the comparison needs;
+- the goal the last step counts. Sign-ups are the default; pick any event your brand records, such as a first payment, and the [attribution model](/docs/guides/attribution/) that decides which visit gets the credit.
+
 ## Tests
 
 A test changes one thing and keeps the rest the same: where the link goes, a thread or one long post, a video or an image.
@@ -50,7 +58,7 @@ Your own agent can write the week through MCP (`save_social_learning`). A playbo
 
 ### Weekly learnings, written for you
 
-<span class="pill cloud">Outflare Cloud</span> Each week Outflare reads the week's posts and writes the entry for you: what worked, what did not, and the playbook changes and tests it suggests. Every change waits for your yes, and nothing is ever posted.
+<span class="pill cloud">Outflare Cloud</span> Each week Outflare reads the week's posts and writes the entry for you: what worked, what did not, and the playbook changes and tests it suggests. Every change waits for your yes, and nothing is ever posted. A week can also say what changed at the [accounts you learn from](/docs/guides/social-library/#what-changed). The few patterns that should outlast the week are kept with the brand's findings, with their evidence, so every agent working for the brand starts from them.
 
 It runs on your company's own [AI model](/docs/agents/ai-models/), connected with your own key, and its calls count against your [AI limits](/docs/guides/ai-usage/). Outflare never pays for the AI or lends you a key. Until you connect one, nothing is read and the page says so. Turn it off with the **Weekly** switch, or press **Read now** to read the last seven days straight away.
 

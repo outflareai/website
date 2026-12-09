@@ -9,7 +9,7 @@ sidebar:
 
 The Library shows what works on social channels for accounts like yours. You keep a list of people and companies whose posts you want to study, Outflare reads their public posts once a day, and each post is rated against what is usual for its own author. So a small account's good post counts as much as a big account's.
 
-Choose a [brand](/docs/guides/brands/), then open **Social → Library**. Its views are **Posts**, **Saved posts**, **Accounts to learn from**, **Suggested** and **Rejected**.
+Choose a [brand](/docs/guides/brands/), then open **Social → Library**. Its views are **Posts**, **Saved posts**, **What changed**, **Accounts to learn from**, **Suggested** and **Rejected**.
 
 ## Add accounts
 
@@ -69,6 +69,12 @@ The kinds of post are your brand's own list, set in the [Playbook](/docs/guides/
 
 An agent that drafts a post for you reads the saved posts first and reuses what they teach, in the account's own words. It never copies a post.
 
+## What changed
+
+**What changed** compares this week with the week before for every account on your list: followers, how often it posted, its views, how many posts did well above its usual, and its best post. Sort by who gained most or whose post did best, and open an account or its best post from the row.
+
+Use it once a week to spot who changed something that worked, such as posting twice as often or a new kind of opening.
+
 ## How a post is rated
 
 Every post shows **Against their usual**: how many times its author's usual post it reached. The usual post is the middle one of the author's last half year, by views, or by likes when the page shows no views.
@@ -95,6 +101,8 @@ Agents use `list_social_watched_posts` to see what works before they draft, for 
 For suggestions and rejections they use `list_social_watch_suggestions`, `dismiss_social_watch_suggestions`, `list_social_watch_dismissals` and `restore_social_watch_suggestion`, and add a suggestion with `add_social_watch_accounts` (`source: suggestion` and a `reason`).
 
 They read and write the notes on why a post worked with `list_social_post_notes`, `get_social_post_note`, `save_social_post_note` (name the post by its id or its link), `update_social_post_note` and `delete_social_post_note`. `list_social_watched_posts` carries each post's note and filters by `saved`, `post_type` and `noted`.
+
+`list_social_watch_changes` gives the week against the week before for each account (`GET /v1/brands/{brand}/social/watch-changes`).
 
 They read and move the rating lines with `get_social_rating_settings` and `update_social_rating_settings`.
 
