@@ -30378,6 +30378,187 @@ paths:
               schema: { $ref: "#/components/schemas/SocialWatchedPostDetail" }
         "404": { $ref: "#/components/responses/Error" }
         default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/social/trends:
+    parameters: [{ $ref: "#/components/parameters/BrandID" }]
+    get:
+      operationId: listBrandSocialTrends
+      x-outflare-access: { scope: social.read, brand: true }
+      summary: List what is spreading among the accounts the brand learns from
+      description: |
+        Scope: social.read. Trends: post shapes many watched accounts copy
+        (kind shape) and news they all react to (kind news), each with the
+        watched posts that show it. Worked out from those posts when read:
+        how many there are and from how many accounts, the best one against
+        its own author's usual, the median times usual, and `stage`
+        (rising, peaking or fading), from how many posts came in the last
+        `window_hours` against the window before. News comes first, newest
+        first; then shapes, rising first. Dismissed trends are left out
+        unless `dismissed` says otherwise.
+      tags: [social]
+      parameters:
+        - { name: kind, in: query, schema: { type: string, enum: [shape, news] } }
+        - { name: dismissed, in: query, schema: { type: string, enum: ["true", "false", all], default: "false" } }
+        - { name: days, in: query, schema: { type: integer, minimum: 1, maximum: 365, default: 14 }, description: "Changed, or with a post, in the last this many days." }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { $ref: "#/components/parameters/Cursor" }
+        - { $ref: "#/components/parameters/Fields" }
+      responses:
+        "200":
+          description: The trends.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, next_cursor]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/SocialTrend" } }
+                  next_cursor: { type: [string, "null"] }
+        "400": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: saveBrandSocialTrend
+      x-outflare-access: { scope: social.manage, brand: true }
+      summary: Add a trend, or add posts to one
+      description: |
+        Scope: social.manage. Adds a trend, or adds to the one with the same
+        `kind` and `key` (made from `name` when left out): `post_ids` are
+        added to its posts, and any text given replaces what it had. Posts
+        must be among GET .../social/watched-posts; others are left out. A
+        dismissed trend stays dismissed. Saving a trend only tells people
+        what is spreading, so an agent's save runs without waiting for a
+        person. 201 when it is new, 200 when it was there.
+      tags: [social]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kind]
+              properties:
+                kind: { type: string, enum: [shape, news] }
+                key: { type: string, maxLength: 200, description: "Lowercase words joined by hyphens that name the same trend each time it is seen." }
+                name: { type: string, maxLength: 120, example: "Drop your link" }
+                description: { type: string, maxLength: 1000 }
+                pattern: { type: string, maxLength: 1000, description: "How to write it: the shape itself, or for news a way of reacting that has worked." }
+                fit: { type: string, enum: ["", "yes", "no", "ask"], description: "Whether it suits the brand; ask leaves it to the person." }
+                fit_reason: { type: string, maxLength: 300 }
+                started_at: { type: [string, "null"], format: date-time, description: "When the news broke." }
+                post_ids: { type: array, maxItems: 50, items: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: The trend, added to.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SocialTrendDetail" }
+        "201":
+          description: The new trend.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SocialTrendDetail" }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        "400": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/social/trends/{id}:
+    parameters:
+      - { $ref: "#/components/parameters/BrandID" }
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getBrandSocialTrend
+      x-outflare-access: { scope: social.read, brand: true }
+      summary: Get a trend with its posts
+      description: "Scope: social.read. The trend, and up to 100 of its posts, the furthest against their own author's usual first."
+      tags: [social]
+      responses:
+        "200":
+          description: The trend.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SocialTrendDetail" }
+        "404": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+    patch:
+      operationId: updateBrandSocialTrend
+      x-outflare-access: { scope: social.manage, brand: true }
+      summary: Change, dismiss or bring back a trend
+      description: "Scope: social.manage. `dismissed` true hides it from the list, false brings it back. `remove_post_ids` takes posts off it."
+      tags: [social]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string, minLength: 1, maxLength: 120 }
+                description: { type: string, maxLength: 1000 }
+                pattern: { type: string, maxLength: 1000 }
+                fit: { type: string, enum: ["", "yes", "no", "ask"] }
+                fit_reason: { type: string, maxLength: 300 }
+                started_at: { type: [string, "null"], format: date-time }
+                dismissed: { type: boolean }
+                remove_post_ids: { type: array, items: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: The trend.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SocialTrendDetail" }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deleteBrandSocialTrend
+      x-outflare-access: { scope: social.manage, brand: true }
+      summary: Delete a trend
+      description: "Scope: social.manage. The trend goes, with its links to posts and drafts; the posts and drafts stay. Dismiss it instead to keep it from coming back under the same key."
+      tags: [social]
+      responses:
+        "204": { description: Deleted. }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        "404": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/social/trends/{id}/drafts:
+    parameters:
+      - { $ref: "#/components/parameters/BrandID" }
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: draftBrandSocialTrend
+      x-outflare-access: { scope: social.manage, brand: true }
+      summary: Write my version of a trend
+      description: |
+        Scope: social.manage. A draft post on one of the brand's own X or
+        LinkedIn accounts (GET .../social/accounts), written in the
+        background by the workspace's own AI model (the social_posts task,
+        on its own AI bill) from the trend, its best posts and the account's
+        growth plan. It is `drafting` until then, and a draft after: a
+        person edits it, then approves it or posts it by hand. Nothing goes
+        out by itself. `note` adds what the person wants said. 409
+        `connector_needed` without an AI model.
+      tags: [social]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [account_id]
+              properties:
+                account_id: { type: string, format: uuid }
+                note: { type: string, maxLength: 500 }
+      responses:
+        "201":
+          description: The draft, being written.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SocialPublication" }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
   /v1/brands/{brand}/social/rating-settings:
     parameters: [{ $ref: "#/components/parameters/BrandID" }]
     get:
@@ -30545,7 +30726,7 @@ paths:
         - { name: account_id, in: query, schema: { type: string, format: uuid } }
         - { name: day, in: query, schema: { type: string, format: date }, description: One day. }
         - { name: days, in: query, schema: { type: integer, minimum: 1, maximum: 365 }, description: The last this many days, when day is left out. }
-        - { name: kind, in: query, schema: { type: string, enum: [post, reply, answer, help] } }
+        - { name: kind, in: query, schema: { type: string, enum: [post, reply, answer, help, quote, profile] } }
         - { name: status, in: query, schema: { type: string, enum: [open, approved, done, skipped] } }
         - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 100 } }
         - { $ref: "#/components/parameters/Cursor" }
@@ -30685,6 +30866,40 @@ paths:
                 required: [data, next_cursor]
                 properties:
                   data: { type: array, items: { $ref: "#/components/schemas/SocialWatchedPost" } }
+                  next_cursor: { type: [string, "null"] }
+        "400": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/social/quote-candidates:
+    parameters: [{ $ref: "#/components/parameters/BrandID" }]
+    get:
+      operationId: listBrandSocialQuoteCandidates
+      x-outflare-access: { scope: social.read, brand: true }
+      summary: List posts one account could quote
+      description: |
+        Scope: social.read. Recent posts on the account's channel by the
+        brand's other own accounts, the company's first, that are not
+        replies. A post the account already has a quote idea for is left
+        out, so each post is offered to an account once. To suggest a
+        quote, add an idea of kind quote with the post's id as
+        reply_to_post_id and the line to write above it in full_post: a
+        person approves it and posts by hand.
+      tags: [social]
+      parameters:
+        - { name: account_id, in: query, required: true, schema: { type: string, format: uuid }, description: One of the brand's own social accounts. }
+        - { name: hours, in: query, schema: { type: integer, minimum: 1, maximum: 168, default: 48 }, description: Posts of the last this many hours. }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+        - { $ref: "#/components/parameters/Cursor" }
+        - { $ref: "#/components/parameters/Fields" }
+      responses:
+        "200":
+          description: The posts.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, next_cursor]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/SocialIdeaPost" } }
                   next_cursor: { type: [string, "null"] }
         "400": { $ref: "#/components/responses/Error" }
         default: { $ref: "#/components/responses/Error" }
@@ -30870,6 +31085,305 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/SocialTextCheck" }
         "400": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/social/results:
+    parameters: [{ $ref: "#/components/parameters/BrandID" }]
+    get:
+      operationId: getBrandSocialResults
+      x-outflare-access: { scope: social.read, brand: true }
+      summary: Get how the brand's own posts did
+      description: |
+        Scope: social.read. The brand's own posts on one channel in the
+        period, each measured at the same age (a day, two days or a week
+        after it went out) against what is usual at that age for its own
+        account (the median of the account's posts before it, once it has
+        a few), and against posts of accounts of about the same size that
+        the brand reads, so a small account is never marked down for small
+        numbers. Numbers at an age are estimated between the readings on
+        either side of it. Above the posts, the way from a view to a
+        sign-up for the period and the one before it: views, profile
+        visits, link clicks and followers gained by the brand's accounts,
+        visits to the brand's sites from the channel, and the sign-ups
+        whose first visit came from it. Nothing is stored and nothing
+        posts.
+      tags: [social]
+      parameters:
+        - { name: channel, in: query, schema: { type: string, enum: [x, linkedin, reddit], default: x } }
+        - { name: account_id, in: query, schema: { type: string, format: uuid }, description: "One of the brand's own accounts; the posts, views, profile visits, clicks and followers are then that account's. Site visits and sign-ups stay the brand's." }
+        - { name: days, in: query, schema: { type: integer, minimum: 1, maximum: 90, default: 30 }, description: "Posts posted in the last this many days." }
+        - { name: age, in: query, schema: { type: string, enum: [24h, 48h, 7d], default: 48h }, description: "The age posts are compared at." }
+        - { name: sort, in: query, schema: { type: string, enum: [recent, times_usual], default: recent } }
+      responses:
+        "200":
+          description: The results.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SocialResults" }
+        "400": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/social/tests:
+    parameters: [{ $ref: "#/components/parameters/BrandID" }]
+    get:
+      operationId: listBrandSocialTests
+      x-outflare-access: { scope: social.read, brand: true }
+      summary: List the brand's posting tests
+      description: |
+        Scope: social.read. Each test compares two ways of posting that
+        differ in one thing, with the posts on each side and the result so
+        far: the medians of each side's posts at two days old, the side
+        ahead on the test's number, and whether both sides have enough
+        posts to call it. Running tests first, then suggested, then ended.
+      tags: [social]
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [suggested, running, done, stopped] } }
+        - { $ref: "#/components/parameters/Cursor" }
+        - { $ref: "#/components/parameters/Fields" }
+      responses:
+        "200":
+          description: The tests.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, next_cursor]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/SocialTest" } }
+                  next_cursor: { type: [string, "null"] }
+        "400": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createBrandSocialTest
+      x-outflare-access: { scope: social.manage, brand: true }
+      summary: Start or suggest a posting test
+      description: |
+        Scope: social.manage. Name the one thing that changes and its two
+        ways (variant_a and variant_b). A test is running when made, or
+        suggested: a suggested test waits for a person to start it, and
+        starts by itself when a post is put on one of its sides.
+      tags: [social]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, variant_a, variant_b]
+              properties:
+                account_id: { type: [string, "null"], format: uuid, description: "One of the brand's own accounts; null or left out for any of them." }
+                name: { type: string, maxLength: 200 }
+                variant_a: { type: string, maxLength: 200 }
+                variant_b: { type: string, maxLength: 200 }
+                metric: { $ref: "#/components/schemas/SocialTestMetric" }
+                posts_per_side: { type: integer, minimum: 1, maximum: 50, default: 5 }
+                status: { type: string, enum: [running, suggested], default: running }
+                note: { type: string, maxLength: 1000 }
+      responses:
+        "201":
+          description: The test.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SocialTest" }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        "400": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/social/tests/{id}:
+    parameters:
+      - { $ref: "#/components/parameters/BrandID" }
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getBrandSocialTest
+      x-outflare-access: { scope: social.read, brand: true }
+      summary: Get one posting test with its result
+      description: "Scope: social.read."
+      tags: [social]
+      responses:
+        "200":
+          description: The test.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SocialTest" }
+        "404": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+    patch:
+      operationId: updateBrandSocialTest
+      x-outflare-access: { scope: social.manage, brand: true }
+      summary: Change, start or end a posting test
+      description: |
+        Scope: social.manage. Send only what changes. status running starts
+        a suggested test; done or stopped ends it, and with done, decision
+        says what the person keeps (a, b or neither). A test's account
+        can't change.
+      tags: [social]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string, maxLength: 200 }
+                variant_a: { type: string, maxLength: 200 }
+                variant_b: { type: string, maxLength: 200 }
+                metric: { $ref: "#/components/schemas/SocialTestMetric" }
+                posts_per_side: { type: integer, minimum: 1, maximum: 50 }
+                status: { type: string, enum: [running, done, stopped] }
+                decision: { type: string, enum: ["", a, b, neither] }
+                note: { type: string, maxLength: 1000 }
+      responses:
+        "200":
+          description: The test.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SocialTest" }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/social/tests/{id}/posts:
+    parameters:
+      - { $ref: "#/components/parameters/BrandID" }
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: addBrandSocialTestPost
+      x-outflare-access: { scope: social.manage, brand: true }
+      summary: Put a post on one side of a test
+      description: |
+        Scope: social.manage. One of the brand's own posts, from the test's
+        account when it has one. A post already in the test moves to the
+        side given. A suggested test starts.
+      tags: [social]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [post_id, side]
+              properties:
+                post_id: { type: string, format: uuid }
+                side: { type: string, enum: [a, b] }
+      responses:
+        "200":
+          description: The test.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SocialTest" }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/social/tests/{id}/posts/{post_id}:
+    parameters:
+      - { $ref: "#/components/parameters/BrandID" }
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: post_id, in: path, required: true, schema: { type: string, format: uuid } }
+    delete:
+      operationId: removeBrandSocialTestPost
+      x-outflare-access: { scope: social.manage, brand: true }
+      summary: Take a post out of a test
+      description: "Scope: social.manage. The post itself stays."
+      tags: [social]
+      responses:
+        "200":
+          description: The test.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SocialTest" }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        "404": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/social/learnings:
+    parameters: [{ $ref: "#/components/parameters/BrandID" }]
+    get:
+      operationId: listBrandSocialLearnings
+      x-outflare-access: { scope: social.read, brand: true }
+      summary: List what the brand learned from its posts, week by week
+      description: |
+        Scope: social.read. Newest week first. Each suggestion shows the
+        held change that makes it (approve or reject it under
+        /v1/workspaces/{ws}/actions) and its state, or the suggested test
+        that checks it.
+      tags: [social]
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 52, default: 12 } }
+        - { $ref: "#/components/parameters/Cursor" }
+        - { $ref: "#/components/parameters/Fields" }
+      responses:
+        "200":
+          description: The weeks.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, next_cursor]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/SocialLearning" } }
+                  next_cursor: { type: [string, "null"] }
+        "400": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: saveBrandSocialLearning
+      x-outflare-access: { scope: social.manage, brand: true }
+      summary: Write a week's learnings
+      description: |
+        Scope: social.manage. Replaces the week's entry. Changes to the
+        playbook are never made here: make each one as a change to a
+        growth plan or the growth settings (an agent's change waits for a
+        person as a held action) and name its action_id, or suggest a test
+        and name its test_id.
+      tags: [social]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                week_start: { type: string, format: date, description: "Any day of the week; this week when left out. Weeks start on Monday (UTC)." }
+                worked: { type: array, maxItems: 10, items: { type: string, maxLength: 300 } }
+                did_not_work: { type: array, maxItems: 10, items: { type: string, maxLength: 300 } }
+                suggestions:
+                  type: array
+                  maxItems: 10
+                  items:
+                    type: object
+                    required: [text]
+                    properties:
+                      text: { type: string, maxLength: 300 }
+                      action_id: { type: [string, "null"], format: uuid }
+                      test_id: { type: [string, "null"], format: uuid }
+      responses:
+        "200":
+          description: The week, changed.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SocialLearning" }
+        "201":
+          description: The week, new.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SocialLearning" }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        "400": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/social/learnings/{id}:
+    parameters:
+      - { $ref: "#/components/parameters/BrandID" }
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getBrandSocialLearning
+      x-outflare-access: { scope: social.read, brand: true }
+      summary: Get one week's learnings
+      description: "Scope: social.read."
+      tags: [social]
+      responses:
+        "200":
+          description: The week.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SocialLearning" }
+        "404": { $ref: "#/components/responses/Error" }
         default: { $ref: "#/components/responses/Error" }
   /v1/brands/{brand}/social/publications:
     parameters: [{ $ref: "#/components/parameters/BrandID" }]
@@ -40043,6 +40557,99 @@ paths:
               schema: { $ref: "#/components/schemas/ProductReleaseNote" }
         "202": { $ref: "#/components/responses/MissionHeld" }
         "409": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/product/doc-changes:
+    parameters:
+      - { $ref: "#/components/parameters/BrandID" }
+    get:
+      operationId: listProductDocChanges
+      x-outflare-access: { scope: product.read, brand: true }
+      summary: List the doc changes releases call for
+      description: "Scope: product.read. What releases make wrong or incomplete in the brand's docs or help centre, newest first: the page, the passage as it reads now and as it should read, why, and whether someone made the change."
+      tags: [product]
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [suggested, done, dismissed] } }
+        - { name: note_id, in: query, description: "Only doc changes for this release note.", schema: { type: string, format: uuid } }
+        - { name: limit, in: query, description: "1 to 200. Default 50.", schema: { type: integer, minimum: 1, maximum: 200 } }
+        - { $ref: "#/components/parameters/Cursor" }
+        - { $ref: "#/components/parameters/Fields" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, next_cursor]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/ProductDocChange" }
+                  next_cursor: { $ref: "#/components/schemas/NextCursor" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: suggestProductDocChange
+      x-outflare-access: { scope: product.manage, brand: true }
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      summary: Suggest a doc change for a release
+      description: |
+        Scope: product.manage. Suggests one change to the brand's docs or help centre that a release calls for, for a
+        person to make where the docs live. It changes no page. Name the page by `title`, with its `url` when it has
+        one. When the page is a knowledge item, pass `knowledge_item_id` and quote `before` exactly as the item reads
+        now. Leave `before` empty for a new passage. 409 when this passage already has a doc change for the release,
+        also one someone set aside.
+      tags: [product]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [note_id, title, after]
+              properties:
+                note_id: { type: string, format: uuid, description: "The release note." }
+                title: { type: string, minLength: 1, maxLength: 300, description: "The page's name.", example: Exporting invoices }
+                url: { type: string, maxLength: 2000, description: "The page's address.", example: "https://docs.northpeak.example/invoices/export" }
+                knowledge_item_id: { type: [string, "null"], format: uuid, description: "The knowledge item that holds the page." }
+                before: { type: string, maxLength: 20000, description: "The passage as it reads now. Empty for a new passage.", example: Invoices export as PDF only. }
+                after: { type: string, minLength: 1, maxLength: 20000, description: "The passage as it should read.", example: Invoices export as PDF or as a spreadsheet. }
+                reason: { type: string, maxLength: 1000, description: "Why the release changes it." }
+      responses:
+        "201":
+          description: The doc change.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProductDocChange" }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        "409": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/product/doc-changes/{change}:
+    parameters:
+      - { $ref: "#/components/parameters/BrandID" }
+      - { name: change, in: path, required: true, schema: { type: string, format: uuid } }
+    patch:
+      operationId: updateProductDocChange
+      x-outflare-access: { scope: product.manage, brand: true }
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      summary: Change a doc change, mark it done or set it aside
+      description: "Scope: product.manage. `after` rewrites the new text while it is still suggested. `status` done says the page was changed, dismissed sets it aside, suggested brings it back. It changes no page: a page in Knowledge is changed with the knowledge item's own call."
+      tags: [product]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                after: { type: string, minLength: 1, maxLength: 20000 }
+                status: { type: string, enum: [suggested, done, dismissed] }
+      responses:
+        "200":
+          description: The doc change.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProductDocChange" }
+        "202": { $ref: "#/components/responses/MissionHeld" }
         default: { $ref: "#/components/responses/Error" }
   /v1/brands/{brand}/product/release-step-drafts:
     parameters:
@@ -85001,6 +85608,25 @@ components:
         drafted_by_agent: { type: boolean, description: "true while the last one to write the draft was an API token, not a signed-in person." }
         content_item_id: { type: [string, "null"], format: uuid, description: "The article the draft became in Content, once it did." }
         social_idea_id: { type: [string, "null"], format: uuid, description: "The starting point the draft became on Social, Today, once it did." }
+    ProductDocChange:
+      type: object
+      description: One change to the brand's docs or help centre that a release calls for.
+      required: [id, note_id, note, title, url, knowledge_item_id, before, after, reason, status, drafted_by_agent, decided_at, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        note_id: { type: string, format: uuid, description: "The release note it is for." }
+        note: { type: string, description: "The release note's title." }
+        title: { type: string, description: "The page's name." }
+        url: { type: string, description: "The page's address; empty when it has none." }
+        knowledge_item_id: { type: [string, "null"], format: uuid, description: "The knowledge item that holds the page, when the page is in Knowledge." }
+        before: { type: string, description: "The passage as it reads now; empty for a new passage." }
+        after: { type: string, description: "The passage as it should read." }
+        reason: { type: string, description: "Why the release changes it." }
+        status: { type: string, enum: [suggested, done, dismissed] }
+        drafted_by_agent: { type: boolean, description: "true while the last one to write it was an API token, not a signed-in person." }
+        decided_at: { type: [string, "null"], format: date-time, description: "When it was marked done or set aside." }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
     ProductChange:
       type: object
       description: A pull request merged in a repository the brand watches, read from the brand's own code connection.
@@ -90730,7 +91356,7 @@ components:
         id: { type: string, format: uuid }
         account_id: { type: string, format: uuid, description: The brand's own account it is for. }
         day: { type: string, format: date }
-        kind: { type: string, enum: [post, reply, answer, help], description: "post: a starting point for a post; reply: a post worth replying to; answer: a reply to or mention of the account to answer; help: a post by someone asking about the problem the brand solves." }
+        kind: { type: string, enum: [post, reply, answer, help, quote, profile], description: "post: a starting point for a post; reply: a post worth replying to; answer: a reply to or mention of the account to answer; help: a post by someone asking about the problem the brand solves; quote: a post by another of the brand's own accounts to quote, in reply_to; profile: something to change on the account's own profile, in title and angle." }
         label: { type: string, description: "The kind of post as people call it (Data story, Trend, News)." }
         context: { type: string, description: A short line on why it is on the list today. }
         title: { type: string, description: The idea in one line. }
@@ -90759,7 +91385,7 @@ components:
       properties:
         account_id: { type: string, format: uuid }
         day: { type: string, format: date, description: "Default: today in UTC." }
-        kind: { type: string, enum: [post, reply, answer, help] }
+        kind: { type: string, enum: [post, reply, answer, help, quote, profile] }
         label: { type: string, maxLength: 40 }
         context: { type: string, maxLength: 200 }
         title: { type: string, maxLength: 300, description: Required for a post. }
@@ -90907,6 +91533,139 @@ components:
         passed: { type: boolean, description: false when a forbid rule matched. }
         findings: { type: array, items: { $ref: "#/components/schemas/WordingFinding" } }
         rules: { type: integer, description: How many rules the text was checked against. }
+    SocialFunnel:
+      type: object
+      required: [posts, views, profile_visits, link_clicks, new_followers, site_visits, sign_ups]
+      properties:
+        posts: { type: integer }
+        views: { type: integer }
+        profile_visits: { type: integer }
+        link_clicks: { type: integer }
+        new_followers: { type: integer, description: "Followers at the end of the period less before it; can be negative." }
+        site_visits: { type: integer, description: "Visits to the brand's sites from the channel, by referrer or utm_source." }
+        sign_ups: { type: integer, description: "signed_up conversions whose first visit (first-touch model) came from the channel." }
+    SocialResultPost:
+      type: object
+      required: [id, account_id, channel, handle, url, body, posted_at, for_size, tests]
+      properties:
+        id: { type: string, format: uuid }
+        account_id: { type: string, format: uuid }
+        channel: { type: string }
+        handle: { type: string }
+        url: { type: string }
+        body: { type: string }
+        posted_at: { type: string, format: date-time }
+        views: { type: [integer, "null"] }
+        likes: { type: [integer, "null"] }
+        replies: { type: [integer, "null"] }
+        reposts: { type: [integer, "null"] }
+        bookmarks: { type: [integer, "null"] }
+        clicks: { type: [integer, "null"] }
+        profile_visits: { type: [integer, "null"] }
+        views_at_age: { type: [number, "null"], description: "Views when the post was the asked age; null before that, or when no reading is close enough." }
+        profile_visits_at_age: { type: [number, "null"] }
+        clicks_at_age: { type: [number, "null"] }
+        usual_views: { type: [number, "null"], description: "The median views at the same age of the account's own posts before it; null until it has a few." }
+        times_usual: { type: [number, "null"] }
+        for_size:
+          type: string
+          enum: [top_10, typical, below_typical, too_early, unknown]
+          description: "Against posts of accounts of about the same size the brand reads. unknown: too few of them to compare with."
+        tests:
+          type: array
+          items:
+            type: object
+            required: [test_id, side]
+            properties:
+              test_id: { type: string, format: uuid }
+              side: { type: string, enum: [a, b] }
+    SocialResults:
+      type: object
+      required: [channel, account_id, days, age, from, to, funnel, previous, posts]
+      properties:
+        channel: { type: string }
+        account_id: { type: [string, "null"], format: uuid }
+        days: { type: integer }
+        age: { type: string, enum: [24h, 48h, 7d] }
+        from: { type: string, format: date-time }
+        to: { type: string, format: date-time }
+        funnel: { $ref: "#/components/schemas/SocialFunnel" }
+        previous: { $ref: "#/components/schemas/SocialFunnel" }
+        posts: { type: array, items: { $ref: "#/components/schemas/SocialResultPost" }, description: "Newest first (or most above usual first), at most 500." }
+    SocialTestMetric:
+      type: string
+      enum: [views, profile_visits, clicks, replies]
+      description: "The number that decides the test. Views compare by times each post's own account's usual when both sides have it."
+    SocialTestSide:
+      type: object
+      required: [posts, measured]
+      properties:
+        posts: { type: integer }
+        measured: { type: integer, description: "Posts at least two days old, which the medians are over." }
+        views: { type: [number, "null"] }
+        times_usual: { type: [number, "null"] }
+        profile_visits: { type: [number, "null"] }
+        clicks: { type: [number, "null"] }
+        replies: { type: [number, "null"] }
+    SocialTest:
+      type: object
+      required: [id, account_id, name, variant_a, variant_b, metric, posts_per_side, status, decision, note, started_at, ended_at, created_at, updated_at, result, posts_a, posts_b]
+      properties:
+        id: { type: string, format: uuid }
+        account_id: { type: [string, "null"], format: uuid }
+        name: { type: string }
+        variant_a: { type: string }
+        variant_b: { type: string }
+        metric: { $ref: "#/components/schemas/SocialTestMetric" }
+        posts_per_side: { type: integer }
+        status: { type: string, enum: [suggested, running, done, stopped] }
+        decision: { type: string, enum: ["", a, b, neither] }
+        note: { type: string }
+        started_at: { type: [string, "null"], format: date-time }
+        ended_at: { type: [string, "null"], format: date-time }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        result:
+          type: object
+          required: [a, b, leader, times, called, posts_needed]
+          properties:
+            a: { $ref: "#/components/schemas/SocialTestSide" }
+            b: { $ref: "#/components/schemas/SocialTestSide" }
+            leader: { type: [string, "null"], enum: [a, b, even, null] }
+            times: { type: [number, "null"], description: "How many times the other side's number the leader got." }
+            called: { type: boolean }
+            posts_needed: { type: integer }
+        posts_a: { type: array, items: { type: string, format: uuid } }
+        posts_b: { type: array, items: { type: string, format: uuid } }
+    SocialLearning:
+      type: object
+      required: [id, week_start, worked, did_not_work, suggestions, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        week_start: { type: string, format: date }
+        worked: { type: array, items: { type: string } }
+        did_not_work: { type: array, items: { type: string } }
+        suggestions:
+          type: array
+          items:
+            type: object
+            required: [text, action_id, test_id, action, test_status]
+            properties:
+              text: { type: string }
+              action_id: { type: [string, "null"], format: uuid }
+              test_id: { type: [string, "null"], format: uuid }
+              action:
+                type: [object, "null"]
+                required: [status, method, path, body, decided_at]
+                properties:
+                  status: { type: string, description: "held until a person decides; then executed, failed, rejected, expired or cancelled." }
+                  method: { type: string }
+                  path: { type: string }
+                  body: { description: "The change it makes, as sent." }
+                  decided_at: { type: [string, "null"], format: date-time }
+              test_status: { type: string, description: "The suggested test's status; empty without one." }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
     SocialGrowthPlan:
       type: object
       required: [account_id, channel, kind, handle, name, avatar_url, followers, connected, user_id, goal, posts_per_day, replies_per_day, topics_mode, topics, match_style, hard_rules, comfort, stage, custom, updated_at]
@@ -90934,6 +91693,58 @@ components:
         stage: { type: [integer, "null"], description: "Which of the brand's stages the account is in by its followers, counted from 0; null until they are known." }
         custom: { type: boolean, description: False while nobody saved a plan and these are the defaults. }
         updated_at: { type: [string, "null"], format: date-time }
+    SocialTrend:
+      type: object
+      description: |
+        Something spreading among the accounts a brand learns from: a post
+        shape many of them copy, or news they all react to. The numbers
+        are worked out from its posts when it is read.
+      required: [id, kind, channel, key, name, description, pattern, fit, fit_reason, started_at, source, dismissed_at, created_at, updated_at,
+        posts, accounts, first_post_at, last_post_at, recent_posts, earlier_posts, window_hours, stage, best_post, median_times_usual, drafts]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, description: "`shape` or `news`.", example: shape }
+        channel: { type: string, example: x }
+        key: { type: string, example: drop-your-link }
+        name: { type: string, example: "Drop your link" }
+        description: { type: string }
+        pattern: { type: string, description: "How to write it." }
+        fit: { type: string, enum: ["", "yes", "no", "ask"], description: "Whether it suits the brand; ask leaves it to the person; empty when nobody said." }
+        fit_reason: { type: string }
+        started_at: { type: [string, "null"], format: date-time }
+        source: { type: string, enum: [person, agent], description: "Who added it first." }
+        dismissed_at: { type: [string, "null"], format: date-time }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        posts: { type: integer, description: "Watched posts that show it." }
+        accounts: { type: integer, description: "Different accounts that wrote them." }
+        first_post_at: { type: [string, "null"], format: date-time }
+        last_post_at: { type: [string, "null"], format: date-time }
+        recent_posts: { type: integer, description: "Posts in the last window_hours." }
+        earlier_posts: { type: integer, description: "Posts in the window_hours before that." }
+        window_hours: { type: integer, description: "48 for a shape, 6 for news." }
+        stage: { type: string, enum: [rising, peaking, fading] }
+        best_post:
+          type: [object, "null"]
+          description: The post that went furthest against its own author's usual.
+          required: [post_id, url, handle, impressions, likes, times_usual]
+          properties:
+            post_id: { type: string, format: uuid }
+            url: { type: string }
+            handle: { type: string }
+            impressions: { type: [integer, "null"] }
+            likes: { type: [integer, "null"] }
+            times_usual: { type: [number, "null"] }
+        median_times_usual: { type: [number, "null"], description: "The middle of its posts' times usual, for posts whose author has a usual." }
+        drafts: { type: integer, description: "Drafts written from it with Write my version." }
+    SocialTrendDetail:
+      description: A trend with its posts, the furthest against their own author's usual first.
+      allOf:
+        - { $ref: "#/components/schemas/SocialTrend" }
+        - type: object
+          required: [post_list]
+          properties:
+            post_list: { type: array, items: { $ref: "#/components/schemas/SocialWatchedPost" } }
     SocialWatchedPostDetail:
       description: A watched post with every reading of its numbers, oldest first.
       allOf:
