@@ -51,6 +51,7 @@ To list a whole area's tools up front as well, add groups to the address, separa
 | `leads` | Leads, lead lists, smart lists, ideal customer profiles and email finding and verification |
 | `crm` | Customer records, fields, imports, merges, bulk edits, deals and meetings |
 | `revenue` | Revenue, sales team, commissions, metrics, scores, routing, signals, rules, products and spend |
+| `product` | The Product module: feedback and roadmap items, what shipped, release notes and where each release goes, and ship messages |
 | `support` | Knowledge, help centres, the support inbox and assistant, chat widgets and review requests |
 | `social` | Social accounts and posts, Reddit and reviews |
 | `pr` | Digital PR: stories, pitches, journalists and news searches |

@@ -44,6 +44,25 @@ A release is a release note with three more things:
 
 Write the note itself in the editor as before, add the requests and bugs it closes, and publish it when you are ready. Marking a release ready or publishing it sends nothing to anyone.
 
+## Drafts to check
+
+A release an agent wrote says **Drafted for you, check it** in the list and on its page until a person has checked it. Read it, change what you like, then click **I checked it**. Marking it ready to announce or publishing it counts as checking it too. Only a signed-in person can check a draft, never an API token.
+
+Two things come with a draft:
+
+- **Changelog line.** One line for your changelog, next to the note. You can write or change it on any release.
+- **Facts check.** Each sentence of the note with the changes that back it. Sentences no shipped change backs come first, so you see what to verify or cut. Change the text and the list clears until the note is checked again.
+
+A draft is never marked ready or published by itself, and it only takes changes that are not in a release yet.
+
+### Outflare drafts them for you
+
+<span class="pill cloud">Outflare Cloud</span>
+
+On Outflare Cloud, **Draft for me** on **Product → Release notes** has Outflare write these drafts itself. It groups the changes that went live into releases, suggests a size for each with a reason, writes the note and its changelog line, and checks every sentence against the changes. **Draft now** runs it straight away, and the switch turns it off for the brand.
+
+It runs on your company's own AI model: connect your own key under [AI models](/docs/agents/ai-models/), and it stays off until you do. Nothing is announced for you. Every draft waits for your check, and you can rewrite, resize or delete it.
+
 ## Where releases go
 
 Say once what you do when something ships, and every release gets its launch plan from that. Open **Product → Settings** and find **Where releases go**. It starts with defaults you can change freely, and has one Save.
@@ -66,5 +85,7 @@ Outflare writes and publishes none of the pieces. Changing your rules changes th
 ## For agents and the API
 
 Agents list what was merged with `list_product_changes` (the ones waiting: `status: waiting`), put changes in a release with `create_product_release_note` or `update_product_release_note` (`change_ids`, `size`, `size_reason`, `ready`), and set a change aside with `update_product_change`. They read where releases go with `get_product_release_settings`, change it with `replace_product_release_settings`, read a release's `plan` on `get_product_release_note`, set `flags` with `update_product_release_note`, and mark a step with `update_product_release_step`, which publishes nothing. The same calls are in the [API reference](/docs/api/) under Product, and the tables `product_changes`, `product_release_settings` and `product_release_steps` are in [Query](/docs/guides/query-and-search/).
+
+An agent proposes a whole release with `draft_product_release`: the changes, a size with its reason, the note, the changelog line and the facts check. It becomes a draft to check and needs no approval, because nothing about it is announced until a person checks it. Find the drafts that wait with `list_product_release_notes` and `needs_check: true`.
 
 An agent's change waits for a person where your approval rules say so.

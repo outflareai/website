@@ -35,6 +35,7 @@ Two promises come with it:
 | [Support assistant Auto](/docs/guides/support-assistant/#auto): it answers customers' chats and emails on its own when every check passes, signed as an AI assistant (drafting is open source) | | Yes |
 | [Paid ads Autopilot](/docs/integrations/paid-media/#paid-ads-autopilot): the brand agent applies the paid ads savings you allow (lower budgets, pauses, negative keywords) on its own, up to a daily limit; suggestions, tests and new ads are open source | | Yes |
 | [Morning ideas for social](/docs/guides/social-today/#fill-the-page-every-morning): the Today page filled every morning for each of your own X accounts, and drafts written or rewritten from your feedback on a click, on your own AI model (the page, your own ideas and approvals are open source) | | Yes |
+| [Release drafts](/docs/guides/release-notes/#outflare-drafts-them-for-you): releases drafted from the changes that went live, each with a suggested size, a changelog line and a facts check, on your own AI model (releases, drafts from your own agents and the check are open source) | | Yes |
 | Price | Free ([AGPL-3.0](/docs/project/license/)) | Free during early access |
 
 Everything else these docs describe runs in both. Each Cloud-only feature has its own page, marked as below, and a row in this table.

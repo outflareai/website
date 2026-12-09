@@ -489,14 +489,6 @@ paths:
           explode: true
           schema: { type: array, maxItems: 3, items: { type: string, enum: [interested, contact, not_yet] } }
         - in: query
-          name: replied
-          description: "true: only conversations whose person has written to us (an incoming message)."
-          schema: { type: string, enum: ["true"] }
-        - in: query
-          name: order
-          description: "updated (the default) lists the most recently changed first; reply lists the newest reply from the person first, as an inbox does (paging follows the same order)."
-          schema: { type: string, enum: [updated, reply] }
-        - in: query
           name: quality
           description: "Only conversations a rep marked this way, or unrated for those nobody marked."
           schema: { type: string, enum: [good, poor_fit, junk, unrated] }
@@ -39797,6 +39789,54 @@ paths:
               schema: { $ref: "#/components/schemas/ProductChange" }
         "202": { $ref: "#/components/responses/MissionHeld" }
         default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/product/release-drafts:
+    parameters:
+      - { $ref: "#/components/parameters/BrandID" }
+    post:
+      operationId: draftProductRelease
+      x-outflare-access: { scope: product.manage, brand: true }
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      summary: Draft a release from shipped changes
+      description: |
+        Scope: product.manage. Proposes a release for a person to check: a release note that is being built, made of
+        changes that shipped and are in no release yet. It is never ready or published; a person reads it, changes it
+        and decides. With `note_id` it writes a draft nobody has checked yet again, keeping its changes and adding
+        `change_ids`. 409 when a change is in another release or was set aside, or when the note was checked, marked
+        ready, published or written by a person. A note an API token drafts has `needs_check` true until a person
+        checks it (`checked` on the release note).
+      tags: [product]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, change_ids]
+              properties:
+                note_id: { type: [string, "null"], format: uuid, description: "The draft to write again. Left out: a new draft." }
+                title: { type: string, minLength: 1, maxLength: 300, example: Spreadsheet exports }
+                body: { type: string, maxLength: 100000, description: "Markdown." }
+                changelog_line: { type: string, maxLength: 300, description: "The one line that goes on a changelog." }
+                size: { type: string, enum: [major, minor, fix, internal, ""], description: "How big the release is; empty when unsure." }
+                size_reason: { type: string, maxLength: 1000, description: "Why it has that size, in a sentence." }
+                flags: { type: array, items: { type: string, enum: [breaking, security] } }
+                public: { type: boolean, description: "Whether customers read it once a person publishes it. Default true." }
+                change_ids: { type: array, minItems: 1, maxItems: 500, items: { type: string, format: uuid }, description: "The shipped changes it is drafted from: ones in no release that were not set aside." }
+                claims: { type: array, maxItems: 60, items: { $ref: "#/components/schemas/ProductReleaseClaim" }, description: "What the text says, each claim with the changes that back it." }
+      responses:
+        "200":
+          description: The draft, written again.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProductReleaseNote" }
+        "201":
+          description: The new draft.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProductReleaseNote" }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        "409": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
   /v1/brands/{brand}/product/release-notes:
     parameters:
       - { $ref: "#/components/parameters/BrandID" }
@@ -39811,6 +39851,7 @@ paths:
         - { name: state, in: query, description: "Only releases in this state.", schema: { type: string, enum: [building, ready, announced] } }
         - { name: size, in: query, description: "Only releases of this size.", schema: { type: string, enum: [major, minor, fix, internal] } }
         - { name: flag, in: query, description: "Only releases with this flag.", schema: { type: string, enum: [breaking, security] } }
+        - { name: needs_check, in: query, description: "true: only notes an API token drafted that no person has checked yet. false: every other note.", schema: { type: string, enum: ["true", "false"] } }
         - { name: item_id, in: query, description: "Only notes that ship this item.", schema: { type: string, format: uuid } }
         - { name: limit, in: query, description: "1 to 200. Default 50.", schema: { type: integer, minimum: 1, maximum: 200 } }
         - { $ref: "#/components/parameters/Cursor" }
@@ -75313,7 +75354,7 @@ components:
         quality:
           type: [string, "null"]
           enum: [good, poor_fit, junk, null]
-        last_message_at: { type: [string, "null"], format: date-time, description: "The last contact with its person: its newest email sent or received, or the newest chat or call logged or imported on them (an interaction), at the time it happened, not when it was added. Cards nobody placed in their column come newest first by it." }
+        last_message_at: { type: [string, "null"], format: date-time, description: When its newest message was sent or received. }
         amount_minor: { type: [integer, "null"], description: "Expected monthly revenue in minor units of currency." }
         currency: { type: string }
         close_on: { type: [string, "null"], format: date, description: "When its owner expects it to close: the close_date of the person's deal (the newest deal pointing at them or their company, an open one first)." }
@@ -75322,14 +75363,6 @@ components:
         lifecycle_stage: { type: [string, "null"], description: "The company's lifecycle stage (the person's without a company): an option key of the catalog field lifecycle_stage." }
         can_move: { type: boolean, description: "The caller may move it: its owner or a Sales manager." }
         draft_waiting: { $ref: "#/components/schemas/SalesDraftMark" }
-        introduction:
-          type: string
-          enum: [ready, connect_email]
-          description: >-
-            Whether the caller can send their introduction from the card, with the conversation's take action: ready, or
-            connect_email when they must connect their own email first. Left out where the conversation offers no
-            introduction (not new, someone else's, no email thread from a connected campaign, or not an SDR or account
-            manager).
       required: [lead_id, record_id, column_id, position, name, company, state, owner_id, unread, quality, last_message_at, can_move]
     SequenceStage:
       type: object
@@ -75770,8 +75803,6 @@ components:
         on the conversation. Details saves the shared note and amount, and any of `close_on`, `trial_ends_on`,
         `trial_size` and `handoff` it is given.
         Read records that the person opened the conversation (it is seen too), without assigning or sending.
-        Unread, on the caller's own conversation, makes its newest reply from the person wait for them again
-        (`reply_waiting`), as if they had not opened it since; the version sent is not checked.
         Rate marks how good the conversation was (`quality`: good, poor_fit, junk, or empty to clear), for anyone with
         a Sales role who can see it; the version sent is not checked, and it does not move the conversation in its list.
         Archive preserves the conversation and shared notes. Reopen restores a
@@ -75800,7 +75831,6 @@ components:
             - retry_send
             - rate
             - decline
-            - unread
         quality:
           type: string
           enum: ["", good, poor_fit, junk]
@@ -84621,6 +84651,18 @@ components:
         ready: { type: boolean, description: "true says it is ready to announce; false takes that back." }
         change_ids: { type: array, maxItems: 500, items: { type: string, format: uuid }, description: "The changes it is made of. A change in another release note moves to this one." }
         flags: { type: [array, "null"], items: { type: string, enum: [breaking, security] }, description: "What else the release is. Null or an empty list clears them." }
+        changelog_line: { type: [string, "null"], maxLength: 300, description: "The one line that goes on a changelog. Empty or null clears it.", example: Export any report to a spreadsheet }
+        claims: { type: [array, "null"], maxItems: 60, items: { $ref: "#/components/schemas/ProductReleaseClaim" }, description: "What the text says, each claim with the changes that back it. Null or an empty list clears them. Changing the title, body or changelog line without sending claims clears them too, because they describe the old text." }
+        checked: { type: boolean, description: "true says a person checked a note an API token drafted; false takes that back. Only a signed-in person can send it: a token gets 403. Marking such a note ready, or publishing it, as a person checks it too." }
+    ProductReleaseClaim:
+      type: object
+      description: One thing a release note's text says, and the shipped changes that show it.
+      required: [text, backed]
+      properties:
+        text: { type: string, minLength: 1, maxLength: 600, description: "The sentence, as the note says it.", example: Reports now export to a spreadsheet. }
+        backed: { type: boolean, description: "Whether a change of the release backs it. A claim nothing backs is one to check or take out." }
+        change_ids: { type: array, maxItems: 20, items: { type: string, format: uuid }, description: "The changes that back it." }
+        note: { type: string, maxLength: 600, description: "Why not, or what to check." }
     ProductReleaseSize:
       type: object
       description: A brand's word for one release size.
@@ -84727,7 +84769,7 @@ components:
     ProductReleaseNote:
       type: object
       description: What shipped, in words, with the product items it ships and the changes it is made of.
-      required: [id, brand_id, title, body, public, published_at, size, size_reason, state, ready_at, shipped_at, flags, plan, items, changes, created_by, created_at, updated_at]
+      required: [id, brand_id, title, body, public, published_at, size, size_reason, state, ready_at, shipped_at, flags, changelog_line, drafted_by_agent, checked_at, needs_check, claims, plan, items, changes, created_by, created_at, updated_at]
       properties:
         id: { type: string, format: uuid }
         brand_id: { type: string, format: uuid }
@@ -84741,6 +84783,14 @@ components:
         ready_at: { type: [string, "null"], format: date-time, description: "When someone said it is ready to announce." }
         shipped_at: { type: [string, "null"], format: date-time, description: "When the last of its changes went live; null while one hasn't, or when it lists none." }
         flags: { type: array, items: { type: string, enum: [breaking, security] }, description: "What else it is: breaking (customers must change something), security." }
+        changelog_line: { type: string, description: "The one line that goes on a changelog; empty when it has none." }
+        drafted_by_agent: { type: boolean, description: "True when an API token wrote the note, such as an agent that drafts releases." }
+        checked_at: { type: [string, "null"], format: date-time, description: "When a person said they checked it; null until one has." }
+        needs_check: { type: boolean, description: "True while a token's draft waits for a person to check it." }
+        claims:
+          type: array
+          description: What its text says, each claim with the changes that back it. Empty when nobody checked the text against the changes.
+          items: { $ref: "#/components/schemas/ProductReleaseClaim" }
         plan:
           type: array
           description: "Its launch plan: the content the brand's rules give a release of this size and with these flags, each piece on its channel, earliest first. Empty while it has neither a size nor a flag."
