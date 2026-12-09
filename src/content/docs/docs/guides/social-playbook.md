@@ -53,11 +53,21 @@ Each brand keeps a list of rules for the text of its posts and replies: a word, 
 
 The defaults keep the em dash, and a spaced en dash standing in for one, out of posts on X, because they make a post read as machine-written. Change the list under **Stages and rules**. An empty list means no rules. The brand's [wording rules](/docs/guides/content/) for all its content count for social text too.
 
-Outflare checks a text against the rules itself, with no AI and at no cost. Whatever writes for a network, a person or an agent, runs the check and rewrites until it passes. A post that breaks a Not allowed rule cannot be approved. **Try a text** on the same page checks any text you paste.
+Outflare checks a text against the rules itself, with no AI and at no cost. Whatever writes for a network, a person or an agent, runs the check and rewrites until it passes. A post that breaks a Not allowed rule cannot be approved. A post you ask the AI to draft is given the rules, and a draft that still breaks one is kept with the rule it broke for you to fix. **Try a text** on the same page checks any text you paste.
 
 ## Sign in more X accounts
 
 Your company adds its X app once under **Connectors**. After that each person signs in to their own X account with **Sign in an X account** on the Playbook, and every account gets a connection of its own. X shows the account your browser is signed in to, so switch accounts on X first to add a different one.
+
+## Profile check
+
+Open an account on the Playbook to see what someone who opens its profile finds: a bio that says something, a link, the company named, a pinned post and a banner. A company account's link should go to the brand's website.
+
+Each part is **Good**, **To fix** with what to do, or **Not read** when the last read of the account could not see it. A signed-in X account shows its bio, link and pinned post. A public page shows only what it plainly shows.
+
+When one of the account's own posts did far better than its usual and is not the pinned one, the check names it as a better post to pin.
+
+Outflare changes nothing on the network. The person makes the change on their profile.
 
 ## Whose numbers are read
 
@@ -69,4 +79,6 @@ An agent that drafts for an account reads its plan first: `get_social_growth_pla
 
 Before an agent hands over a draft it runs `check_social_text` with the text and the channel it is for. The answer says whether it passed, and for each finding the rule, the words that broke it, why and what to write instead. Over the API that is `POST /v1/brands/{brand}/social/text-checks`.
 
-In SQL, the tables are `social_growth_plans` and `social_growth_settings`.
+`list_social_profile_checks` gives the profile check for every account or one (`GET /v1/brands/{brand}/social/profile-checks`).
+
+In SQL, the tables are `social_growth_plans`, `social_growth_settings` and `social_account_profiles`.
