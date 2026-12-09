@@ -94,10 +94,27 @@ Each step can hold the draft of its piece. Click **Write a draft** under a step,
 
 A draft for a social network must follow your [rules for social writing](/docs/guides/social-playbook/). One that breaks a rule is refused, with what to write instead. By default that is the long dash on X.
 
+## Doc changes
+
+A release often makes a page of your docs or help centre wrong or incomplete. Under the launch plan, **Doc changes** lists what the release calls for. Each one names the page, shows the passage as it reads now beside how it should read, and says why.
+
+- **Add one** with **Add a doc change**, or let one of your agents suggest it. One an agent wrote says **Suggested for you, check it**.
+- **Make the change.** **Copy new text**, change the page where your docs live, then click **Done**. **Edit** rewrites the new text first, and **Set aside** drops a change you don't want. The same passage is not suggested for that release again.
+- **A page in Knowledge** takes the new text with **Write it into Knowledge**. It puts the new text where the passage is and keeps the old version, so you can restore it.
+- **A knowledge answer** is a step of the launch plan. Its draft is a question and its answer, and **Send to Knowledge for review** puts it in Knowledge's review queue, where a person approves it before anyone is told it.
+
+No page and no answer changes by itself.
+
+### Outflare suggests them for you
+
+<span class="pill cloud">Outflare Cloud</span>
+
+On Outflare Cloud, once you mark a release ready to announce, **Draft for me** also reads the parts of your knowledge the release touches and suggests its doc changes, each quoting the passage as it reads now. It runs on your own AI model, and a person makes every change.
+
 ## For agents and the API
 
-Agents list what was merged with `list_product_changes` (the ones waiting: `status: waiting`), put changes in a release with `create_product_release_note` or `update_product_release_note` (`change_ids`, `size`, `size_reason`, `ready`), and set a change aside with `update_product_change`. They read where releases go with `get_product_release_settings`, change it with `replace_product_release_settings`, read a release's `plan` on `get_product_release_note`, set `flags` with `update_product_release_note`, and mark a step with `update_product_release_step`, which publishes nothing. The same calls are in the [API reference](/docs/api/) under Product, and the tables `product_changes`, `product_release_settings` and `product_release_steps` are in [Query](/docs/guides/query-and-search/).
+Agents list what was merged with `list_product_changes` (the ones waiting: `status: waiting`), put changes in a release with `create_product_release_note` or `update_product_release_note` (`change_ids`, `size`, `size_reason`, `ready`), and set a change aside with `update_product_change`. They read where releases go with `get_product_release_settings`, change it with `replace_product_release_settings`, read a release's `plan` on `get_product_release_note`, set `flags` with `update_product_release_note`, and mark a step with `update_product_release_step`, which publishes nothing. The same calls are in the [API reference](/docs/api/) under Product, and the tables `product_changes`, `product_doc_changes`, `product_release_settings` and `product_release_steps` are in [Query](/docs/guides/query-and-search/).
 
-An agent proposes a whole release with `draft_product_release`: the changes, a size with its reason, the note, the changelog line and the facts check. It becomes a draft to check and needs no approval, because nothing about it is announced until a person checks it. Find the drafts that wait with `list_product_release_notes` and `needs_check: true`. It proposes the draft of one piece of a launch plan with `draft_product_release_step`, which also needs no approval and never writes over a person's draft.
+An agent proposes a whole release with `draft_product_release`: the changes, a size with its reason, the note, the changelog line and the facts check. It becomes a draft to check and needs no approval, because nothing about it is announced until a person checks it. Find the drafts that wait with `list_product_release_notes` and `needs_check: true`. It proposes the draft of one piece of a launch plan with `draft_product_release_step`, which also needs no approval and never writes over a person's draft. It suggests a doc change with `suggest_product_doc_change`, quoting the passage as it reads now, lists them with `list_product_doc_changes` and marks one with `update_product_doc_change`. A suggestion changes no page.
 
 An agent's change waits for a person where your approval rules say so.

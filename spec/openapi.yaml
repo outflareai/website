@@ -40044,6 +40044,99 @@ paths:
         "202": { $ref: "#/components/responses/MissionHeld" }
         "409": { $ref: "#/components/responses/Error" }
         default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/product/doc-changes:
+    parameters:
+      - { $ref: "#/components/parameters/BrandID" }
+    get:
+      operationId: listProductDocChanges
+      x-outflare-access: { scope: product.read, brand: true }
+      summary: List the doc changes releases call for
+      description: "Scope: product.read. What releases make wrong or incomplete in the brand's docs or help centre, newest first: the page, the passage as it reads now and as it should read, why, and whether someone made the change."
+      tags: [product]
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [suggested, done, dismissed] } }
+        - { name: note_id, in: query, description: "Only doc changes for this release note.", schema: { type: string, format: uuid } }
+        - { name: limit, in: query, description: "1 to 200. Default 50.", schema: { type: integer, minimum: 1, maximum: 200 } }
+        - { $ref: "#/components/parameters/Cursor" }
+        - { $ref: "#/components/parameters/Fields" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, next_cursor]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/ProductDocChange" }
+                  next_cursor: { $ref: "#/components/schemas/NextCursor" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: suggestProductDocChange
+      x-outflare-access: { scope: product.manage, brand: true }
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      summary: Suggest a doc change for a release
+      description: |
+        Scope: product.manage. Suggests one change to the brand's docs or help centre that a release calls for, for a
+        person to make where the docs live. It changes no page. Name the page by `title`, with its `url` when it has
+        one. When the page is a knowledge item, pass `knowledge_item_id` and quote `before` exactly as the item reads
+        now. Leave `before` empty for a new passage. 409 when this passage already has a doc change for the release,
+        also one someone set aside.
+      tags: [product]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [note_id, title, after]
+              properties:
+                note_id: { type: string, format: uuid, description: "The release note." }
+                title: { type: string, minLength: 1, maxLength: 300, description: "The page's name.", example: Exporting invoices }
+                url: { type: string, maxLength: 2000, description: "The page's address.", example: "https://docs.northpeak.example/invoices/export" }
+                knowledge_item_id: { type: [string, "null"], format: uuid, description: "The knowledge item that holds the page." }
+                before: { type: string, maxLength: 20000, description: "The passage as it reads now. Empty for a new passage.", example: Invoices export as PDF only. }
+                after: { type: string, minLength: 1, maxLength: 20000, description: "The passage as it should read.", example: Invoices export as PDF or as a spreadsheet. }
+                reason: { type: string, maxLength: 1000, description: "Why the release changes it." }
+      responses:
+        "201":
+          description: The doc change.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProductDocChange" }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        "409": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/product/doc-changes/{change}:
+    parameters:
+      - { $ref: "#/components/parameters/BrandID" }
+      - { name: change, in: path, required: true, schema: { type: string, format: uuid } }
+    patch:
+      operationId: updateProductDocChange
+      x-outflare-access: { scope: product.manage, brand: true }
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      summary: Change a doc change, mark it done or set it aside
+      description: "Scope: product.manage. `after` rewrites the new text while it is still suggested. `status` done says the page was changed, dismissed sets it aside, suggested brings it back. It changes no page: a page in Knowledge is changed with the knowledge item's own call."
+      tags: [product]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                after: { type: string, minLength: 1, maxLength: 20000 }
+                status: { type: string, enum: [suggested, done, dismissed] }
+      responses:
+        "200":
+          description: The doc change.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProductDocChange" }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        default: { $ref: "#/components/responses/Error" }
   /v1/brands/{brand}/product/release-step-drafts:
     parameters:
       - { $ref: "#/components/parameters/BrandID" }
@@ -85001,6 +85094,25 @@ components:
         drafted_by_agent: { type: boolean, description: "true while the last one to write the draft was an API token, not a signed-in person." }
         content_item_id: { type: [string, "null"], format: uuid, description: "The article the draft became in Content, once it did." }
         social_idea_id: { type: [string, "null"], format: uuid, description: "The starting point the draft became on Social, Today, once it did." }
+    ProductDocChange:
+      type: object
+      description: One change to the brand's docs or help centre that a release calls for.
+      required: [id, note_id, note, title, url, knowledge_item_id, before, after, reason, status, drafted_by_agent, decided_at, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        note_id: { type: string, format: uuid, description: "The release note it is for." }
+        note: { type: string, description: "The release note's title." }
+        title: { type: string, description: "The page's name." }
+        url: { type: string, description: "The page's address; empty when it has none." }
+        knowledge_item_id: { type: [string, "null"], format: uuid, description: "The knowledge item that holds the page, when the page is in Knowledge." }
+        before: { type: string, description: "The passage as it reads now; empty for a new passage." }
+        after: { type: string, description: "The passage as it should read." }
+        reason: { type: string, description: "Why the release changes it." }
+        status: { type: string, enum: [suggested, done, dismissed] }
+        drafted_by_agent: { type: boolean, description: "true while the last one to write it was an API token, not a signed-in person." }
+        decided_at: { type: [string, "null"], format: date-time, description: "When it was marked done or set aside." }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
     ProductChange:
       type: object
       description: A pull request merged in a repository the brand watches, read from the brand's own code connection.
