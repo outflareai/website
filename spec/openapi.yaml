@@ -30807,6 +30807,36 @@ paths:
         "202": { $ref: "#/components/responses/MissionHeld" }
         "400": { $ref: "#/components/responses/Error" }
         default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/social/profile-checks:
+    parameters: [{ $ref: "#/components/parameters/BrandID" }]
+    get:
+      operationId: listBrandSocialProfileChecks
+      x-outflare-access: { scope: social.read, brand: true }
+      summary: Check the profiles of the brand's own social accounts
+      description: |
+        Scope: social.read. For each of the brand's own accounts, what a
+        visitor to its profile finds: a bio that says something, a link,
+        the company named (a company's account links to the brand's
+        website), a pinned post and a banner. Each check is ok, fix (with
+        what to do) or unknown when the last read of the account could
+        not see that part. pin_tip is a post of the account's own that
+        did far better than its usual and is not the pin. Worked out on
+        read; nothing is changed on the network.
+      tags: [social]
+      parameters:
+        - { name: account_id, in: query, schema: { type: string, format: uuid }, description: Only this account. }
+      responses:
+        "200":
+          description: One check per account.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/SocialProfileCheck" } }
+        "400": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
   /v1/brands/{brand}/social/text-checks:
     parameters: [{ $ref: "#/components/parameters/BrandID" }]
     post:
@@ -90791,6 +90821,38 @@ components:
         - type: object
           properties:
             channels: { type: array, maxItems: 20, items: { type: string }, description: "The networks the rule is for, by id (x, linkedin). None means every network." }
+    SocialProfileCheck:
+      type: object
+      required: [account_id, channel, kind, handle, read_at, bio, link, pinned_post_id, checks, to_fix, pin_tip]
+      properties:
+        account_id: { type: string, format: uuid }
+        channel: { $ref: "#/components/schemas/SocialAccountChannel" }
+        kind: { type: string, description: "profile for a person's account, page for a company's." }
+        handle: { type: string }
+        read_at: { type: [string, "null"], format: date-time, description: When the profile was last read; null before the first read that shows it. }
+        bio: { type: [string, "null"], description: Null when the read could not see it. }
+        link: { type: [string, "null"] }
+        pinned_post_id: { type: [string, "null"], description: "The channel's id of the pinned post; empty for none, null when unknown." }
+        checks:
+          type: array
+          items:
+            type: object
+            required: [key, status, advice]
+            properties:
+              key: { type: string, enum: [bio, link, company, pinned, banner] }
+              status: { type: string, enum: [ok, fix, unknown] }
+              advice: { type: string, description: What to do; empty unless status is fix. }
+        to_fix: { type: integer, description: How many checks ask for a change. }
+        pin_tip:
+          type: [object, "null"]
+          required: [post_id, url, body, posted_at, impressions, times_usual]
+          properties:
+            post_id: { type: string, description: "The channel's id of the post." }
+            url: { type: string }
+            body: { type: string }
+            posted_at: { type: string, format: date-time }
+            impressions: { type: integer }
+            times_usual: { type: number, description: How many times the account's usual post it got. }
     SocialTextCheck:
       type: object
       required: [passed, findings, rules]
