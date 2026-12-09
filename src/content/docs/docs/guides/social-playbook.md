@@ -47,6 +47,14 @@ Press **Stages and rules** to rename a stage, move its limit, change what a good
 
 The same page sets what a new plan starts from, for a person's account and for a company account. By default a person's account steers by reach with 20 replies a day and loose topics, and a company account steers by sign-ups with 5 replies a day and strict topics.
 
+## Kinds of post, and the mix
+
+Each brand keeps a list of the kinds of post its accounts write: by default an insight, a story, numbers, a how-to, a question, humor, a launch and proof from a customer. Each kind has a weight from 0 to 100 for a person's account and for a company account, which says how much of it that kind of account posts. They are weights, so they need not add up to 100.
+
+Change the list under **Stages and rules**. An empty list goes back to the defaults.
+
+An account follows the brand's mix for its kind until you set its own under **Mix of posts** on the account's page. Clearing it goes back to the brand's mix. An agent that drafts for the account reads the mix, so a week of ideas is not all one kind.
+
 ## Rules for writing
 
 Each brand keeps a list of rules for the text of its posts and replies: a word, a character or a pattern that is **Not allowed**, or allowed only once a person confirms it, with why and what to write instead. A rule counts for every network or only the ones you name.
