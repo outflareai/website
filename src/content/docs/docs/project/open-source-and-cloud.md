@@ -36,6 +36,7 @@ Two promises come with it:
 | [Paid ads Autopilot](/docs/integrations/paid-media/#paid-ads-autopilot): the brand agent applies the paid ads savings you allow (lower budgets, pauses, negative keywords) on its own, up to a daily limit; suggestions, tests and new ads are open source | | Yes |
 | [Morning ideas for social](/docs/guides/social-today/#fill-the-page-every-morning): the Today page filled every morning for each of your own X accounts, and drafts written or rewritten from your feedback on a click, on your own AI model (the page, your own ideas and approvals are open source) | | Yes |
 | [Daily account finder](/docs/guides/social-library/#have-the-best-ones-added-every-day): the best suggested accounts added to your list to learn from every day, within the size and number you set (suggestions, adding and rejecting by hand are open source) | | Yes |
+| [Release drafts](/docs/guides/release-notes/#outflare-drafts-them-for-you): releases drafted from the changes that went live, each with a suggested size, a changelog line and a facts check, on your own AI model (releases, drafts from your own agents and the check are open source) | | Yes |
 | Price | Free ([AGPL-3.0](/docs/project/license/)) | Free during early access |
 
 Everything else these docs describe runs in both. Each Cloud-only feature has its own page, marked as below, and a row in this table.

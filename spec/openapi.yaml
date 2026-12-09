@@ -30090,6 +30090,7 @@ paths:
       parameters:
         - { name: label, in: query, schema: { type: string }, description: "Only the accounts with this label; empty for the ones with none." }
         - { name: q, in: query, schema: { type: string }, description: "Words in the handle, name or note." }
+        - { name: source, in: query, schema: { type: string, enum: [manual, suggestion] }, description: "Only the accounts that got on the list this way." }
       responses:
         "200":
           description: The accounts, by label and handle.
@@ -30110,8 +30111,9 @@ paths:
         Scope: social.manage. Adds up to 200 accounts at once and starts
         reading them. url is a profile's address on a channel Outflare
         reads from its public page, or a bare X handle (@name). An address
-        that is no such profile, or one already on the list, is skipped
-        and named in skipped. On X the public page shows the pinned post
+        that is no such profile, one already on the list, or one the brand
+        rejected (createBrandSocialWatchDismissals) is skipped and named
+        in skipped. On X the public page shows the pinned post
         and the latest few with their numbers, so posts are kept for X
         accounts; other channels give followers only.
       tags: [social]
@@ -30134,6 +30136,8 @@ paths:
                       url: { type: string }
                       label: { type: string, maxLength: 80, description: "A free word to group the list by." }
                       note: { type: string, maxLength: 2000 }
+                      source: { type: string, enum: [manual, suggestion], default: manual, description: "suggestion when it is taken from the suggestions." }
+                      reason: { type: string, maxLength: 500, description: "Why it was added, in a sentence." }
       responses:
         "201":
           description: The accounts added, and the ones skipped.
@@ -30151,7 +30155,7 @@ paths:
                       required: [url, reason]
                       properties:
                         url: { type: string }
-                        reason: { type: string, enum: [invalid, exists] }
+                        reason: { type: string, enum: [invalid, exists, rejected] }
         "202": { $ref: "#/components/responses/MissionHeld" }
         "400": { $ref: "#/components/responses/Error" }
         default: { $ref: "#/components/responses/Error" }
@@ -30162,7 +30166,7 @@ paths:
     patch:
       operationId: updateBrandSocialWatchAccount
       x-outflare-access: { scope: social.manage, brand: true }
-      summary: Change an account's label or note
+      summary: Change an account's label, note or customer record
       description: "Scope: social.manage."
       tags: [social]
       requestBody:
@@ -30174,6 +30178,7 @@ paths:
               properties:
                 label: { type: string, maxLength: 80 }
                 note: { type: string, maxLength: 2000 }
+                record_id: { type: [string, "null"], format: uuid, description: "The customer record of the person or company behind the profile; null unlinks it." }
       responses:
         "200":
           description: The account.
@@ -30195,6 +30200,122 @@ paths:
       tags: [social]
       responses:
         "204": { description: Removed. }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        "404": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/social/watch-suggestions:
+    parameters: [{ $ref: "#/components/parameters/BrandID" }]
+    get:
+      operationId: listBrandSocialWatchSuggestions
+      x-outflare-access: { scope: social.read, brand: true }
+      summary: List accounts the brand could add to its list
+      description: |
+        Scope: social.read. The profiles that the accounts on the brand's
+        list name in their posts (a mention, a reply, a quote with the
+        author's handle) and that are not on the list yet, the ones named
+        by most accounts first. Read from the posts already kept, so only
+        X, where posts are kept. A profile the brand said no to (a
+        dismissal) and the brand's own profiles are left out. Add one with
+        createBrandSocialWatchAccounts and source suggestion.
+      tags: [social]
+      parameters:
+        - { name: days, in: query, schema: { type: integer, minimum: 1, maximum: 365, default: 30 }, description: "Named in posts of the last this many days." }
+        - { name: min_accounts, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 1 }, description: "Only profiles named by at least this many accounts on the list." }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { $ref: "#/components/parameters/Cursor" }
+        - { $ref: "#/components/parameters/Fields" }
+      responses:
+        "200":
+          description: A page of suggestions.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, next_cursor]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/SocialWatchSuggestion" } }
+                  next_cursor: { $ref: "#/components/schemas/NextCursor" }
+        "400": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/social/watch-dismissals:
+    parameters: [{ $ref: "#/components/parameters/BrandID" }]
+    get:
+      operationId: listBrandSocialWatchDismissals
+      x-outflare-access: { scope: social.read, brand: true }
+      summary: List the suggested accounts the brand said no to
+      description: "Scope: social.read. Newest first."
+      tags: [social]
+      responses:
+        "200":
+          description: The dismissals.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/SocialWatchDismissal" } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createBrandSocialWatchDismissals
+      x-outflare-access: { scope: social.manage, brand: true }
+      summary: Reject accounts
+      description: |
+        Scope: social.manage. Up to 200 at once; url is a profile's address
+        or a bare X handle. A rejected profile is not suggested again, leaves
+        the list when it is on it, and is skipped (reason rejected) by
+        createBrandSocialWatchAccounts until the rejection is deleted.
+      tags: [social]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [accounts]
+              properties:
+                accounts:
+                  type: array
+                  minItems: 1
+                  maxItems: 200
+                  items:
+                    type: object
+                    required: [url]
+                    properties:
+                      url: { type: string }
+      responses:
+        "201":
+          description: The dismissals made, and the addresses skipped.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, skipped]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/SocialWatchDismissal" } }
+                  skipped:
+                    type: array
+                    items:
+                      type: object
+                      required: [url, reason]
+                      properties:
+                        url: { type: string }
+                        reason: { type: string, enum: [invalid, exists, rejected] }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        "400": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/social/watch-dismissals/{id}:
+    parameters:
+      - { $ref: "#/components/parameters/BrandID" }
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    delete:
+      operationId: deleteBrandSocialWatchDismissal
+      x-outflare-access: { scope: social.manage, brand: true }
+      summary: Take a no back
+      description: "Scope: social.manage. The profile can be suggested again."
+      tags: [social]
+      responses:
+        "204": { description: Taken back. }
         "202": { $ref: "#/components/responses/MissionHeld" }
         "404": { $ref: "#/components/responses/Error" }
         default: { $ref: "#/components/responses/Error" }
@@ -30361,6 +30482,7 @@ paths:
               type: object
               properties:
                 user_id: { type: [string, "null"], format: uuid, description: The member whose account it is; null for nobody. }
+                kind: { type: string, enum: [profile, page], description: "How the brand treats the account, whatever the channel calls it: profile for a person's, page for the company's." }
                 goal: { $ref: "#/components/schemas/SocialGrowthGoal" }
                 posts_per_day: { type: integer, minimum: 0, maximum: 20 }
                 replies_per_day: { type: integer, minimum: 0, maximum: 100 }
@@ -30640,6 +30762,8 @@ paths:
         of following, so a small account is never held to a big one's
         numbers. The kinds of post are what each person answers yes, no
         or ask me to. A brand that never changed them gets the defaults.
+        The rules for social writing are wording rules for the text of
+        posts and replies; the defaults keep the em dash out of posts on X.
       tags: [social]
       responses:
         "200":
@@ -30654,7 +30778,9 @@ paths:
       summary: Change the brand's growth stages or kinds of post
       description: |
         Scope: social.manage. Each part sent replaces the stored one; an
-        empty list or object goes back to the defaults.
+        empty list or object goes back to the defaults. The rules for
+        social writing differ: an empty list means no rules, and null
+        goes back to the defaults.
       tags: [social]
       requestBody:
         required: true
@@ -30667,6 +30793,11 @@ paths:
                 comfort_kinds: { type: array, maxItems: 40, items: { $ref: "#/components/schemas/SocialComfortKind" } }
                 account_defaults: { $ref: "#/components/schemas/SocialAccountDefaults" }
                 conversations: { $ref: "#/components/schemas/SocialConversationSettings" }
+                writing_rules:
+                  type: [array, "null"]
+                  maxItems: 100
+                  description: "The brand's rules for social writing. An empty list means no rules; null goes back to the defaults."
+                  items: { $ref: "#/components/schemas/SocialWritingRule" }
       responses:
         "200":
           description: The settings.
@@ -30674,6 +30805,70 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/SocialGrowthSettings" }
         "202": { $ref: "#/components/responses/MissionHeld" }
+        "400": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/social/profile-checks:
+    parameters: [{ $ref: "#/components/parameters/BrandID" }]
+    get:
+      operationId: listBrandSocialProfileChecks
+      x-outflare-access: { scope: social.read, brand: true }
+      summary: Check the profiles of the brand's own social accounts
+      description: |
+        Scope: social.read. For each of the brand's own accounts, what a
+        visitor to its profile finds: a bio that says something, a link,
+        the company named (a company's account links to the brand's
+        website), a pinned post and a banner. Each check is ok, fix (with
+        what to do) or unknown when the last read of the account could
+        not see that part. pin_tip is a post of the account's own that
+        did far better than its usual and is not the pin. Worked out on
+        read; nothing is changed on the network.
+      tags: [social]
+      parameters:
+        - { name: account_id, in: query, schema: { type: string, format: uuid }, description: Only this account. }
+      responses:
+        "200":
+          description: One check per account.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/SocialProfileCheck" } }
+        "400": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/social/text-checks:
+    parameters: [{ $ref: "#/components/parameters/BrandID" }]
+    post:
+      operationId: checkBrandSocialText
+      x-outflare-access: { scope: social.read, brand: true }
+      summary: Check a text against the brand's rules for social writing
+      description: |
+        Scope: social.read. Checks the text of a post or reply before
+        anyone sees it: against the brand's rules for social writing
+        (the ones for the channel, or all of them when no channel is
+        given) and its wording rules for all content. Outflare makes the
+        check itself, with no AI and at no cost, and stores nothing.
+        Whatever writes text for a network runs it and rewrites until it
+        passes: a post that breaks a forbid rule is never approved or
+        queued.
+      tags: [social]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text: { type: string, minLength: 1, maxLength: 50000 }
+                channel: { type: string, description: "The network the text is for, such as x or linkedin. Without it every rule counts." }
+      responses:
+        "200":
+          description: The check.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SocialTextCheck" }
         "400": { $ref: "#/components/responses/Error" }
         default: { $ref: "#/components/responses/Error" }
   /v1/brands/{brand}/social/publications:
@@ -30835,7 +31030,9 @@ paths:
         then goes out once, at `scheduled_for` or now, in the background;
         read it for its link. If the channel refuses it, or doesn't answer
         so it may or may not be up, it is `failed` with the reason and
-        never sent again.
+        never sent again. A post that breaks a forbid rule of the
+        brand's rules for social writing is refused with 400, saying
+        which and what to write instead.
       tags: [social]
       responses:
         "200":
@@ -31564,11 +31761,13 @@ paths:
         signs in over OAuth 1.0a: the connection keeps the request token
         until the person comes back, and lands on Paid ads with
         `return=ads`. With `format=json` it returns the link instead, for an
-        agent to hand to a person.
+        agent to hand to a person. With `another=true` each person signs
+        their own account in through the one app, and each gets a connection.
       tags: [connectors]
       parameters:
         - { name: format, in: query, schema: { type: string, enum: [json] } }
-        - { name: return, in: query, description: "The app page to land on afterwards. Default: Connectors.", schema: { type: string, enum: [get-started, setup, reddit, social, providers, audits, domains, ads] } }
+        - { name: return, in: query, description: "The app page to land on afterwards. Default: Connectors.", schema: { type: string, enum: [get-started, setup, reddit, social, social/playbook, providers, audits, domains, ads] } }
+        - { name: another, in: query, description: "true signs one more account in through the same app: the account gets a connection of its own with the same app and brands, and this connection keeps its account. An account that already has a connection renews it.", schema: { type: boolean } }
       responses:
         "200":
           description: The sign-in link (format=json).
@@ -39797,6 +39996,54 @@ paths:
               schema: { $ref: "#/components/schemas/ProductChange" }
         "202": { $ref: "#/components/responses/MissionHeld" }
         default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/product/release-drafts:
+    parameters:
+      - { $ref: "#/components/parameters/BrandID" }
+    post:
+      operationId: draftProductRelease
+      x-outflare-access: { scope: product.manage, brand: true }
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      summary: Draft a release from shipped changes
+      description: |
+        Scope: product.manage. Proposes a release for a person to check: a release note that is being built, made of
+        changes that shipped and are in no release yet. It is never ready or published; a person reads it, changes it
+        and decides. With `note_id` it writes a draft nobody has checked yet again, keeping its changes and adding
+        `change_ids`. 409 when a change is in another release or was set aside, or when the note was checked, marked
+        ready, published or written by a person. A note an API token drafts has `needs_check` true until a person
+        checks it (`checked` on the release note).
+      tags: [product]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, change_ids]
+              properties:
+                note_id: { type: [string, "null"], format: uuid, description: "The draft to write again. Left out: a new draft." }
+                title: { type: string, minLength: 1, maxLength: 300, example: Spreadsheet exports }
+                body: { type: string, maxLength: 100000, description: "Markdown." }
+                changelog_line: { type: string, maxLength: 300, description: "The one line that goes on a changelog." }
+                size: { type: string, enum: [major, minor, fix, internal, ""], description: "How big the release is; empty when unsure." }
+                size_reason: { type: string, maxLength: 1000, description: "Why it has that size, in a sentence." }
+                flags: { type: array, items: { type: string, enum: [breaking, security] } }
+                public: { type: boolean, description: "Whether customers read it once a person publishes it. Default true." }
+                change_ids: { type: array, minItems: 1, maxItems: 500, items: { type: string, format: uuid }, description: "The shipped changes it is drafted from: ones in no release that were not set aside." }
+                claims: { type: array, maxItems: 60, items: { $ref: "#/components/schemas/ProductReleaseClaim" }, description: "What the text says, each claim with the changes that back it." }
+      responses:
+        "200":
+          description: The draft, written again.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProductReleaseNote" }
+        "201":
+          description: The new draft.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProductReleaseNote" }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        "409": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
   /v1/brands/{brand}/product/release-notes:
     parameters:
       - { $ref: "#/components/parameters/BrandID" }
@@ -39811,6 +40058,7 @@ paths:
         - { name: state, in: query, description: "Only releases in this state.", schema: { type: string, enum: [building, ready, announced] } }
         - { name: size, in: query, description: "Only releases of this size.", schema: { type: string, enum: [major, minor, fix, internal] } }
         - { name: flag, in: query, description: "Only releases with this flag.", schema: { type: string, enum: [breaking, security] } }
+        - { name: needs_check, in: query, description: "true: only notes an API token drafted that no person has checked yet. false: every other note.", schema: { type: string, enum: ["true", "false"] } }
         - { name: item_id, in: query, description: "Only notes that ship this item.", schema: { type: string, format: uuid } }
         - { name: limit, in: query, description: "1 to 200. Default 50.", schema: { type: integer, minimum: 1, maximum: 200 } }
         - { $ref: "#/components/parameters/Cursor" }
@@ -84621,6 +84869,18 @@ components:
         ready: { type: boolean, description: "true says it is ready to announce; false takes that back." }
         change_ids: { type: array, maxItems: 500, items: { type: string, format: uuid }, description: "The changes it is made of. A change in another release note moves to this one." }
         flags: { type: [array, "null"], items: { type: string, enum: [breaking, security] }, description: "What else the release is. Null or an empty list clears them." }
+        changelog_line: { type: [string, "null"], maxLength: 300, description: "The one line that goes on a changelog. Empty or null clears it.", example: Export any report to a spreadsheet }
+        claims: { type: [array, "null"], maxItems: 60, items: { $ref: "#/components/schemas/ProductReleaseClaim" }, description: "What the text says, each claim with the changes that back it. Null or an empty list clears them. Changing the title, body or changelog line without sending claims clears them too, because they describe the old text." }
+        checked: { type: boolean, description: "true says a person checked a note an API token drafted; false takes that back. Only a signed-in person can send it: a token gets 403. Marking such a note ready, or publishing it, as a person checks it too." }
+    ProductReleaseClaim:
+      type: object
+      description: One thing a release note's text says, and the shipped changes that show it.
+      required: [text, backed]
+      properties:
+        text: { type: string, minLength: 1, maxLength: 600, description: "The sentence, as the note says it.", example: Reports now export to a spreadsheet. }
+        backed: { type: boolean, description: "Whether a change of the release backs it. A claim nothing backs is one to check or take out." }
+        change_ids: { type: array, maxItems: 20, items: { type: string, format: uuid }, description: "The changes that back it." }
+        note: { type: string, maxLength: 600, description: "Why not, or what to check." }
     ProductReleaseSize:
       type: object
       description: A brand's word for one release size.
@@ -84727,7 +84987,7 @@ components:
     ProductReleaseNote:
       type: object
       description: What shipped, in words, with the product items it ships and the changes it is made of.
-      required: [id, brand_id, title, body, public, published_at, size, size_reason, state, ready_at, shipped_at, flags, plan, items, changes, created_by, created_at, updated_at]
+      required: [id, brand_id, title, body, public, published_at, size, size_reason, state, ready_at, shipped_at, flags, changelog_line, drafted_by_agent, checked_at, needs_check, claims, plan, items, changes, created_by, created_at, updated_at]
       properties:
         id: { type: string, format: uuid }
         brand_id: { type: string, format: uuid }
@@ -84741,6 +85001,14 @@ components:
         ready_at: { type: [string, "null"], format: date-time, description: "When someone said it is ready to announce." }
         shipped_at: { type: [string, "null"], format: date-time, description: "When the last of its changes went live; null while one hasn't, or when it lists none." }
         flags: { type: array, items: { type: string, enum: [breaking, security] }, description: "What else it is: breaking (customers must change something), security." }
+        changelog_line: { type: string, description: "The one line that goes on a changelog; empty when it has none." }
+        drafted_by_agent: { type: boolean, description: "True when an API token wrote the note, such as an agent that drafts releases." }
+        checked_at: { type: [string, "null"], format: date-time, description: "When a person said they checked it; null until one has." }
+        needs_check: { type: boolean, description: "True while a token's draft waits for a person to check it." }
+        claims:
+          type: array
+          description: What its text says, each claim with the changes that back it. Empty when nobody checked the text against the changes.
+          items: { $ref: "#/components/schemas/ProductReleaseClaim" }
         plan:
           type: array
           description: "Its launch plan: the content the brand's rules give a release of this size and with these flags, each piece on its channel, earliest first. Empty while it has neither a size nor a flag."
@@ -90297,7 +90565,7 @@ components:
     SocialWatchAccount:
       type: object
       description: An account on a brand's list of accounts to learn from, with what the last read of its public page showed.
-      required: [id, channel, handle, url, label, note, account_id, name, avatar_url, followers, last_synced_at, last_error_code, last_error,
+      required: [id, channel, handle, url, label, note, source, reason, record_id, account_id, name, avatar_url, followers, last_synced_at, last_error_code, last_error,
         posts, usual_views, created_at, updated_at]
       properties:
         id: { type: string, format: uuid }
@@ -90306,6 +90574,9 @@ components:
         url: { type: string }
         label: { type: string }
         note: { type: string }
+        source: { type: string, enum: [manual, suggestion], description: "How it got on the list: typed in, or taken from the suggestions." }
+        reason: { type: string, description: "Why it was added, in a sentence, or empty." }
+        record_id: { type: [string, "null"], format: uuid, description: "The customer record of the person or company behind the profile." }
         account_id: { type: [string, "null"], format: uuid, description: "The social account it is read into; null until the first read starts." }
         name: { type: string }
         avatar_url: { type: string }
@@ -90317,6 +90588,28 @@ components:
         usual_views: { type: [number, "null"], description: "The views of its usual post; null until it has a few posts with views." }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
+    SocialWatchSuggestion:
+      type: object
+      description: A profile the accounts on a brand's list name in their posts, that the brand could add to the list.
+      required: [channel, handle, url, accounts, posts, named_by, last_named_at]
+      properties:
+        channel: { type: string }
+        handle: { type: string }
+        url: { type: string }
+        accounts: { type: integer, description: "How many accounts on the list named it." }
+        posts: { type: integer, description: "In how many of their posts." }
+        named_by: { type: array, items: { type: string }, description: "Up to five of the accounts that named it, by handle." }
+        last_named_at: { type: string, format: date-time }
+    SocialWatchDismissal:
+      type: object
+      description: A suggested profile a brand said no to.
+      required: [id, channel, handle, url, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        channel: { type: string }
+        handle: { type: string }
+        url: { type: string }
+        created_at: { type: string, format: date-time }
     SocialWatchedPost:
       type: object
       description: A post by an account the brand learns from or by a tracked competitor, rated against what is usual for its author. A count the page does not show is null.
@@ -90512,21 +90805,68 @@ components:
         idea_id: { type: [string, "null"], format: uuid, description: The idea that answers it, once there is one. }
     SocialGrowthSettings:
       type: object
-      required: [stages, comfort_kinds, account_defaults, conversations, custom, updated_at]
+      required: [stages, comfort_kinds, account_defaults, conversations, writing_rules, custom, updated_at]
       properties:
         stages: { type: array, description: Smallest following first., items: { $ref: "#/components/schemas/SocialGrowthStage" } }
         comfort_kinds: { type: array, items: { $ref: "#/components/schemas/SocialComfortKind" } }
         account_defaults: { $ref: "#/components/schemas/SocialAccountDefaults" }
         conversations: { $ref: "#/components/schemas/SocialConversationSettings" }
+        writing_rules: { type: array, description: "The brand's rules for the text of posts and replies.", items: { $ref: "#/components/schemas/SocialWritingRule" } }
         custom: { type: boolean, description: False while the brand uses the defaults for all of them. }
         updated_at: { type: [string, "null"], format: date-time }
+    SocialWritingRule:
+      description: A wording rule for social text, and the networks it is for.
+      allOf:
+        - { $ref: "#/components/schemas/WordingRule" }
+        - type: object
+          properties:
+            channels: { type: array, maxItems: 20, items: { type: string }, description: "The networks the rule is for, by id (x, linkedin). None means every network." }
+    SocialProfileCheck:
+      type: object
+      required: [account_id, channel, kind, handle, read_at, bio, link, pinned_post_id, checks, to_fix, pin_tip]
+      properties:
+        account_id: { type: string, format: uuid }
+        channel: { $ref: "#/components/schemas/SocialAccountChannel" }
+        kind: { type: string, description: "profile for a person's account, page for a company's." }
+        handle: { type: string }
+        read_at: { type: [string, "null"], format: date-time, description: When the profile was last read; null before the first read that shows it. }
+        bio: { type: [string, "null"], description: Null when the read could not see it. }
+        link: { type: [string, "null"] }
+        pinned_post_id: { type: [string, "null"], description: "The channel's id of the pinned post; empty for none, null when unknown." }
+        checks:
+          type: array
+          items:
+            type: object
+            required: [key, status, advice]
+            properties:
+              key: { type: string, enum: [bio, link, company, pinned, banner] }
+              status: { type: string, enum: [ok, fix, unknown] }
+              advice: { type: string, description: What to do; empty unless status is fix. }
+        to_fix: { type: integer, description: How many checks ask for a change. }
+        pin_tip:
+          type: [object, "null"]
+          required: [post_id, url, body, posted_at, impressions, times_usual]
+          properties:
+            post_id: { type: string, description: "The channel's id of the post." }
+            url: { type: string }
+            body: { type: string }
+            posted_at: { type: string, format: date-time }
+            impressions: { type: integer }
+            times_usual: { type: number, description: How many times the account's usual post it got. }
+    SocialTextCheck:
+      type: object
+      required: [passed, findings, rules]
+      properties:
+        passed: { type: boolean, description: false when a forbid rule matched. }
+        findings: { type: array, items: { $ref: "#/components/schemas/WordingFinding" } }
+        rules: { type: integer, description: How many rules the text was checked against. }
     SocialGrowthPlan:
       type: object
       required: [account_id, channel, kind, handle, name, avatar_url, followers, connected, user_id, goal, posts_per_day, replies_per_day, topics_mode, topics, match_style, hard_rules, comfort, stage, custom, updated_at]
       properties:
         account_id: { type: string, format: uuid }
         channel: { $ref: "#/components/schemas/SocialAccountChannel" }
-        kind: { type: string, description: "profile for a person's account, page for a company's." }
+        kind: { type: string, description: "profile for a person's account, page for a company's: what the brand set, or else what the channel says." }
         handle: { type: string }
         name: { type: string }
         avatar_url: { type: string }
