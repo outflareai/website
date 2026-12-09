@@ -61,6 +61,8 @@ A draft is never marked ready or published by itself, and it only takes changes 
 
 On Outflare Cloud, **Draft for me** on **Product → Release notes** has Outflare write these drafts itself. It groups the changes that went live into releases, suggests a size for each with a reason, writes the note and its changelog line, and checks every sentence against the changes. **Draft now** runs it straight away, and the switch turns it off for the brand.
 
+When you mark a release **Ready to announce**, it also drafts the pieces of its launch plan: the article, the posts and the email your rules ask for, each written from what the release note says and for its channel's rules. You find each draft under its step.
+
 It runs on your company's own AI model: connect your own key under [AI models](/docs/agents/ai-models/), and it stays off until you do. Nothing is announced for you. Every draft waits for your check, and you can rewrite, resize or delete it.
 
 ## Where releases go
@@ -80,12 +82,22 @@ Once a release has a size or a flag, its page shows the launch plan: one step pe
 
 Work through the plan by hand. When a piece is published, paste its link and click **Done**; click **Skip** when this release doesn't need it. The list of releases shows how many steps are done or skipped.
 
-Outflare writes and publishes none of the pieces. Changing your rules changes the plan of every release at once, and a step you finished stays on its plan.
+Outflare publishes none of the pieces. Changing your rules changes the plan of every release at once, and a step you finished stays on its plan.
+
+### A draft for each step
+
+Each step can hold the draft of its piece. Click **Write a draft** under a step, write it and save it, or let one of your agents propose it. A draft an agent wrote says **Drafted for you, check it**. Once you change it, it is yours, and no agent writes over it.
+
+- **An article** for your blog becomes a draft in [Content](/docs/guides/content/) with **Make it a draft in Content**. You finish and publish it there.
+- **A post** for X goes to [Social → Today](/docs/guides/social-today/) with **Add to Social, Today**, for the account you pick. A person posts it by hand from there. Nothing is posted for you.
+- **Anything else** you copy with **Copy text**.
+
+A draft for a social network must follow your [rules for social writing](/docs/guides/social-playbook/). One that breaks a rule is refused, with what to write instead. By default that is the long dash on X.
 
 ## For agents and the API
 
 Agents list what was merged with `list_product_changes` (the ones waiting: `status: waiting`), put changes in a release with `create_product_release_note` or `update_product_release_note` (`change_ids`, `size`, `size_reason`, `ready`), and set a change aside with `update_product_change`. They read where releases go with `get_product_release_settings`, change it with `replace_product_release_settings`, read a release's `plan` on `get_product_release_note`, set `flags` with `update_product_release_note`, and mark a step with `update_product_release_step`, which publishes nothing. The same calls are in the [API reference](/docs/api/) under Product, and the tables `product_changes`, `product_release_settings` and `product_release_steps` are in [Query](/docs/guides/query-and-search/).
 
-An agent proposes a whole release with `draft_product_release`: the changes, a size with its reason, the note, the changelog line and the facts check. It becomes a draft to check and needs no approval, because nothing about it is announced until a person checks it. Find the drafts that wait with `list_product_release_notes` and `needs_check: true`.
+An agent proposes a whole release with `draft_product_release`: the changes, a size with its reason, the note, the changelog line and the facts check. It becomes a draft to check and needs no approval, because nothing about it is announced until a person checks it. Find the drafts that wait with `list_product_release_notes` and `needs_check: true`. It proposes the draft of one piece of a launch plan with `draft_product_release_step`, which also needs no approval and never writes over a person's draft.
 
 An agent's change waits for a person where your approval rules say so.
