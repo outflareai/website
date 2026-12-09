@@ -9,13 +9,37 @@ sidebar:
 
 The Library shows what works on social channels for accounts like yours. You keep a list of people and companies whose posts you want to study, Outflare reads their public posts once a day, and each post is rated against what is usual for its own author. So a small account's good post counts as much as a big account's.
 
-Choose a [brand](/docs/guides/brands/), then open **Social → Library**. It has two tabs: **Posts** and **Accounts to learn from**.
+Choose a [brand](/docs/guides/brands/), then open **Social → Library**. Its views are **Posts**, **Accounts to learn from**, **Suggested** and **Rejected**.
 
 ## Add accounts
 
 Press **Add accounts** and paste handles or profile links, one per line, many at once. A bare handle such as `@northpeak` is read as an X account. Give them a label, such as "Founders", to group your list; you can change it later.
 
 An address that isn't a profile stays in the box so you can fix it. An account already on your list is skipped.
+
+## Suggested accounts
+
+The accounts on your list name other people in their posts: a mention, a reply, a quote with the author's handle. **Suggested** lists the profiles they name that aren't on your list yet, the ones named by most accounts first, with who named them.
+
+Press **Add** to put one on your list. It is marked as a suggestion, with why it was suggested. Press **No thanks** to keep it from being suggested again.
+
+Suggestions come from the posts Outflare already keeps, so they cost no extra reads.
+
+### Have the best ones added every day
+
+<span class="pill cloud">Outflare Cloud</span> Turn on **Add them for me** on the Suggested view, and Outflare adds the best suggestions to your list once a day by itself. Each account it adds carries the label "Found by Outflare" and why it was picked, and you can remove or reject it like any other.
+
+You choose how many it may add a day and how big an account may be. An account it added that turns out bigger than your line is rejected at the next run. Accounts you added yourself are never touched.
+
+It is off until you turn it on, because each account on your list is one more read a day through your own page reading connection. It uses no AI model.
+
+## Reject accounts
+
+An account that is too big or too far from your brand teaches you little. Reject it from its menu, or tick several rows on **Accounts to learn from** and reject them at once.
+
+A rejected account leaves your list, is never suggested again and is skipped whenever anyone adds it, by hand, through the API or from the suggestions. Saying **No thanks** to a suggestion is the same rejection.
+
+**Rejected** lists them. From there you put one back on your list or allow it again.
 
 ## Whose account reads them
 
@@ -53,6 +77,8 @@ Your own social numbers, under **Social → Accounts**, leave these accounts out
 ## For agents and the API
 
 Agents use `list_social_watched_posts` to see what works before they draft, for example sorted by `times_usual` or filtered to `verdict: breakout`, and `get_social_watched_post` for one post with its readings. They read and change the list with `list_social_watch_accounts`, `add_social_watch_accounts`, `update_social_watch_account` and `remove_social_watch_account`.
+
+For suggestions and rejections they use `list_social_watch_suggestions`, `dismiss_social_watch_suggestions`, `list_social_watch_dismissals` and `restore_social_watch_suggestion`, and add a suggestion with `add_social_watch_accounts` (`source: suggestion` and a `reason`).
 
 They read and move the rating lines with `get_social_rating_settings` and `update_social_rating_settings`.
 
