@@ -93,6 +93,8 @@ The posts are read through the account's own [X connection](/docs/guides/social/
 
 Turn on **Fill this page every morning** and each of the brand's own X accounts gets its ideas and its posts worth a reply at the start of the day. Each person's account also gets a company or teammate post to quote, with a draft line, and one thing to fix on the profile when there is one. **Fill it now** runs it straight away.
 
+The ideas follow the account's [mix of kinds of post](/docs/guides/social-playbook/#kinds-of-post-and-the-mix) and reuse what your [saved posts](/docs/guides/social-library/#saved-posts) teach, never their words.
+
 Cloud also adds six buttons:
 
 - **Write the full post** drafts the post from the starting point, in the way the account writes.

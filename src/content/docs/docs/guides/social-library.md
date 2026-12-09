@@ -9,7 +9,7 @@ sidebar:
 
 The Library shows what works on social channels for accounts like yours. You keep a list of people and companies whose posts you want to study, Outflare reads their public posts once a day, and each post is rated against what is usual for its own author. So a small account's good post counts as much as a big account's.
 
-Choose a [brand](/docs/guides/brands/), then open **Social → Library**. Its views are **Posts**, **Accounts to learn from**, **Suggested** and **Rejected**.
+Choose a [brand](/docs/guides/brands/), then open **Social → Library**. Its views are **Posts**, **Saved posts**, **Accounts to learn from**, **Suggested** and **Rejected**.
 
 ## Add accounts
 
@@ -55,6 +55,20 @@ Other channels give followers only.
 
 Your tracked [competitors'](/docs/guides/competitors/) posts on X show up in the Library too.
 
+## Why a post worked
+
+Open a post and write down what made it work, under **Why it worked** on its page: its kind of post, its opening line and why it stops a reader, what the post is for, its tone, its style, why people believed it, what to reuse in your own posts, and a note in your own words. A post has one note per brand. People and agents both write them.
+
+The kinds of post are your brand's own list, set in the [Playbook](/docs/guides/social-playbook/#kinds-of-post-and-the-mix), so what you learn from and what you write share one list. The **Posts** view shows each post's kind and filters by it.
+
+## Saved posts
+
+**Save this post** marks a post to learn from, and **Saved posts** lists them.
+
+**Save a post by its link** adds a post you saw anywhere on X or LinkedIn, also one by an account that is not on your list. Paste its link and, if you like, its text and why it worked. When the post is already in the Library, the link saves that post. A post saved by its link that Outflare has not read has no numbers.
+
+An agent that drafts a post for you reads the saved posts first and reuses what they teach, in the account's own words. It never copies a post.
+
 ## How a post is rated
 
 Every post shows **Against their usual**: how many times its author's usual post it reached. The usual post is the middle one of the author's last half year, by views, or by likes when the page shows no views.
@@ -79,6 +93,8 @@ Your own social numbers, under **Social → Accounts**, leave these accounts out
 Agents use `list_social_watched_posts` to see what works before they draft, for example sorted by `times_usual` or filtered to `verdict: breakout`, and `get_social_watched_post` for one post with its readings. They read and change the list with `list_social_watch_accounts`, `add_social_watch_accounts`, `update_social_watch_account` and `remove_social_watch_account`.
 
 For suggestions and rejections they use `list_social_watch_suggestions`, `dismiss_social_watch_suggestions`, `list_social_watch_dismissals` and `restore_social_watch_suggestion`, and add a suggestion with `add_social_watch_accounts` (`source: suggestion` and a `reason`).
+
+They read and write the notes on why a post worked with `list_social_post_notes`, `get_social_post_note`, `save_social_post_note` (name the post by its id or its link), `update_social_post_note` and `delete_social_post_note`. `list_social_watched_posts` carries each post's note and filters by `saved`, `post_type` and `noted`.
 
 They read and move the rating lines with `get_social_rating_settings` and `update_social_rating_settings`.
 
