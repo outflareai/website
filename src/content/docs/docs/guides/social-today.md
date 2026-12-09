@@ -59,6 +59,18 @@ Click a row to open it on a page of its own: their whole post and its numbers on
 
 **Reply on X** opens the post, with the draft copied when there is one. Press **Done** when you have replied, or **Reject** to drop it.
 
+## Quote a teammate's post
+
+When the company's account or a teammate posts, the page can suggest that you quote it with a line of your own, so your followers see it too. The card shows their post beside the line to write above it. Each post is suggested to you once.
+
+Press **Approve** when the line is right, then **Quote on X**, which opens X with your line and their post attached. Press **Done, I posted it** afterwards, or **Reject** to drop it.
+
+## Fix your profile
+
+People who see a post or a reply of yours open your profile next. When the [profile check](/docs/guides/social-playbook/#profile-check) finds something to change, such as a missing bio or a better post to pin, it shows here, one thing at a time.
+
+**Open my profile** takes you to X, where you make the change yourself. Press **Done, I changed it**, or **Reject** to drop it.
+
 ## Answer these
 
 Replies under your own posts, posts that mention you, and posts by other people that use a phrase you chose, newest first. A quick, useful answer to someone who replied to you, or to someone asking about the problem you solve, is worth more than another post.
@@ -79,7 +91,7 @@ The posts are read through the account's own [X connection](/docs/guides/social/
 
 <span class="pill cloud">Outflare Cloud</span>
 
-Turn on **Fill this page every morning** and each of the brand's own X accounts gets its ideas and its posts worth a reply at the start of the day. **Fill it now** runs it straight away.
+Turn on **Fill this page every morning** and each of the brand's own X accounts gets its ideas and its posts worth a reply at the start of the day. Each person's account also gets a company or teammate post to quote, with a draft line, and one thing to fix on the profile when there is one. **Fill it now** runs it straight away.
 
 Cloud also adds six buttons:
 
@@ -106,7 +118,8 @@ All of this runs on your own AI model, connected under **AI model**. Until you c
 
 - `GET` and `POST /v1/brands/{brand}/social/ideas`, `GET` and `PATCH /v1/brands/{brand}/social/ideas/{id}`
 - `GET /v1/brands/{brand}/social/reply-candidates?account_id=`
+- `GET /v1/brands/{brand}/social/quote-candidates?account_id=`
 - `GET /v1/brands/{brand}/social/conversations?account_id=` and `POST /v1/brands/{brand}/social/conversations/read`
 - `GET /v1/brands/{brand}/social/growth-plans/{account_id}/progress`
 
-Reading needs the scope `social.read`; changes need `social.manage`. Agents use `list_social_ideas`, `get_social_idea`, `add_social_ideas`, `update_social_idea`, `list_social_reply_candidates`, `list_social_conversations`, `read_social_conversations` and `get_social_growth_progress`. An agent can add ideas; only a person approves one. What to read is `conversations` in the brand's growth settings. In SQL the tables are `social_ideas` and `social_conversations`.
+Reading needs the scope `social.read`; changes need `social.manage`. Agents use `list_social_ideas`, `get_social_idea`, `add_social_ideas`, `update_social_idea`, `list_social_reply_candidates`, `list_social_quote_candidates`, `list_social_conversations`, `read_social_conversations` and `get_social_growth_progress`. An agent can add ideas; only a person approves one. What to read is `conversations` in the brand's growth settings. In SQL the tables are `social_ideas` and `social_conversations`.
