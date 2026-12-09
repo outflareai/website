@@ -4,19 +4,19 @@ description: "Connect Claude or Claude Code to Outflare with one MCP URL, approv
 h1: "Run your marketing from Claude."
 label: Claude
 lede: "Add Outflare to Claude as a custom connector, or to Claude Code with one command, sign in to approve it, and ask Claude to read your numbers, import leads, draft sequences and more, with the same limits as a person."
-answer: "To use Outflare from Claude, add a custom connector named Outflare with the URL https://app.outflare.ai/mcp (or https://<your server>/mcp when self-hosted), click Connect, and approve it in Outflare. In Claude Code, run claude mcp add --transport http outflare https://app.outflare.ai/mcp, then /mcp and Authenticate. There's nothing to install and no key to copy; Claude then works in your workspace through Outflare's MCP server, makes changes only inside missions you approve unless you turn that off, and every email still passes Outflare's policy check."
+answer: "To use Outflare from Claude, add a custom connector named Outflare with the URL https://app.outflare.ai/mcp (or https://<your server>/mcp when self-hosted), click Connect, and approve it in Outflare. In Claude Code, run claude mcp add --transport http outflare https://app.outflare.ai/mcp, then /mcp and Authenticate. There's nothing to install and no key to copy; Claude then works in your workspace through Outflare's MCP server, holds each change for your approval unless you turn that off, and every email still passes Outflare's policy check."
 points:
   - "One URL, https://app.outflare.ai/mcp, with sign-in and approval"
   - "Works in Claude and Claude Code"
   - "You choose what Claude may change; spending is off by default"
-  - "Changes happen inside missions you approve"
+  - "Every change waits for you unless you allow it"
 docs:
   - label: Connect your AI
     href: /docs/agents/connect/
   - label: Agents and MCP
     href: /docs/agents/mcp/
-  - label: Missions
-    href: /docs/agents/missions/
+  - label: Agent actions
+    href: /docs/agents/actions/
   - label: Memory and status
     href: /docs/agents/memory/
 faqs:
@@ -27,7 +27,7 @@ faqs:
   - q: "Do I need an API key to connect Claude?"
     a: "No. Claude sends you to Outflare to sign in and approve it. Apps that can't sign in can send an Outflare API token as a Bearer header instead."
   - q: "What can Claude do in my Outflare workspace?"
-    a: "What you approve on the consent screen. Everything starts on except spending money, and you can turn off any area or choose read only. A connected app can never invite or remove people, create API tokens, manage webhooks, edit the suppression list or approve its own missions."
+    a: "What you approve on the consent screen. Everything starts on except spending money, and you can turn off any area or choose read only. A connected app can never invite or remove people, create API tokens, manage webhooks, edit the suppression list or approve its own changes."
   - q: "Does it work with a self-hosted Outflare?"
     a: "Yes. Use https://<your server>/mcp instead. The release image runs the hosted MCP server itself, so /mcp works out of the box."
 related:
@@ -38,7 +38,7 @@ related:
   - /glossary/mcp/
   - /best/mcp-servers-for-marketing/
 checked: 2026-11-09
-updated: 2026-11-09
+updated: 2026-12-04
 order: 30
 ---
 
@@ -80,12 +80,12 @@ When Claude connects, Outflare shows who is asking, the workspace it will work i
 | Switch | Default |
 | --- | --- |
 | See your workspace | Always on |
-| Company context and memories, Leads and lists, Sequences and customer profiles, Replies, Mailboxes, domains and connectors, SEO, Missions | On; turn off any, or choose **Read only** |
+| Company context and memories, Leads and lists, Sequences and customer profiles, Replies, Mailboxes, domains and connectors, SEO, Agents | On; turn off any, or choose **Read only** |
 | Spend money | Off; purchases wait for your approval |
 
-Whatever you choose, a connected app can never invite or remove people, change the workspace, create API tokens, manage webhooks, edit the suppression list or approve its own missions. Every email still goes through the [policy check](/docs/concepts/policy-check/), and every change is in the audit log under the app's name.
+Whatever you choose, a connected app can never invite or remove people, change the workspace, create API tokens, manage webhooks, edit the suppression list or approve its own changes. Every email still goes through the [policy check](/docs/concepts/policy-check/), and every change is in the audit log under the app's name.
 
-**Changes happen inside missions.** Claude reads freely, but makes changes only inside a [mission](/docs/agents/missions/) you approved: asked to change something outside one, it starts a mission that waits for you to approve its plan. To let it change things directly, turn off **Only inside missions** for the app.
+**Every change waits for you.** Claude reads freely, but each change it makes is held on the **Agents** page until you approve it: one at a time, in a batch, or as a pattern that lets changes like it through from then on. To let it change things directly, turn off **Every change waits for you** for the app, or set [rules](/docs/agents/actions/) that let some changes run.
 
 ## Then just ask
 
@@ -104,4 +104,4 @@ Connected apps are listed on the **Connect your AI** page with who connected the
 
 ## Prefer a local server?
 
-If you'd rather run the MCP server on your own computer with an API token, or pin it to one brand or mission, see [Agents and MCP](/docs/agents/mcp/#run-it-on-your-computer).
+If you'd rather run the MCP server on your own computer with an API token, or pin it to one brand, see [Agents and MCP](/docs/agents/mcp/#run-it-on-your-computer).

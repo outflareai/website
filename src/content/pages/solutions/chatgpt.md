@@ -9,14 +9,14 @@ points:
   - "One URL, https://app.outflare.ai/mcp, with OAuth sign-in"
   - "Set up on chatgpt.com; then type @Outflare in a chat"
   - "You choose what ChatGPT may change; spending is off by default"
-  - "Changes happen inside missions you approve"
+  - "Every change waits for you unless you allow it"
 docs:
   - label: Connect your AI
     href: /docs/agents/connect/
   - label: Agents and MCP
     href: /docs/agents/mcp/
-  - label: Missions
-    href: /docs/agents/missions/
+  - label: Agent actions
+    href: /docs/agents/actions/
   - label: API tokens
     href: /docs/api/authentication/
 faqs:
@@ -25,7 +25,7 @@ faqs:
   - q: "Which ChatGPT plans can add a custom MCP server?"
     a: "OpenAI's help centre says custom MCP server connections are available to ChatGPT Business and Enterprise/Edu workspaces on ChatGPT web, and an admin allows Create plugins with MCPs in workspace settings (checked November 2026). OpenAI changes these menus and plans from time to time."
   - q: "Can ChatGPT send emails or spend money in Outflare?"
-    a: "Only within what you approve. Spending is off unless you switch it on, changes happen inside missions you approve by default, and every email passes Outflare's policy check, which blocks suppressed recipients and enforces send limits."
+    a: "Only within what you approve. Spending is off unless you switch it on, every change waits for you by default, and every email passes Outflare's policy check, which blocks suppressed recipients and enforces send limits."
   - q: "Does it work with self-hosted Outflare?"
     a: "Yes. Use https://<your server>/mcp as the Server URL. The release image runs the hosted MCP server itself."
 related:
@@ -36,7 +36,7 @@ related:
   - /glossary/mcp/
   - /best/mcp-servers-for-marketing/
 checked: 2026-11-09
-updated: 2026-11-09
+updated: 2026-12-04
 order: 40
 ---
 
@@ -69,9 +69,9 @@ OpenAI's [help centre](https://help.openai.com/en/articles/12584461-developer-mo
 
 When ChatGPT connects, Outflare shows who is asking, the workspace it will work in and a switch for each thing it may do. Everything starts on except **Spend money**, which stays off so every purchase of domains or mailboxes waits for you. **Read only** turns every change off at once.
 
-Whatever you choose, a connected app can never invite or remove people, change the workspace, create API tokens, manage webhooks, edit the suppression list or approve its own missions. Every email goes through the [policy check](/docs/concepts/policy-check/), and every change is in the audit log under the app's name.
+Whatever you choose, a connected app can never invite or remove people, change the workspace, create API tokens, manage webhooks, edit the suppression list or approve its own changes. Every email goes through the [policy check](/docs/concepts/policy-check/), and every change is in the audit log under the app's name.
 
-ChatGPT reads freely, but makes changes only inside a [mission](/docs/agents/missions/) you approved, unless you turn off **Only inside missions** for it on the Connect your AI page.
+ChatGPT reads freely, but each change it makes waits for you on the **Agents** page until you approve it: one at a time, in a batch, or as a pattern that lets changes like it through from then on. To let it change things directly, turn off **Every change waits for you** for it on the Connect your AI page. [Agent actions](/docs/agents/actions/) has the rules you can set.
 
 ## Then just ask
 

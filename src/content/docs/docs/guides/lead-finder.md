@@ -1,6 +1,6 @@
 ---
 title: Lead finder
-description: Find companies that fit your ideal customer profile, the people to contact there and their work email, add them to your CRM and a campaign, and see what it costs per meeting.
+description: Find companies that fit your ideal customer profile, the people to contact and their work email, add them to your CRM and see the cost per meeting.
 sidebar:
   order: 6.6
   badge:

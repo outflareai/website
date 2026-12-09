@@ -1,6 +1,6 @@
 ---
 title: Feature flags
-description: Turn something on for the visitors you pick, or split them between versions of a page to see which works better. Each visitor keeps their version, and your website and servers agree on it.
+description: Turn something on for the visitors you pick, or split them between versions of a page. Each visitor keeps their version on your site and servers.
 sidebar:
   order: 9.7
 ---

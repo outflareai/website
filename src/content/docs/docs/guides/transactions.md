@@ -1,6 +1,6 @@
 ---
 title: Transactions
-description: Every payment, refund, chargeback and credit a brand takes, from your billing connection or your own API calls, converted to the brand's currency and restorable for 7 days if deleted by mistake.
+description: Every payment, refund and chargeback a brand takes, from your billing connection or your own API calls, converted to the brand's currency.
 sidebar:
   order: 9.52
 ---

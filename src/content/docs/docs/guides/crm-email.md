@@ -1,6 +1,6 @@
 ---
 title: Email and meetings in the CRM
-description: Bring your team's work email and meetings with contacts into the CRM, and Sales reps' conversations, through one Google Workspace connection, private to each person unless they share.
+description: Bring your team's work email and meetings with contacts into the CRM through one Google Workspace connection, private to each person unless shared.
 sidebar:
   order: 1.6
 ---

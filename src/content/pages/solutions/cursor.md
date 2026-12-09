@@ -9,7 +9,7 @@ points:
   - "One URL, https://app.outflare.ai/mcp, no key to copy"
   - "Cursor through mcp.json; VS Code through code --add-mcp"
   - "Useful for tracking, feature flags and A/B tests next to your code"
-  - "Changes happen inside missions you approve"
+  - "Every change waits for you unless you allow it"
 docs:
   - label: Connect your AI
     href: /docs/agents/connect/
@@ -27,7 +27,7 @@ faqs:
   - q: "What would I use Outflare for in a code editor?"
     a: "Anything in Outflare's API, next to your code: checking that the website tracking script and identify calls are working, creating feature flags and evaluating them for a visitor, building A/B tests, reading Search Console data for the pages you're editing, or drafting outreach."
   - q: "Can I run the Outflare MCP server locally instead?"
-    a: "Yes. Build it from the repository and configure it with your server's URL and an API token in mcp.json, with OUTFLARE_MCP_READ_ONLY=1 for read-only tools or OUTFLARE_MISSION to act inside one mission."
+    a: "Yes. Build it from the repository and configure it with your server's URL and an API token in mcp.json, with OUTFLARE_MCP_READ_ONLY=1 for read-only tools or OUTFLARE_BRAND to keep it to one brand."
   - q: "Do other editors and agents work?"
     a: "Any app that connects to remote MCP servers can use the same URL, such as Windsurf, Codex, Gemini CLI, Goose and Zed, according to Outflare's docs. Apps that sign in with OAuth are sent to Outflare to approve."
 related:
@@ -38,7 +38,7 @@ related:
   - /glossary/mcp/
   - /best/mcp-servers-for-marketing/
 checked: 2026-11-09
-updated: 2026-11-09
+updated: 2026-12-04
 order: 50
 ---
 
@@ -91,11 +91,11 @@ Anything visitors would see, such as starting an A/B test or turning a flag on, 
 
 ## What you approve
 
-When the editor connects, Outflare shows the workspace and a switch for each area it may change. Everything starts on except **Spend money**. A connected app can never invite or remove people, create API tokens, manage webhooks, edit the suppression list or approve its own missions, and it makes changes only inside a [mission](/docs/agents/missions/) you approved unless you turn off **Only inside missions**. Every change is in the audit log under the app's name.
+When the editor connects, Outflare shows the workspace and a switch for each area it may change. Everything starts on except **Spend money**. A connected app can never invite or remove people, create API tokens, manage webhooks, edit the suppression list or approve its own changes. Each change it makes waits for you on the **Agents** page until you approve it, unless you turn off **Every change waits for you** or set [rules](/docs/agents/actions/) that let some run. Every change is in the audit log under the app's name.
 
 ## Run it on your own computer
 
-To pin the server to one brand or mission, or if your setup only starts local servers, build `@outflare/mcp` from the repository and add it with an API token:
+To pin the server to one brand, or if your setup only starts local servers, build `@outflare/mcp` from the repository and add it with an API token:
 
 ```json
 {

@@ -1,6 +1,6 @@
 ---
 title: Write and pitch stories
-description: Turn your own data, today's news or an expert's view into a press release with a source behind every number and only quotes your experts approved, pitch it to journalists through your own sequences, and count what it wins.
+description: Turn your data, today's news or an expert's view into a sourced press release with approved quotes, pitch it through your own sequences and count what it wins.
 sidebar:
   order: 15
 ---

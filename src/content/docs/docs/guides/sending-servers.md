@@ -1,6 +1,6 @@
 ---
 title: Sending servers
-description: Mailboxes from cold-email SMTP vendors or your own mail server, grouped by the server and IPs they share, with IP blocklist checks, automatic pausing and a shared daily limit.
+description: Mailboxes from cold-email SMTP vendors or your own mail server, grouped by shared server and IPs, with blocklist checks and a shared daily limit.
 sidebar:
   order: 3
 ---

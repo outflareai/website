@@ -1,6 +1,6 @@
 ---
 title: Revenue
-description: Recurring revenue and what moved it, retention, renewals coming up, revenue at risk, and a forecast for the quarter against your target that you can check line by line.
+description: Recurring revenue and what moved it, retention, upcoming renewals, revenue at risk, and a quarterly forecast against your target you can check line by line.
 sidebar:
   order: 9.53
 ---

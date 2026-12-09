@@ -1,6 +1,6 @@
 ---
 title: Coupons
-description: Keep every coupon code in one list per brand, made in Outflare or in your own product, and pay a partner when their code is used, even when nobody clicked their link.
+description: Keep every coupon code in one list per brand, made in Outflare or your own product, and pay a partner when their code is used, even without a click.
 sidebar:
   order: 9.65
 ---
