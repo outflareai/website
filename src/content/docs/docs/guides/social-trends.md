@@ -41,7 +41,7 @@ Open a trend, or press **Write my version** on its row. The trend's page shows w
 2. Add a fact, a number or an angle of your own if you have one.
 3. Press **Write my version**.
 
-The draft is written on your own AI model, from the trend and the account's plan in the [Playbook](/docs/guides/social/): its topics, its hard rules and what it isn't comfortable posting. It uses the shape of other people's posts, never their words, and it never has an em dash.
+The draft is written on your own AI model, from the trend and the account's plan in the [Playbook](/docs/guides/social/): its topics, its hard rules and what it isn't comfortable posting. It uses the shape of other people's posts, never their words. **Copy and open X** first checks your text against the brand's writing rules for X (by default, no em dash): text that breaks one stays on the page with what to change.
 
 Change the text until it sounds like you, then press **Copy and open X**. X opens with your text ready, and you post it yourself. The draft is also kept under **Social → Publishing**.
 
