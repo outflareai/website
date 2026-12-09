@@ -489,6 +489,14 @@ paths:
           explode: true
           schema: { type: array, maxItems: 3, items: { type: string, enum: [interested, contact, not_yet] } }
         - in: query
+          name: replied
+          description: "true: only conversations whose person has written to us (an incoming message)."
+          schema: { type: string, enum: ["true"] }
+        - in: query
+          name: order
+          description: "updated (the default) lists the most recently changed first; reply lists the newest reply from the person first, as an inbox does (paging follows the same order)."
+          schema: { type: string, enum: [updated, reply] }
+        - in: query
           name: quality
           description: "Only conversations a rep marked this way, or unrated for those nobody marked."
           schema: { type: string, enum: [good, poor_fit, junk, unrated] }
@@ -39796,12 +39804,13 @@ paths:
       operationId: listProductReleaseNotes
       x-outflare-access: { scope: product.read, brand: true }
       summary: List a brand's release notes
-      description: "Scope: product.read. Drafts first, then published notes, newest first, each with the items it ships and the changes it is made of."
+      description: "Scope: product.read. Drafts first, then published notes, newest first, each with the items it ships, the changes it is made of and its launch plan."
       tags: [product]
       parameters:
         - { name: status, in: query, schema: { type: string, enum: [draft, published] } }
         - { name: state, in: query, description: "Only releases in this state.", schema: { type: string, enum: [building, ready, announced] } }
         - { name: size, in: query, description: "Only releases of this size.", schema: { type: string, enum: [major, minor, fix, internal] } }
+        - { name: flag, in: query, description: "Only releases with this flag.", schema: { type: string, enum: [breaking, security] } }
         - { name: item_id, in: query, description: "Only notes that ship this item.", schema: { type: string, format: uuid } }
         - { name: limit, in: query, description: "1 to 200. Default 50.", schema: { type: integer, minimum: 1, maximum: 200 } }
         - { $ref: "#/components/parameters/Cursor" }
@@ -39862,7 +39871,7 @@ paths:
       x-outflare-access: { scope: product.manage, brand: true }
       parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
       summary: Change a release note
-      description: "Scope: product.manage. Send only what to change. `published: true` publishes a draft now; `false` takes it back to a draft. `ready: true` says it is ready to announce. `item_ids` replaces its items and `change_ids` its changes."
+      description: "Scope: product.manage. Send only what to change. `published: true` publishes a draft now; `false` takes it back to a draft. `ready: true` says it is ready to announce. `item_ids` replaces its items, `change_ids` its changes and `flags` its flags."
       tags: [product]
       requestBody:
         required: true
@@ -39886,6 +39895,78 @@ paths:
       tags: [product]
       responses:
         "204": { description: Removed. }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/product/release-notes/{note}/steps/{content_type}/{channel}:
+    parameters:
+      - { $ref: "#/components/parameters/BrandID" }
+      - { name: note, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: content_type, in: path, required: true, description: "The step's content type, by its key.", schema: { type: string }, example: article }
+      - { name: channel, in: path, required: true, description: "The step's channel, by its key.", schema: { type: string }, example: blog }
+    put:
+      operationId: updateProductReleaseStep
+      x-outflare-access: { scope: product.manage, brand: true }
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      summary: Mark a step of a release's launch plan
+      description: "Scope: product.manage. Says a step of the release's launch plan is done or skipped, or puts it back to todo, and where the finished piece is. Send only what to change. 404 when the release's plan has no such step. It publishes and sends nothing."
+      tags: [product]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status: { type: string, enum: [todo, done, skipped] }
+                url: { type: string, maxLength: 1000, description: "Where the finished piece is, as an http or https address. Empty clears it.", example: "https://northpeak.example/blog/spreadsheet-exports" }
+      responses:
+        "200":
+          description: The release note, with its plan.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProductReleaseNote" }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/product/release-settings:
+    parameters:
+      - { $ref: "#/components/parameters/BrandID" }
+    get:
+      operationId: getProductReleaseSettings
+      x-outflare-access: { scope: product.read, brand: true }
+      summary: Get where a brand's releases go
+      description: "Scope: product.read. The brand's words for each release size, the kinds of content it makes, the channels it publishes on, and the rules that say which content a release gets on which channel. The defaults until the brand changes them (`is_default`)."
+      tags: [product]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProductReleaseSettings" }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      operationId: replaceProductReleaseSettings
+      x-outflare-access: { scope: product.manage, brand: true }
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      summary: Change where a brand's releases go
+      description: "Scope: product.manage. Each list sent replaces that list; a list left out stays as it is. `sizes` always names all four sizes. A rule's `content_type` and `channel` are keys of the two lists, so a content type or channel a rule names can't be taken away; archive it instead. Every release's launch plan follows from the new settings at once."
+      tags: [product]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sizes: { type: array, items: { $ref: "#/components/schemas/ProductReleaseSize" } }
+                content_types: { type: array, maxItems: 50, items: { $ref: "#/components/schemas/ProductReleaseContentType" } }
+                channels: { type: array, maxItems: 50, items: { $ref: "#/components/schemas/ProductReleaseChannel" } }
+                rules: { type: array, maxItems: 200, items: { $ref: "#/components/schemas/ProductReleaseRule" } }
+      responses:
+        "200":
+          description: The settings as saved.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProductReleaseSettings" }
         "202": { $ref: "#/components/responses/MissionHeld" }
         default: { $ref: "#/components/responses/Error" }
   /v1/brands/{brand}/product/ship-messages:
@@ -55472,7 +55553,15 @@ paths:
         and content) to the same address from one brand at most
         repeat_per_hour times in any hour and repeat_per_day in any 24 hours
         (1 and 3 by default; 0 turns a limit off). Emails whose content
-        differs each time, such as one-time codes, are never the same. Past it the send is refused with 429
+        differs each time, such as one-time codes, are never the same.
+        An email sent with a reference is the same email only as another
+        with that reference, and goes once. The cap per address applies to
+        the same sends whatever they say: one address gets at most
+        recipient_per_hour emails in any hour and recipient_per_day in any
+        24 hours from one brand (20 and 50 by default; 0 turns a limit
+        off), past which a send is refused with 429
+        email_recipient_limited. The first refusal of a day raises the
+        alert email.sends_refused. Past it the send is refused with 429
         email_repeat_limited, so a sending app stuck in a loop can't flood
         a person or use up the provider's sending quota.
       tags: [emails]
@@ -55507,6 +55596,8 @@ paths:
                 time_zone: { type: string, maxLength: 100 }
                 repeat_per_hour: { type: integer, minimum: 0, maximum: 1000 }
                 repeat_per_day: { type: integer, minimum: 0, maximum: 10000 }
+                recipient_per_hour: { type: integer, minimum: 0, maximum: 1000 }
+                recipient_per_day: { type: integer, minimum: 0, maximum: 10000 }
       responses:
         "200":
           description: The guardrails.
@@ -60137,10 +60228,17 @@ paths:
         limiting or over its quota, the email is tried again with a growing
         wait for about 10 minutes, then ends as failed: subscribe a webhook
         to email.failed (and email.delivered) to learn the outcome, or GET
-        the email. The same email (same sender, subject and content) to the
-        same address from one brand is refused with 429 email_repeat_limited past the workspace's repeat
-        limit (GET .../email-guardrails), so a sending app stuck in a loop
-        can't flood a person or use up the provider's quota.
+        the email.
+
+        Two guardrails keep a sending app stuck in a loop from flooding a
+        person or using up the provider's quota (GET .../email-guardrails
+        has the workspace's limits). The same email to the same address
+        from one brand is refused with 429 email_repeat_limited past the
+        repeat limit: the same sender, subject and content, or, when you
+        send a `reference` (your name for the event, such as an order
+        number), the same reference, which goes once. And an address that
+        already got as many emails as the limit for one address allows is
+        refused with 429 email_recipient_limited, whatever the email says.
       tags: [emails]
       requestBody:
         required: true
@@ -75215,7 +75313,7 @@ components:
         quality:
           type: [string, "null"]
           enum: [good, poor_fit, junk, null]
-        last_message_at: { type: [string, "null"], format: date-time, description: When its newest message was sent or received. }
+        last_message_at: { type: [string, "null"], format: date-time, description: "The last contact with its person: its newest email sent or received, or the newest chat or call logged or imported on them (an interaction), at the time it happened, not when it was added. Cards nobody placed in their column come newest first by it." }
         amount_minor: { type: [integer, "null"], description: "Expected monthly revenue in minor units of currency." }
         currency: { type: string }
         close_on: { type: [string, "null"], format: date, description: "When its owner expects it to close: the close_date of the person's deal (the newest deal pointing at them or their company, an open one first)." }
@@ -75224,6 +75322,14 @@ components:
         lifecycle_stage: { type: [string, "null"], description: "The company's lifecycle stage (the person's without a company): an option key of the catalog field lifecycle_stage." }
         can_move: { type: boolean, description: "The caller may move it: its owner or a Sales manager." }
         draft_waiting: { $ref: "#/components/schemas/SalesDraftMark" }
+        introduction:
+          type: string
+          enum: [ready, connect_email]
+          description: >-
+            Whether the caller can send their introduction from the card, with the conversation's take action: ready, or
+            connect_email when they must connect their own email first. Left out where the conversation offers no
+            introduction (not new, someone else's, no email thread from a connected campaign, or not an SDR or account
+            manager).
       required: [lead_id, record_id, column_id, position, name, company, state, owner_id, unread, quality, last_message_at, can_move]
     SequenceStage:
       type: object
@@ -75664,6 +75770,8 @@ components:
         on the conversation. Details saves the shared note and amount, and any of `close_on`, `trial_ends_on`,
         `trial_size` and `handoff` it is given.
         Read records that the person opened the conversation (it is seen too), without assigning or sending.
+        Unread, on the caller's own conversation, makes its newest reply from the person wait for them again
+        (`reply_waiting`), as if they had not opened it since; the version sent is not checked.
         Rate marks how good the conversation was (`quality`: good, poor_fit, junk, or empty to clear), for anyone with
         a Sales role who can see it; the version sent is not checked, and it does not move the conversation in its list.
         Archive preserves the conversation and shared notes. Reopen restores a
@@ -75692,6 +75800,7 @@ components:
             - retry_send
             - rate
             - decline
+            - unread
         quality:
           type: string
           enum: ["", good, poor_fit, junk]
@@ -83514,6 +83623,7 @@ components:
         brand_id: { type: string, description: "The brand's id or handle. Default: the route's brand, or on the workspace route the template's brand, else the workspace's first. Its template and topic must be that brand's, and recipients' choices are that brand's." }
         tags: { type: array, maxItems: 10, items: { type: string, minLength: 1, maxLength: 64 } }
         metadata: { type: object, additionalProperties: true, description: "Your own ids, up to 8 KB." }
+        reference: { type: string, maxLength: 200, description: "Your own name for the event behind this email, such as an order number. An email with the same reference goes to an address once: a repeat is refused with 429 email_repeat_limited (a failed or cancelled one may be sent again). With a reference, two emails with the same content for two different events both go." }
         send_at: { type: string, format: date-time, description: "Send later, within 30 days." }
         test: { type: boolean, description: "Marks a test send, kept out of the overview's numbers." }
         track:
@@ -83588,8 +83698,9 @@ components:
         occurred_at: { type: string, format: date-time }
     Email:
       type: object
-      required: [id, provider_id, connector, brand_id, channel, purpose, status, status_reason, bounce_type, from, to, cc, bcc, reply_to, subject, template_id, template_handle, template_version, topic, tags, metadata, test, provider_message_id, send_at, sent_at, delivered_at, attempts, trigger, track_opens, track_clicks, opens, clicks, opened_at, clicked_at, created_at, updated_at]
+      required: [id, provider_id, connector, brand_id, channel, purpose, status, status_reason, bounce_type, from, to, cc, bcc, reply_to, subject, template_id, template_handle, template_version, topic, tags, metadata, reference, test, provider_message_id, send_at, sent_at, delivered_at, attempts, trigger, track_opens, track_clicks, opens, clicks, opened_at, clicked_at, created_at, updated_at]
       properties:
+        reference: { type: [string, "null"], description: "The sender's own name for the event behind the email, when one was given." }
         id: { type: string, format: uuid }
         provider_id: { type: [string, "null"], format: uuid }
         connector: { type: [string, "null"] }
@@ -84509,6 +84620,80 @@ components:
         size_reason: { type: [string, "null"], maxLength: 1000, description: "Why it has that size, in a sentence." }
         ready: { type: boolean, description: "true says it is ready to announce; false takes that back." }
         change_ids: { type: array, maxItems: 500, items: { type: string, format: uuid }, description: "The changes it is made of. A change in another release note moves to this one." }
+        flags: { type: [array, "null"], items: { type: string, enum: [breaking, security] }, description: "What else the release is. Null or an empty list clears them." }
+    ProductReleaseSize:
+      type: object
+      description: A brand's word for one release size.
+      required: [key, label]
+      properties:
+        key: { type: string, enum: [major, minor, fix, internal], description: "What Outflare reads." }
+        label: { type: string, minLength: 1, maxLength: 80, example: Launch }
+        description: { type: string, maxLength: 500, description: "What counts as this size for the brand, in a sentence." }
+    ProductReleaseContentType:
+      type: object
+      description: A kind of content a brand makes about a release.
+      required: [key, label, kind]
+      properties:
+        key: { type: string, pattern: "^[a-z0-9_]{1,50}$", example: launch_post }
+        label: { type: string, minLength: 1, maxLength: 80, example: Launch post }
+        kind: { type: string, enum: [article, post, thread, video, image, changelog, roundup, email, in_app, docs, knowledge, briefing, other], description: "What it is, whatever the brand calls it." }
+        description: { type: string, maxLength: 500 }
+        archived: { type: boolean, description: "No longer in use: rules that name it make no step." }
+    ProductReleaseChannel:
+      type: object
+      description: A place a brand publishes on.
+      required: [key, label, kind]
+      properties:
+        key: { type: string, pattern: "^[a-z0-9_]{1,50}$", example: x_company }
+        label: { type: string, minLength: 1, maxLength: 80, example: "X, company account" }
+        kind: { type: string, enum: [blog, x, linkedin, email, in_app, changelog, docs, knowledge, chat, other], description: "What it is, whatever the brand calls it." }
+        account: { type: string, maxLength: 200, description: "The account or place it publishes to, in the brand's words.", example: "@northpeak" }
+        rules: { type: string, maxLength: 2000, description: "What a piece for this channel must follow, in words." }
+        cap_per_week: { type: [integer, "null"], minimum: 1, maximum: 1000, description: "The most pieces a week; null for no cap." }
+        archived: { type: boolean, description: "No longer in use: rules that name it make no step." }
+    ProductReleaseRule:
+      type: object
+      description: "Which content a release gets on which channel: when a release has one of `sizes` (any size when empty) and, when `flag` is set, that flag, its launch plan gets `content_type` for `channel`."
+      required: [content_type, channel]
+      properties:
+        sizes: { type: array, items: { type: string, enum: [major, minor, fix, internal] }, description: "The release sizes it applies to; empty for every size." }
+        flag: { type: string, enum: [breaking, security, ""], description: "It applies only to a release with this flag; empty for any." }
+        content_type: { type: string, description: "A content type's key.", example: article }
+        channel: { type: string, description: "A channel's key.", example: blog }
+        days: { type: integer, minimum: -30, maximum: 90, description: "Days after the release is announced; below zero is before." }
+        enabled: { type: boolean }
+    ProductReleaseSettings:
+      type: object
+      description: Where a brand's releases go.
+      required: [sizes, content_types, channels, rules, is_default, updated_at]
+      properties:
+        sizes: { type: array, items: { $ref: "#/components/schemas/ProductReleaseSize" } }
+        content_types: { type: array, items: { $ref: "#/components/schemas/ProductReleaseContentType" } }
+        channels: { type: array, items: { $ref: "#/components/schemas/ProductReleaseChannel" } }
+        rules: { type: array, items: { $ref: "#/components/schemas/ProductReleaseRule" } }
+        is_default: { type: boolean, description: "Whether these are the defaults, never changed for this brand." }
+        updated_at: { type: [string, "null"], format: date-time }
+    ProductReleaseStepPart:
+      type: object
+      required: [key, label, kind, account, rules]
+      properties:
+        key: { type: string }
+        label: { type: string }
+        kind: { type: string }
+        account: { type: string, description: "A channel's account; empty on a content type." }
+        rules: { type: string, description: "What a piece for the channel must follow; empty on a content type." }
+    ProductReleaseStep:
+      type: object
+      description: "A step of a release's launch plan: one piece of content on one channel."
+      required: [content_type, channel, days, due_at, status, url, updated_at]
+      properties:
+        content_type: { $ref: "#/components/schemas/ProductReleaseStepPart" }
+        channel: { $ref: "#/components/schemas/ProductReleaseStepPart" }
+        days: { type: integer, description: "Days after the release is announced; below zero is before." }
+        due_at: { type: [string, "null"], format: date-time, description: "When it is due; null until the release is announced." }
+        status: { type: string, enum: [todo, done, skipped] }
+        url: { type: string, description: "Where the finished piece is." }
+        updated_at: { type: [string, "null"], format: date-time, description: "When someone last marked it; null when nobody has." }
     ProductChange:
       type: object
       description: A pull request merged in a repository the brand watches, read from the brand's own code connection.
@@ -84542,7 +84727,7 @@ components:
     ProductReleaseNote:
       type: object
       description: What shipped, in words, with the product items it ships and the changes it is made of.
-      required: [id, brand_id, title, body, public, published_at, size, size_reason, state, ready_at, shipped_at, items, changes, created_by, created_at, updated_at]
+      required: [id, brand_id, title, body, public, published_at, size, size_reason, state, ready_at, shipped_at, flags, plan, items, changes, created_by, created_at, updated_at]
       properties:
         id: { type: string, format: uuid }
         brand_id: { type: string, format: uuid }
@@ -84555,6 +84740,11 @@ components:
         state: { type: string, enum: [building, ready, announced], description: "building until someone says it is ready to announce, ready until it is published, then announced." }
         ready_at: { type: [string, "null"], format: date-time, description: "When someone said it is ready to announce." }
         shipped_at: { type: [string, "null"], format: date-time, description: "When the last of its changes went live; null while one hasn't, or when it lists none." }
+        flags: { type: array, items: { type: string, enum: [breaking, security] }, description: "What else it is: breaking (customers must change something), security." }
+        plan:
+          type: array
+          description: "Its launch plan: the content the brand's rules give a release of this size and with these flags, each piece on its channel, earliest first. Empty while it has neither a size nor a flag."
+          items: { $ref: "#/components/schemas/ProductReleaseStep" }
         changes:
           type: array
           description: The changes it is made of, newest first.
@@ -96190,7 +96380,7 @@ components:
                 retry_at: { type: [string, "null"], format: date-time, description: "After a failure, when it is tried again, from where it stopped." }
     EmailGuardrails:
       type: object
-      required: [cap_enabled, per_day, per_week, quiet_hours_enabled, quiet_start, quiet_end, time_zone, repeat_per_hour, repeat_per_day]
+      required: [cap_enabled, per_day, per_week, quiet_hours_enabled, quiet_start, quiet_end, time_zone, repeat_per_hour, repeat_per_day, recipient_per_hour, recipient_per_day]
       properties:
         cap_enabled: { type: boolean, description: "Cap how much marketing email one person gets." }
         per_day: { type: integer, description: "At most this many in any 24 hours; 0 for no daily limit." }
@@ -96201,6 +96391,8 @@ components:
         time_zone: { type: string, description: "The IANA time zone for people whose own (their timezone attribute) is unknown." }
         repeat_per_hour: { type: integer, description: "Email sent through the API, transactional too: the same email (same sender, subject and content) to the same address from one brand at most this many times in any hour (default 1); 0 for no limit. Past it the send is refused with 429 email_repeat_limited." }
         repeat_per_day: { type: integer, description: "The same, in any 24 hours (default 3); 0 for no limit." }
+        recipient_per_hour: { type: integer, description: "Email sent through the API, transactional too: one address gets at most this many emails in any hour from one brand, whatever they say (default 20); 0 for no limit. Past it the send is refused with 429 email_recipient_limited." }
+        recipient_per_day: { type: integer, description: "The same, in any 24 hours (default 50); 0 for no limit." }
     PartnerSettings:
       type: object
       required: [erase_payout_notes]
