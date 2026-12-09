@@ -77,6 +77,16 @@ Replies under your own posts, posts that mention you, and posts by other people 
 
 Each one can become an idea with a draft answer. **Approve** it, **Reject** it or change the words, then **Answer on X** copies the draft and opens the post. Press **Done** when you have answered. As everywhere on this page, nothing is sent for you.
 
+### Limits on answer drafts
+
+Answers are where an account starts to look automated, so each brand sets limits on the drafts agents may write. They are in the same **What to read** form:
+
+- **Answer drafts a day**: the most drafts agents may write for one account in a day, 10 unless you change it. 0 means agents draft no answers.
+- **A draft needs a fact of ours**: a draft must rest on a fact of the brand's own, so it adds something.
+- **No two drafts alike**: a draft that reads like another one from the last days is refused.
+
+The limits count for every agent, your own included. They never limit what you write yourself.
+
 ### What to read
 
 Reading other people's posts is off until you turn it on. Press **What to read** and choose:
@@ -87,6 +97,16 @@ Reading other people's posts is off until you turn it on. Press **What to read**
 
 The posts are read through the account's own [X connection](/docs/guides/social/), about once an hour, and each post is read once. X bills the owner of that connection for each post it returns, so the daily limit is also your spend limit. **Read now** reads straight away.
 
+## Launches
+
+When you ship something, tell it from every account at once, each in its own words. Under **Launches**, start a launch: say what is launching, the facts every piece draws on, the day, and who tells it. **Start from a release** fills that in from one of the brand's [releases](/docs/guides/release-notes/) that is ready to announce.
+
+One account posts the launch itself, usually the company's. Every other account gets a short line to write above their quote of that post, so each follower hears it from someone they follow. An account can sit a launch out.
+
+Write each piece by hand or have an agent draft them. **Approve the set** says yes to every piece at once. It refuses a set with no launch post, a piece with no words, or a piece that breaks one of the brand's [rules for writing](/docs/guides/social-playbook/#rules-for-writing). Changing an approved piece takes the set back to a draft.
+
+Then everyone posts their own piece by hand: the launch post first, and once it has its link, the others quote it with **Quote on X**. Nothing is posted for you.
+
 ## Fill the page every morning
 
 <span class="pill cloud">Outflare Cloud</span>
@@ -95,13 +115,20 @@ Turn on **Fill this page every morning** and each of the brand's own X accounts 
 
 The ideas follow the account's [mix of kinds of post](/docs/guides/social-playbook/#kinds-of-post-and-the-mix) and reuse what your [saved posts](/docs/guides/social-library/#saved-posts) teach, never their words.
 
-Cloud also adds six buttons:
+**What shipped.** When the brand has a release that is ready to announce, one of a person's ideas can be about it, told from where that person stands and using only the release's checked facts.
+
+**Learning from your edits.** When you change a draft that was written for you, Outflare keeps both versions. Later drafts read how you rewrote the last ones and write more like you did.
+
+**Draft answers for me.** Choose **Mentions and replies** or **Everything read** and answer drafts are written through the day for new conversations, inside the [limits](#limits-on-answer-drafts) you set. It is off until you choose. Each draft waits for you on this page, and you post it yourself.
+
+Cloud also adds seven buttons:
 
 - **Write the full post** drafts the post from the starting point, in the way the account writes.
 - **Try another angle** gives the same subject a different starting point.
 - **Give feedback** rewrites the draft from what you say, such as "shorter" or "lead with the number". The new draft waits for your yes again, and later ideas follow what you said.
 - **Draft a reply** writes a short reply under a post worth replying to. The morning run drafts these for you too.
 - **Draft an answer** writes an answer to a reply, a mention or a post with one of your phrases. It adds something useful and never pitches, flatters or links.
+- **Draft the pieces** on a [launch](#launches) writes each account's piece in that person's own way, never the same words for two accounts.
 - **Redraft** sits under every reply and answer draft, beside a box. Say what should change, such as "shorter" or "friendlier", and the draft is written again. It waits for your yes again.
 
 ### Write a post
@@ -123,5 +150,6 @@ All of this runs on your own AI model, connected under **AI model**. Until you c
 - `GET /v1/brands/{brand}/social/quote-candidates?account_id=`
 - `GET /v1/brands/{brand}/social/conversations?account_id=` and `POST /v1/brands/{brand}/social/conversations/read`
 - `GET /v1/brands/{brand}/social/growth-plans/{account_id}/progress`
+- `GET` and `POST /v1/brands/{brand}/social/launch-sets`, `GET` and `PATCH /v1/brands/{brand}/social/launch-sets/{id}`, `POST .../launch-sets/{id}/approve` (a person only), `PUT` and `DELETE .../launch-sets/{id}/pieces/{account_id}`
 
-Reading needs the scope `social.read`; changes need `social.manage`. Agents use `list_social_ideas`, `get_social_idea`, `add_social_ideas`, `update_social_idea`, `list_social_reply_candidates`, `list_social_quote_candidates`, `list_social_conversations`, `read_social_conversations` and `get_social_growth_progress`. An agent can add ideas; only a person approves one. What to read is `conversations` in the brand's growth settings. In SQL the tables are `social_ideas` and `social_conversations`.
+Reading needs the scope `social.read`; changes need `social.manage`. Agents use `list_social_ideas`, `get_social_idea`, `add_social_ideas`, `update_social_idea`, `list_social_reply_candidates`, `list_social_quote_candidates`, `list_social_conversations`, `read_social_conversations` and `get_social_growth_progress`. For launches they use `list_social_launch_sets`, `get_social_launch_set`, `create_social_launch_set`, `update_social_launch_set`, `save_social_launch_piece` and `remove_social_launch_piece`. An agent can add ideas and draft pieces; only a person approves one. An idea's text is checked against the brand's rules for writing, and `list_social_ideas` with `edited` gives the drafts a person rewrote, each with the text as drafted. What to read is `conversations` in the brand's growth settings. In SQL the tables are `social_ideas`, `social_conversations`, `social_launch_sets` and `social_launch_pieces`.
