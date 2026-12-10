@@ -33,6 +33,10 @@ You choose how many it may add a day and how big an account may be. An account i
 
 It is off until you turn it on, because each account on your list is one more read a day through your own page reading connection. It uses no AI model.
 
+It also finds the X accounts of your [tracked competitors](/docs/guides/competitors/) that have none yet. When a competitor's home page links its X account, it follows that one. Otherwise it searches the web for it on your own search connection, which counts toward that connection's budget, and follows an account only when the results name the competitor. Found accounts are followed on the competitor itself, so their posts show here with the Competitor tag and on the competitor's page. An account it found that can never be read is unfollowed again after a few days. Set **Competitors searched a day** on the card (0 turns this off).
+
+If most of your accounts can't be read because your page reading connection answers with an error, a warning at the top of the Library says so, with a link to the connection. Each account that can't be read says why.
+
 ## Reject accounts
 
 An account that is too big or too far from your brand teaches you little. Reject it from its menu, or tick several rows on **Accounts to learn from** and reject them at once.
