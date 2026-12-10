@@ -35,21 +35,27 @@ Ideas for the day, the most urgent first. An idea is a starting point, not a fin
 - the kind of post and why today;
 - the idea in one line and the angle to take;
 - facts you can use;
-- one way to open, shown as it will look on X with a character count;
+- one way to open, shown as it will look on the account's network, with a character count against that network's limit;
 - why it fits the account, and a post from the [Library](/docs/guides/social-library/) it is modelled on;
 - what a good result is at your size, beside what your posts usually get.
+
+An idea is one view. The post as it will look sits on top with its buttons, and the angle, the facts and the reasons sit below it. Until the full post is written, the opening stands in its place.
 
 Then choose:
 
 | Button | What it does |
 | --- | --- |
 | **Approve** | Marks the draft as yours to post. It posts nothing. |
-| **Copy and open X** | Copies the text and opens X with it filled in. You press Post there. |
+| **Copy and open X** | Copies the text and opens X with it filled in. You press Post there. On a LinkedIn account the button opens LinkedIn. |
 | **Edit** | Change the words yourself, then Save. |
 | **Reject** | Takes the idea off the list. It stays under **Rejected**, where you can put it back. |
 | **I posted this** | Paste the link to your post (optional) and mark it posted. It counts toward the day. |
 
 **Add an idea** adds one of your own. Agents add ideas with `add_social_ideas`.
+
+## LinkedIn accounts
+
+Today works the same way for your own LinkedIn profile and the company pages you administer, once you [connect LinkedIn](/docs/guides/social/#connect-linkedin). The page uses LinkedIn's name, its post length and its links. Outflare reads nobody else's posts on LinkedIn, so **Answer these** shows for X accounts only, and **Reply to these** lists only LinkedIn posts you added to the Library yourself.
 
 ## Reply to these
 
@@ -113,7 +119,7 @@ Then everyone posts their own piece by hand: the launch post first, and once it 
 
 <span class="pill cloud">Outflare Cloud</span>
 
-Turn on **Fill this page every morning** and each of the brand's own X accounts gets its ideas and its posts worth a reply at the start of the day. Each person's account also gets a company or teammate post to quote, with a draft line, and one thing to fix on the profile when there is one. **Fill it now** runs it straight away.
+Turn on **Fill this page every morning** and each of the brand's own X and LinkedIn accounts gets its ideas at the start of the day, written for that network and its length. X accounts also get their posts worth a reply. Each person's account also gets a company or teammate post to quote, with a draft line, and one thing to fix on the profile when there is one. **Fill it now** runs it straight away.
 
 The ideas follow the account's [mix of kinds of post](/docs/guides/social-playbook/#kinds-of-post-and-the-mix) and reuse what your [saved posts](/docs/guides/social-library/#saved-posts) teach, never their words.
 
