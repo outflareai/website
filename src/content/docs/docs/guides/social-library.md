@@ -9,7 +9,7 @@ sidebar:
 
 The Library shows what works on social channels for accounts like yours. You keep a list of people and companies whose posts you want to study, Outflare reads their public posts once a day, and each post is rated against what is usual for its own author. So a small account's good post counts as much as a big account's.
 
-Choose a [brand](/docs/guides/brands/), then open **Social → Library**. Its views are **Posts**, **Saved posts**, **What changed**, **Accounts to learn from**, **Suggested** and **Rejected**.
+Choose a [brand](/docs/guides/brands/), then open **X → Library**. Its views are **Posts**, **Saved posts**, **What changed**, **Accounts to learn from**, **Suggested** and **Rejected**.
 
 ## Add accounts
 

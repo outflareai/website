@@ -9,7 +9,7 @@ sidebar:
 
 Today is where one person runs one account for the day. It shows a few ideas to start a post from, other people's posts worth a reply, and how the account is doing against its plan. You approve an idea, reject it or say what should change, and you post it yourself.
 
-Choose a [brand](/docs/guides/brands/), then open **Social → Today**. When an account's plan names you as its person, that account opens first. Pick another with the account picker.
+Choose a [brand](/docs/guides/brands/), then open **X → Today**. The **X** item in the menu holds everything for growing an account: Today, Results, Library, Trends and Playbook. Accounts, slideshows and mentions stay under **Social**. When an account's plan names you as its person, that account opens first. Pick another with the account picker.
 
 ## Nothing is posted for you
 
@@ -87,7 +87,7 @@ People who see a post or a reply of yours open your profile next. When the [prof
 
 Replies under your own posts, posts that mention you, and posts by other people that use a phrase you chose, newest first. A quick, useful answer to someone who replied to you, or to someone asking about the problem you solve, is worth more than another post.
 
-Each one can become an idea with a draft answer. **Approve** it, **Reject** it or change the words, then **Answer on X** copies the draft and opens the post. Press **Done** when you have answered. As everywhere on this page, nothing is sent for you.
+Each one can become an idea with a draft answer. **Approve** it, **Reject** it or change the words, then **Answer on X** copies the draft and opens the post. **Approve and answer on X** does both in one press: it approves the draft and opens X's reply box under that post with the draft filled in, so you only press Reply there. Press **Done** when you have answered. As everywhere on this page, nothing is sent for you.
 
 ### Limits on answer drafts
 
@@ -108,6 +108,15 @@ Reading other people's posts is off until you turn it on. Press **What to read**
 - **Posts read a day**: the most posts read in a day for the brand, 2,000 unless you change it (10 to 5,000). When the day's limit is used up, reading stops until the next day.
 
 The posts are read through the account's own [X connection](/docs/guides/social/), about once an hour, and each post is read once. X bills the owner of that connection for each post it returns, so the daily limit is also your spend limit. **Read now** reads straight away.
+
+## People to follow
+
+The people who reply to you and mention you, the ones who do it most often first, with their name, followers and how many times they wrote. They are the people most likely to follow back and keep talking to you. It shows once **What to read** reads replies and mentions.
+
+- **Follow on X** opens X's own follow page for that person. You press Follow there, and the page remembers it.
+- **I follow them already** and **Not now** take the person off the list.
+
+Nothing follows anyone for you.
 
 ## Launches
 
@@ -131,7 +140,7 @@ The ideas follow the account's [mix of kinds of post](/docs/guides/social-playbo
 
 **Learning from your edits.** When you change a draft that was written for you, Outflare keeps both versions. Later drafts read how you rewrote the last ones and write more like you did.
 
-**Draft answers for me.** Choose **Mentions and replies** or **Everything read** and answer drafts are written through the day for new conversations, inside the [limits](#limits-on-answer-drafts) you set. It is off until you choose. Each draft waits for you on this page, and you post it yourself.
+**Draft answers for me.** Choose **Mentions and replies** or **Everything read** and answer drafts are written through the day for new conversations, inside the [limits](#limits-on-answer-drafts) you set. A reply under one of your own posts gets a draft too, written with your post and the person in mind, so you can answer everyone in your threads quickly. It is off until you choose. Each draft waits for you on this page, and you post it yourself.
 
 Cloud also adds seven buttons:
 
@@ -163,6 +172,7 @@ All of this runs on your own AI model, connected under **AI model**. Until you c
 - `GET /v1/brands/{brand}/social/quote-candidates?account_id=`
 - `GET /v1/brands/{brand}/social/conversations?account_id=` and `POST /v1/brands/{brand}/social/conversations/read`
 - `GET /v1/brands/{brand}/social/growth-plans/{account_id}/progress`
+- `GET /v1/brands/{brand}/social/follow-suggestions?account_id=`, `GET` and `POST /v1/brands/{brand}/social/follow-marks`, `DELETE .../follow-marks/{id}`
 - `GET` and `POST /v1/brands/{brand}/social/launch-sets`, `GET` and `PATCH /v1/brands/{brand}/social/launch-sets/{id}`, `POST .../launch-sets/{id}/approve` (a person only), `PUT` and `DELETE .../launch-sets/{id}/pieces/{account_id}`
 
-Reading needs the scope `social.read`; changes need `social.manage`. Agents use `list_social_ideas`, `get_social_idea`, `add_social_ideas`, `update_social_idea`, `list_social_reply_candidates`, `list_social_quote_candidates`, `list_social_conversations`, `read_social_conversations` and `get_social_growth_progress`. For launches they use `list_social_launch_sets`, `get_social_launch_set`, `create_social_launch_set`, `update_social_launch_set`, `save_social_launch_piece` and `remove_social_launch_piece`. An agent can add ideas and draft pieces; only a person approves one. An idea's text is checked against the brand's rules for writing, and `list_social_ideas` with `edited` gives the drafts a person rewrote, each with the text as drafted. What to read is `conversations` in the brand's growth settings. In SQL the tables are `social_ideas`, `social_conversations`, `social_launch_sets` and `social_launch_pieces`.
+Reading needs the scope `social.read`; changes need `social.manage`. Agents use `list_social_ideas`, `get_social_idea`, `add_social_ideas`, `update_social_idea`, `list_social_reply_candidates`, `list_social_quote_candidates`, `list_social_conversations`, `read_social_conversations`, `get_social_growth_progress`, `list_social_follow_suggestions`, `list_social_follow_marks`, `mark_social_follow` and `unmark_social_follow`. For launches they use `list_social_launch_sets`, `get_social_launch_set`, `create_social_launch_set`, `update_social_launch_set`, `save_social_launch_piece` and `remove_social_launch_piece`. An agent can add ideas and draft pieces; only a person approves one. An idea's text is checked against the brand's rules for writing, and `list_social_ideas` with `edited` gives the drafts a person rewrote, each with the text as drafted. What to read is `conversations` in the brand's growth settings. In SQL the tables are `social_ideas`, `social_conversations`, `social_follow_marks`, `social_launch_sets` and `social_launch_pieces`.

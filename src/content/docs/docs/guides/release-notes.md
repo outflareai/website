@@ -89,7 +89,7 @@ Outflare publishes none of the pieces. Changing your rules changes the plan of e
 Each step can hold the draft of its piece. Click **Write a draft** under a step, write it and save it, or let one of your agents propose it. A draft an agent wrote says **Drafted for you, check it**. Once you change it, it is yours, and no agent writes over it.
 
 - **An article** for your blog becomes a draft in [Content](/docs/guides/content/) with **Make it a draft in Content**. You finish and publish it there.
-- **A post** for X goes to [Social → Today](/docs/guides/social-today/) with **Add to Social, Today**, for the account you pick. A person posts it by hand from there. Nothing is posted for you.
+- **A post** for X goes to [X → Today](/docs/guides/social-today/) with **Add to X, Today**, for the account you pick. A person posts it by hand from there. Nothing is posted for you.
 - **Anything else** you copy with **Copy text**.
 
 A draft for a social network must follow your [rules for social writing](/docs/guides/social-playbook/). One that breaks a rule is refused, with what to write instead. By default that is the long dash on X.

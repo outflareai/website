@@ -9,7 +9,7 @@ sidebar:
 
 The Playbook says how each of your own social accounts should grow. A company account and a founder's own account are not the same: they steer by different numbers, write differently and are at different sizes. So each account gets its own plan, and each is judged for its own size.
 
-Choose a [brand](/docs/guides/brands/), then open **Social → Playbook**. The table lists the brand's own accounts with their stage, goal and daily rhythm. Accounts you only [learn from](/docs/guides/social-library/) and your competitors' accounts are not listed.
+Choose a [brand](/docs/guides/brands/), then open **X → Playbook**. The table lists the brand's own accounts with their stage, goal and daily rhythm. Accounts you only [learn from](/docs/guides/social-library/) and your competitors' accounts are not listed.
 
 Nothing on this page posts. A plan is what people and agents read before they write.
 
