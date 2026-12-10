@@ -59,6 +59,8 @@ Click a row to open it on a page of its own: their whole post and its numbers on
 
 **Reply on X** opens the post, with the draft copied when there is one. Press **Done** when you have replied, or **Reject** to drop it.
 
+You don't have to press Done. For an account in your Playbook that is signed in, Outflare reads its replies as well as its posts. When it sees a reply under that post, from any of your brand's own accounts, it marks the idea done and keeps the reply's link. You can also paste the link yourself on the reply's page. The idea then shows what the reply got so far, and the reply is listed under [Results](/docs/guides/social-results/), **Replies to others**.
+
 ## Quote a teammate's post
 
 When the company's account or a teammate posts, the page can suggest that you quote it with a line of your own, so your followers see it too. The card shows their post beside the line to write above it. Each post is suggested to you once.

@@ -27,6 +27,8 @@ Pick **Compared at** on top: 1 day, 2 days (the default) or 7 days old. Each pos
 - **Vs usual.** Those views divided by what the same account's earlier posts usually had at the same age, over the last 90 days. 2× means twice the usual. It shows once the account has three earlier posts to compare with.
 - **For our size.** Where the post sits among posts by accounts with about as many followers, from your [list to learn from](/docs/guides/social-library/) and your competitors: **Top 10%**, **Typical** or **Below typical**. With too few such posts it says so; add accounts of your size to the list.
 
+Pick **Replies to others** at the top to see the replies your own accounts posted under other people's posts. Each reply is compared with the same account's earlier replies at the same age. Replies are kept apart from posts, so a reply never lowers what is usual for a post, and they have no "for our size" rating. On X, reading replies uses your own X connection's post reads, as reading posts does.
+
 ## From a view to a sign-up
 
 The top of the page follows the period you picked: views, profile visits, visits to your site that came from X, and sign-ups whose first visit came from X, each as a share of the step before, with the period before for comparison. Posts, new followers and link clicks are beside it.
