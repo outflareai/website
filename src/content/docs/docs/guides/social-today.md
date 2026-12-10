@@ -50,7 +50,7 @@ Then choose:
 | Button | What it does |
 | --- | --- |
 | **Approve** | Marks the draft as yours to post. It posts nothing. |
-| **Copy and open X** | Copies the text and opens X with it filled in. You press Post there. On a LinkedIn account the button opens LinkedIn. |
+| **Copy and open X** | Copies the text and opens X with it filled in. You press Post there. On a LinkedIn account the button opens LinkedIn. When your text links to your own site, the copy carries that link with a tag for this one post, so [Results](/docs/guides/social-results/) can show the visits it sent. Your saved text stays as you wrote it. |
 | **Edit** | Change the words yourself, then Save. |
 | **Reject** | Takes the idea off the list. It stays under **Rejected**, where you can put it back. |
 | **I posted this** | Paste the link to your post (optional) and mark it posted. It counts toward the day. |

@@ -29,6 +29,8 @@ The first card shows how the account is growing over the period you picked:
 - **Day by day**: new followers each day beside the views and interactions of that day's posts, with every post marked on its day. Hover a mark to see the post.
 - **Which posts**: the posts with the most views, each with its replies, profile visits, link clicks and the followers that came on its day.
 
+**Site visits** beside a post is exact: the visits to your site through that post's own tagged link. It shows for a post made from [Today](/docs/guides/social-today/) whose text links to your site, and a dash for any other post.
+
 The network does not say which post a follower came from. So "new followers that day" is the day's number, never the post's: read it as a hint, strongest on a day with one post.
 
 ## The same age, the account's usual, its size
