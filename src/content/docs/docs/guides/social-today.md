@@ -28,6 +28,10 @@ Four numbers at the top, judged for your own size and never against bigger accou
 
 The plan, the goal and the stages are set on the account's plan in the Playbook.
 
+Under the numbers the page says when your posts and replies were last read from the network. Something you posted since counts after the next read. **Read my posts now** reads the account straight away, and marking an idea as posted starts a read too, so the post and its numbers show sooner.
+
+The page opens on the account in the address, then on the account whose plan names you, then on the one you looked at last in this browser.
+
 ## Pick your post
 
 Ideas for the day, the most urgent first. An idea is a starting point, not a finished post:
@@ -134,6 +138,7 @@ Cloud also adds seven buttons:
 - **Write the full post** drafts the post from the starting point, in the way the account writes.
 - **Try another angle** gives the same subject a different starting point.
 - **Give feedback** rewrites the draft from what you say, such as "shorter" or "lead with the number". The new draft waits for your yes again, and later ideas follow what you said.
+- **Change it in one click** sits under the draft: **Stronger**, **Shorter**, **More personal**, **Different opening**, **Add an emoji** and **No emoji**. Each rewrites the draft that way, with no typing.
 - **Draft a reply** writes a short reply under a post worth replying to. The morning run drafts these for you too.
 - **Draft an answer** writes an answer to a reply, a mention or a post with one of your phrases. It adds something useful and never pitches, flatters or links.
 - **Draft the pieces** on a [launch](#launches) writes each account's piece in that person's own way, never the same words for two accounts.
@@ -147,7 +152,7 @@ When you already know what you want to say, use the **Write a post** box at the 
 2. In **Posts to write it like**, paste the text of posts you like, or the link to a post in your [Library](/docs/guides/social-library/), with an empty line between posts. Yours gets the same shape, never the same words. This box is optional.
 3. Press **Write two versions**.
 
-Pick one with **Use this** and it joins your ideas, where you approve it, change it or give feedback like any other. If neither is right, say what should change and press **Write two more**. A post's page in the Library has **Write one like this**, which opens this box with that post filled in.
+Pick one with **Use this**. It is saved as an idea and the page opens that idea, where you approve it, edit it or say what should change, like any other. The version stays in the box, marked as saved. When the account has results to learn from, the versions come with the strongest first, marked **Best bet**, and each has a line on how it may do for your account and why, such as an opening like your two best posts. It is a judgment from your own posts and weekly learnings, never a promise. If neither is right, say what should change and press **Write two more**. The same one-click buttons under the versions write two more that way. A post's page in the Library has **Write one like this**, which opens this box with that post filled in.
 
 All of this runs on your own AI model, connected under **AI model**. Until you connect one, the page says so and nothing is written. Ideas use the brand's context, the account's plan and its own recent posts, and never invent numbers, customers or events.
 
