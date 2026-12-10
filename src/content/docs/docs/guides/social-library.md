@@ -29,9 +29,11 @@ Suggestions come from the posts Outflare already keeps, so they cost no extra re
 
 <span class="pill cloud">Outflare Cloud</span> Turn on **Add them for me** on the Suggested view, and Outflare adds the best suggestions to your list once a day by itself. Each account it adds carries the label "Found by Outflare" and why it was picked, and you can remove or reject it like any other.
 
-You choose how many it may add a day and how big an account may be. An account it added that turns out bigger than your line is rejected at the next run. Accounts you added yourself are never touched.
+You choose how many it may add a day and how big an account may be. A person's account it added that turns out bigger than your line is rejected at the next run. A company's account stays on your list whatever its size, because brands can be big. Accounts you added yourself are never touched.
 
-It is off until you turn it on, because each account on your list is one more read a day through your own page reading connection. It uses no AI model.
+To tell people's accounts from companies', Outflare asks your own AI provider, on your own [AI connection](/docs/agents/ai-models/), and the account shows the answer in its **Whose** column. Without an AI connection, a big account nobody has marked stays on your list. You can mark any account yourself (see below), and what you set always wins.
+
+It is off until you turn it on, because each account on your list is one more read a day through your own page reading connection.
 
 It also finds the X accounts of your [tracked competitors](/docs/guides/competitors/) that have none yet. When a competitor's home page links its X account, it follows that one. Otherwise it searches the web for it on your own search connection, which counts toward that connection's budget, and follows an account only when the results name the competitor. Found accounts are followed on the competitor itself, so their posts show here with the Competitor tag and on the competitor's page. An account it found that can never be read is unfollowed again after a few days. Set **Competitors searched a day** on the card (0 turns this off).
 
@@ -44,6 +46,10 @@ An account that is too big or too far from your brand teaches you little. Reject
 A rejected account leaves your list, is never suggested again and is skipped whenever anyone adds it, by hand, through the API or from the suggestions. Saying **No thanks** to a suggestion is the same rejection.
 
 **Rejected** lists them. From there you put one back on your list or allow it again.
+
+## Mark a person's or a company's account
+
+The **Whose** column on **Accounts to learn from** says whether an account is a person's or a company's, and who said so (your team, or Outflare's AI). To change it, open the row's menu and choose **It's a company's account** or **It's a person's account**. An agent never changes what your team set.
 
 ## Whose account reads them
 
@@ -100,7 +106,7 @@ Your own social numbers, under **Social → Accounts**, leave these accounts out
 
 ## For agents and the API
 
-Agents use `list_social_watched_posts` to see what works before they draft, for example sorted by `times_usual` or filtered to `verdict: breakout`, and `get_social_watched_post` for one post with its readings. They read and change the list with `list_social_watch_accounts`, `add_social_watch_accounts`, `update_social_watch_account` and `remove_social_watch_account`.
+Agents use `list_social_watched_posts` to see what works before they draft, for example sorted by `times_usual` or filtered to `verdict: breakout`, and `get_social_watched_post` for one post with its readings. They read and change the list with `list_social_watch_accounts`, `add_social_watch_accounts`, `update_social_watch_account` and `remove_social_watch_account`. Each account carries `owner_kind` (`person`, `company` or null) and `owner_kind_source` (`person` for your team, or `agent`); set it with `update_social_watch_account`.
 
 For suggestions and rejections they use `list_social_watch_suggestions`, `dismiss_social_watch_suggestions`, `list_social_watch_dismissals` and `restore_social_watch_suggestion`, and add a suggestion with `add_social_watch_accounts` (`source: suggestion` and a `reason`).
 
