@@ -489,6 +489,10 @@ paths:
           explode: true
           schema: { type: array, maxItems: 3, items: { type: string, enum: [interested, contact, not_yet] } }
         - in: query
+          name: starred
+          description: "true: only the conversations the caller starred."
+          schema: { type: string, enum: ["true"] }
+        - in: query
           name: replied
           description: "true: only conversations whose person has written to us (an incoming message)."
           schema: { type: string, enum: ["true"] }
@@ -790,6 +794,45 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/SalesSlackSearch" }
         default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/sales/leads/{id}/star:
+    parameters:
+      - $ref: "#/components/parameters/BrandID"
+      - in: path
+        name: id
+        required: true
+        schema: { type: string, format: uuid }
+    put:
+      operationId: setSalesLeadStar
+      summary: Star or unstar a Sales conversation for yourself
+      description: "For a Sales teammate who can see the conversation, in their own signed-in session. A star is theirs alone, as in an email inbox: it marks the leads that matter most to them, and the lists and My board can show only the starred ones (`starred=true`). It needs no version and does not move the conversation in its list."
+      tags: [records]
+      x-outflare-access:
+        scope: customers.manage
+        brand: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [starred]
+              properties:
+                starred: { type: boolean }
+      responses:
+        "200":
+          description: The star as it is now
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [lead_id, starred]
+                properties:
+                  lead_id: { type: string, format: uuid }
+                  starred: { type: boolean }
+        "202":
+          $ref: "#/components/responses/MissionHeld"
+        default:
+          $ref: "#/components/responses/Error"
   /v1/brands/{brand}/sales/leads/{id}/actions:
     parameters:
       - $ref: "#/components/parameters/BrandID"
@@ -935,6 +978,11 @@ paths:
           required: false
           description: Only cards whose person's name, company or current email contains this (at most 200 characters).
           schema: { type: string, maxLength: 200 }
+        - name: starred
+          in: query
+          required: false
+          description: "true: only the cards the caller starred; every column still shows."
+          schema: { type: string, enum: ["true"] }
       responses:
         "200":
           description: The board
@@ -30319,6 +30367,379 @@ paths:
         "202": { $ref: "#/components/responses/MissionHeld" }
         "404": { $ref: "#/components/responses/Error" }
         default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/social/post-notes:
+    parameters: [{ $ref: "#/components/parameters/BrandID" }]
+    get:
+      operationId: listBrandSocialPostNotes
+      x-outflare-access: { scope: social.read, brand: true }
+      summary: List what the brand wrote down about posts it learns from
+      description: |
+        Scope: social.read. One note per post: its kind of post, what it
+        is for, its tone, opening line and style, why people believed it,
+        the lesson to reuse and the team's own note. Read the saved ones
+        before drafting. Last changed first.
+      tags: [social]
+      parameters:
+        - { name: saved, in: query, schema: { type: boolean }, description: "Only posts someone saved (true) or did not (false)." }
+        - { name: post_type, in: query, schema: { type: string }, description: "Only this kind of post; empty for notes with none." }
+        - { name: channel, in: query, schema: { type: string } }
+        - { name: post_id, in: query, schema: { type: string, format: uuid } }
+        - { name: q, in: query, schema: { type: string }, description: "Words in the note, the lesson, the opening line or the post, or the author's handle." }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { $ref: "#/components/parameters/Cursor" }
+        - { $ref: "#/components/parameters/Fields" }
+      responses:
+        "200":
+          description: The notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, next_cursor]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/SocialPostNote" } }
+                  next_cursor: { type: [string, "null"] }
+        "400": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: saveBrandSocialPostNote
+      x-outflare-access: { scope: social.manage, brand: true }
+      summary: Write down why a post worked, or save a post by its link
+      description: |
+        Scope: social.manage. Name the post by its id in the library
+        (post_id) or by its link (url, one post on X or LinkedIn). The
+        post gets one note per brand: a second call changes it, and a
+        field left out keeps what it had. A link to a post Outflare has
+        not read is kept with the text you give in body.
+      tags: [social]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                post_id: { type: string, format: uuid, description: "A post in the brand's library, or one of its own. Give this or url." }
+                url: { type: string, description: "The link of one post on X or LinkedIn. Give this or post_id." }
+                body: { type: string, maxLength: 5000, description: "The post's text, for a post Outflare has not read." }
+                saved: { type: boolean, description: "True to save the post to learn from." }
+                note: { type: string, maxLength: 2000, description: "Your own words on why it worked." }
+                post_type: { type: string, description: "A key of the brand's kinds of post (growth settings, post_types), or empty." }
+                purpose: { type: string, maxLength: 300, description: "What the post is for." }
+                tone: { type: string, maxLength: 300, description: "How it sounds." }
+                hook: { type: string, maxLength: 600, description: "Its opening line, and why it stops a reader." }
+                style: { type: string, maxLength: 300, description: "How it is laid out and written." }
+                principle: { type: string, maxLength: 300, description: "Why people believed or shared it." }
+                takeaway: { type: string, maxLength: 600, description: "The lesson to reuse in the brand's own posts." }
+      responses:
+        "200":
+          description: The note, changed.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SocialPostNote" }
+        "201":
+          description: The note, new.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SocialPostNote" }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        "400": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/social/post-notes/{id}:
+    parameters:
+      - { $ref: "#/components/parameters/BrandID" }
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getBrandSocialPostNote
+      x-outflare-access: { scope: social.read, brand: true }
+      summary: Get one post's note
+      description: "Scope: social.read."
+      tags: [social]
+      responses:
+        "200":
+          description: The note.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SocialPostNote" }
+        "404": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+    patch:
+      operationId: updateBrandSocialPostNote
+      x-outflare-access: { scope: social.manage, brand: true }
+      summary: Change one post's note
+      description: "Scope: social.manage. Send only what changes."
+      tags: [social]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                body: { type: string, maxLength: 5000, description: "The post's text, for a post Outflare has not read." }
+                saved: { type: boolean, description: "True to save the post to learn from." }
+                note: { type: string, maxLength: 2000, description: "Your own words on why it worked." }
+                post_type: { type: string, description: "A key of the brand's kinds of post (growth settings, post_types), or empty." }
+                purpose: { type: string, maxLength: 300, description: "What the post is for." }
+                tone: { type: string, maxLength: 300, description: "How it sounds." }
+                hook: { type: string, maxLength: 600, description: "Its opening line, and why it stops a reader." }
+                style: { type: string, maxLength: 300, description: "How it is laid out and written." }
+                principle: { type: string, maxLength: 300, description: "Why people believed or shared it." }
+                takeaway: { type: string, maxLength: 600, description: "The lesson to reuse in the brand's own posts." }
+      responses:
+        "200":
+          description: The note.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SocialPostNote" }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deleteBrandSocialPostNote
+      x-outflare-access: { scope: social.manage, brand: true }
+      summary: Delete one post's note
+      description: "Scope: social.manage. The post itself stays in the library."
+      tags: [social]
+      responses:
+        "204": { description: Deleted. }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        "404": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/social/launch-sets:
+    parameters: [{ $ref: "#/components/parameters/BrandID" }]
+    get:
+      operationId: listBrandSocialLaunchSets
+      x-outflare-access: { scope: social.read, brand: true }
+      summary: List the brand's launch sets
+      description: |
+        Scope: social.read. A launch set tells one launch from several of
+        the brand's own accounts on one day: a lead post, and for every
+        other account the line that person writes above their quote of
+        it. Latest day first.
+      tags: [social]
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [draft, approved, done, cancelled] } }
+        - { name: account_id, in: query, schema: { type: string, format: uuid }, description: "Only sets with a piece for this account." }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { $ref: "#/components/parameters/Cursor" }
+        - { $ref: "#/components/parameters/Fields" }
+      responses:
+        "200":
+          description: The sets.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, next_cursor]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/SocialLaunchSet" } }
+                  next_cursor: { type: [string, "null"] }
+        "400": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createBrandSocialLaunchSet
+      x-outflare-access: { scope: social.manage, brand: true }
+      summary: Start a launch set
+      description: |
+        Scope: social.manage. The set starts as a draft, whoever makes
+        it. Give its pieces now or add them one account at a time. A
+        person approves the whole set, and each person posts their own
+        piece by hand: nothing here posts anything.
+      tags: [social]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, maxLength: 200, description: "What is launching, in a few words." }
+                what: { type: string, maxLength: 5000, description: "The facts of the launch every piece draws on." }
+                link: { type: string, description: "The page the launch points at." }
+                day: { type: string, format: date, description: "The day it goes out. Today when left out." }
+                release_note_id: { type: string, format: uuid, description: "The release it tells, when it is started from one of the brand's releases." }
+                pieces:
+                  type: array
+                  maxItems: 50
+                  items:
+                    type: object
+                    required: [account_id]
+                    properties:
+                      account_id: { type: string, format: uuid, description: "One of the brand's own social accounts, once a set." }
+                      lead: { type: boolean, description: "True for the post the other pieces quote. One per set." }
+                      body: { type: string, maxLength: 25000 }
+      responses:
+        "201":
+          description: The set.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SocialLaunchSet" }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        "400": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/social/launch-sets/{id}:
+    parameters:
+      - { $ref: "#/components/parameters/BrandID" }
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getBrandSocialLaunchSet
+      x-outflare-access: { scope: social.read, brand: true }
+      summary: Get one launch set with its pieces
+      description: "Scope: social.read."
+      tags: [social]
+      responses:
+        "200":
+          description: The set.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SocialLaunchSet" }
+        "404": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+    patch:
+      operationId: updateBrandSocialLaunchSet
+      x-outflare-access: { scope: social.manage, brand: true }
+      summary: Change a launch set, cancel it or take it back to a draft
+      description: |
+        Scope: social.manage. Send only what changes. Status draft takes
+        an approved set back, so its pieces wait for a yes again;
+        cancelled calls the launch off. Approving has its own call.
+      tags: [social]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string, maxLength: 200 }
+                what: { type: string, maxLength: 5000 }
+                link: { type: string }
+                day: { type: string, format: date }
+                status: { type: string, enum: [draft, cancelled] }
+      responses:
+        "200":
+          description: The set.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SocialLaunchSet" }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/social/launch-sets/{id}/approve:
+    parameters:
+      - { $ref: "#/components/parameters/BrandID" }
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: approveBrandSocialLaunchSet
+      x-outflare-access: { scope: social.manage, brand: true }
+      summary: Approve a whole launch set
+      description: |
+        Scope: social.manage. A person's yes to every piece that waits,
+        at once. Only a person can approve. Refused (400) when the set
+        has no lead piece, a piece has no text, or a piece breaks one of
+        the brand's rules for social writing that forbid: the message
+        names the account and what to change. People still post by hand.
+      tags: [social]
+      responses:
+        "200":
+          description: The set, approved.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SocialLaunchSet" }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/social/launch-sets/{id}/pieces/{account_id}:
+    parameters:
+      - { $ref: "#/components/parameters/BrandID" }
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: account_id, in: path, required: true, schema: { type: string, format: uuid }, description: "One of the brand's own social accounts." }
+    put:
+      operationId: saveBrandSocialLaunchPiece
+      x-outflare-access: { scope: social.manage, brand: true }
+      summary: Write one account's piece of a launch set
+      description: |
+        Scope: social.manage. Adds the account to the set when it has no
+        piece yet; a field left out keeps what it had. New text on a
+        piece a person approved takes the whole set back to a draft.
+        Status done says the person posted it (give posted_url), skipped
+        sits this account out, open brings it back.
+      tags: [social]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                lead: { type: boolean, description: "True makes this the post the others quote, in place of the set's lead so far." }
+                body: { type: string, maxLength: 25000, description: "The post, or for the others the line above the quote." }
+                feedback: { type: string, maxLength: 2000, description: "What the person asked to be changed, in their words." }
+                status: { type: string, enum: [open, approved, done, skipped] }
+                posted_url: { type: string, description: "Where the posted piece is." }
+      responses:
+        "200":
+          description: The set.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SocialLaunchSet" }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deleteBrandSocialLaunchPiece
+      x-outflare-access: { scope: social.manage, brand: true }
+      summary: Take an account out of a launch set
+      description: "Scope: social.manage."
+      tags: [social]
+      responses:
+        "204": { description: Removed. }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        "404": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/social/watch-changes:
+    parameters: [{ $ref: "#/components/parameters/BrandID" }]
+    get:
+      operationId: listBrandSocialWatchChanges
+      x-outflare-access: { scope: social.read, brand: true }
+      summary: What changed at the accounts the brand learns from
+      description: |
+        Scope: social.read. One row per account on the brand's list and
+        per tracked competitor's account: the last days against the same
+        number of days before. Followers gained, how often it posted,
+        views, how many posts were a hit or a breakout by the brand's own
+        lines, and the post that did best against its author's usual.
+      tags: [social]
+      parameters:
+        - { name: days, in: query, schema: { type: integer, minimum: 1, maximum: 90, default: 7 }, description: "How many days to look at; they are compared with the same number of days before." }
+        - { name: channel, in: query, schema: { type: string } }
+        - { name: label, in: query, schema: { type: string }, description: "Only accounts on the list with this label." }
+        - { name: source, in: query, schema: { type: string, enum: [list, competitors] } }
+        - { name: sort, in: query, schema: { type: string, enum: [best, followers, posts, hits], default: best }, description: "best: the best post against its author's usual first. followers: most followers gained first." }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 100 } }
+        - { $ref: "#/components/parameters/Cursor" }
+        - { $ref: "#/components/parameters/Fields" }
+      responses:
+        "200":
+          description: The accounts and what changed.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, days, next_cursor]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/SocialWatchChange" } }
+                  days: { type: integer }
+                  next_cursor: { type: [string, "null"] }
+        "400": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
   /v1/brands/{brand}/social/watched-posts:
     parameters: [{ $ref: "#/components/parameters/BrandID" }]
     get:
@@ -30342,6 +30763,9 @@ paths:
         - { name: account_id, in: query, schema: { type: string, format: uuid } }
         - { name: channel, in: query, schema: { $ref: "#/components/schemas/SocialAccountChannel" } }
         - { name: verdict, in: query, schema: { type: string, enum: [breakout, hit, normal, low] } }
+        - { name: saved, in: query, schema: { type: boolean }, description: "Only posts someone saved (true) or did not (false)." }
+        - { name: post_type, in: query, schema: { type: string }, description: "Only posts noted as this kind of post; empty for posts with none." }
+        - { name: noted, in: query, schema: { type: boolean }, description: "Only posts with a note (true) or without one (false)." }
         - { name: days, in: query, schema: { type: integer, minimum: 1, maximum: 365, default: 30 }, description: "Posted in the last this many days." }
         - { name: sort, in: query, schema: { type: string, enum: [recent, views, times_usual, likes], default: recent } }
         - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
@@ -30595,6 +31019,13 @@ paths:
                 breakout_times: { type: number, description: "Above hit_times, at most 1000." }
                 hit_times: { type: number, description: Above 1. }
                 low_times: { type: number, description: Above 0 and below 1. }
+                usual_days: { type: integer, minimum: 7, maximum: 365 }
+                usual_posts: { type: integer, minimum: 1, maximum: 50 }
+                size_low: { type: number, description: "Above 0, at most 1." }
+                size_high: { type: number, description: 1 to 100. }
+                size_posts: { type: integer, minimum: 5, maximum: 1000 }
+                goal_event: { type: string, maxLength: 100, description: "The conversion event the Results funnel ends in." }
+                goal_model: { type: string, enum: [last_non_direct, first_touch, linear, position, time_decay] }
       responses:
         "200":
           description: The lines.
@@ -30675,6 +31106,10 @@ paths:
                   type: object
                   description: Replaces every answer. Kind of post (a key of the brand's comfort_kinds) to yes, no or ask.
                   additionalProperties: { type: string, enum: ["yes", "no", ask] }
+                post_mix:
+                  type: [object, "null"]
+                  description: "Replaces the account's own mix: kind of post (a key of the brand's post_types) to a weight from 0 to 100. Null goes back to the brand's mix for its kind of account."
+                  additionalProperties: { type: integer, minimum: 0, maximum: 100 }
       responses:
         "200":
           description: The plan.
@@ -30728,6 +31163,7 @@ paths:
         - { name: days, in: query, schema: { type: integer, minimum: 1, maximum: 365 }, description: The last this many days, when day is left out. }
         - { name: kind, in: query, schema: { type: string, enum: [post, reply, answer, help, quote, profile] } }
         - { name: status, in: query, schema: { type: string, enum: [open, approved, done, skipped] } }
+        - { name: edited, in: query, schema: { type: boolean }, description: "true: only drafts a person changed (edited), to learn from how they changed them." }
         - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 100 } }
         - { $ref: "#/components/parameters/Cursor" }
         - { $ref: "#/components/parameters/Fields" }
@@ -30822,6 +31258,7 @@ paths:
                 facts: { type: array, maxItems: 10, items: { type: string } }
                 opening: { type: string, maxLength: 300 }
                 full_post: { type: string, maxLength: 25000 }
+                drafted: { type: boolean, description: "Say true when full_post was drafted for the person rather than written by them. An agent's text always counts as drafted; a person's own change to a draft leaves drafted_text as it was." }
                 status: { type: string, enum: [open, approved, done, skipped] }
                 posted_url: { type: string, description: "The post's link, or empty." }
                 rank: { type: integer }
@@ -31013,6 +31450,7 @@ paths:
                   maxItems: 100
                   description: "The brand's rules for social writing. An empty list means no rules; null goes back to the defaults."
                   items: { $ref: "#/components/schemas/SocialWritingRule" }
+                post_types: { type: array, maxItems: 30, description: "The kinds of post the brand writes. An empty list goes back to the defaults.", items: { $ref: "#/components/schemas/SocialPostType" } }
       responses:
         "200":
           description: The settings.
@@ -31113,6 +31551,7 @@ paths:
         - { name: days, in: query, schema: { type: integer, minimum: 1, maximum: 90, default: 30 }, description: "Posts posted in the last this many days." }
         - { name: age, in: query, schema: { type: string, enum: [24h, 48h, 7d], default: 48h }, description: "The age posts are compared at." }
         - { name: sort, in: query, schema: { type: string, enum: [recent, times_usual], default: recent } }
+        - { name: kind, in: query, schema: { type: string, enum: [posts, replies], default: posts }, description: "posts: the accounts' own posts. replies: their replies under other people's posts, read for accounts someone works on (a saved growth plan, or ideas in the last 30 days) and compared with the account's earlier replies; for_size stays unknown for a reply." }
       responses:
         "200":
           description: The results.
@@ -31343,6 +31782,7 @@ paths:
                 week_start: { type: string, format: date, description: "Any day of the week; this week when left out. Weeks start on Monday (UTC)." }
                 worked: { type: array, maxItems: 10, items: { type: string, maxLength: 300 } }
                 did_not_work: { type: array, maxItems: 10, items: { type: string, maxLength: 300 } }
+                others: { type: array, maxItems: 10, items: { type: string, maxLength: 300 }, description: "What the accounts the brand learns from did that week, one line each. Left out, the week keeps the lines it had." }
                 suggestions:
                   type: array
                   maxItems: 10
@@ -49372,6 +49812,10 @@ paths:
         Outflare-Query-Truncated whether there were more. A cell that a spreadsheet would read as a formula starts
         with '. Every download is recorded as query.exported in the activity log, without its SQL or rows; an
         agent kept to missions downloads only inside one.
+        A query that reads customers (people, companies, leads and the like) also needs customers.export
+        (403 export_not_allowed), and a file of more customers than the workspace's size for one export waits for
+        an owner: 202 with approval_required, and the same request goes through once after an owner approves it
+        (docs/customer-data.md). An owner's own export never waits.
       tags: [query]
       requestBody:
         required: true
@@ -49384,6 +49828,7 @@ paths:
               properties:
                 sql: { type: string, maxLength: 20000, description: "One SELECT, such as select name, email from people." }
                 limit: { type: integer, minimum: 1, maximum: 10000, description: Rows to write. Default 10000. }
+                reason: { type: string, maxLength: 300, description: "Why you need it, for the owner who decides, when the export is over the workspace's size." }
       responses:
         "200":
           description: The CSV file.
@@ -49393,7 +49838,17 @@ paths:
             Outflare-Query-Truncated: { schema: { type: boolean }, description: There were more rows than limit, or the file passed 16 MB. }
           content:
             text/csv: { schema: { type: string } }
-        "202": { $ref: "#/components/responses/MissionHeld" }
+        "202":
+          description: |
+            The file was not made. Either the export is over the workspace's size and waits for an owner
+            (approval_required with export_request: ask for the same export again once it is approved), or the write
+            was held as any other is (MissionHeld).
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - { $ref: "#/components/schemas/CustomerExportHeld" }
+                  - { $ref: "#/components/schemas/MissionHeld" }
         default: { $ref: "#/components/responses/Error" }
   /v1/brands/{brand}/query-endpoints:
     parameters:
@@ -49868,6 +50323,7 @@ paths:
         Scope: customers.read. Runs the current version (or version) and answers its rows as a CSV file named after
         the query, as POST .../query/csv does: up to limit rows (default and at most 10,000), recorded as
         query.exported.
+        A query that reads customers needs customers.export, and a big file waits for an owner, as there.
       tags: [query]
       requestBody:
         content:
@@ -49878,6 +50334,7 @@ paths:
               properties:
                 version: { type: integer, minimum: 1, description: The version to run. Default the current one. }
                 limit: { type: integer, minimum: 1, maximum: 10000, description: Rows to write. Default 10000. }
+                reason: { type: string, maxLength: 300, description: "Why you need it, for the owner who decides, when the export is over the workspace's size." }
       responses:
         "200":
           description: The CSV file.
@@ -49887,7 +50344,17 @@ paths:
             Outflare-Query-Truncated: { schema: { type: boolean }, description: There were more rows than limit, or the file passed 16 MB. }
           content:
             text/csv: { schema: { type: string } }
-        "202": { $ref: "#/components/responses/MissionHeld" }
+        "202":
+          description: |
+            The file was not made. Either the export is over the workspace's size and waits for an owner
+            (approval_required with export_request: ask for the same export again once it is approved), or the write
+            was held as any other is (MissionHeld).
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - { $ref: "#/components/schemas/CustomerExportHeld" }
+                  - { $ref: "#/components/schemas/MissionHeld" }
         default: { $ref: "#/components/responses/Error" }
   /v1/brands/{brand}/records/{record}/timeline:
     parameters:
@@ -50971,6 +51438,124 @@ paths:
         "400": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/workspaces/{ws}/customer-data:
+    parameters: [{ $ref: "#/components/parameters/Workspace" }]
+    get:
+      operationId: getCustomerData
+      x-outflare-access: { scope: audit.read }
+      summary: Read the rules on taking customer data out, and what went out
+      description: |
+        Scope: audit.read. The workspace's rules on taking customers out in bulk (docs/customer-data.md): how many
+        customers a person without customers.export reads in lists and queries in a day, the size of one export
+        that waits for an owner, the roles an owner gave customers.export, the exports waiting for an owner, and
+        the last 30 days of what took customers out or could: downloads, published query endpoints, ad audiences,
+        destinations, new API tokens and connected apps, limits reached and export requests (at most 200, newest
+        first).
+      tags: [team]
+      responses:
+        "200":
+          description: The rules and the log.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CustomerData" }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      operationId: setCustomerData
+      x-outflare-access: { scope: audit.read }
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      summary: Change the rules on taking customer data out
+      description: |
+        Scope: audit.read, and only the workspace's owners, signed in (403 owner_only). Sets the day's customers
+        for people without customers.export, the size of one export that waits for an owner, and whether owners
+        and admins are told when someone reaches the limit or asks for a big export. It applies straight away.
+      tags: [team]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CustomerDataSettings" }
+      responses:
+        "200":
+          description: The settings.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CustomerDataSettings" }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/workspaces/{ws}/customer-data/export-requests/{id}/decision:
+    parameters:
+      - { $ref: "#/components/parameters/Workspace" }
+      - { name: id, in: path, required: true, description: An export request's id., schema: { type: string, format: uuid } }
+    post:
+      operationId: decideCustomerExport
+      x-outflare-access: { scope: audit.read }
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      summary: Approve or refuse a big export
+      description: |
+        Scope: audit.read, and only the workspace's owners, signed in (403 owner_only). approve lets the person
+        who asked make that export once, within 7 days; refuse closes the request. They are told either way.
+        404 when the request is not waiting any more.
+      tags: [team]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [decision]
+              properties:
+                decision: { type: string, enum: [approve, refuse] }
+      responses:
+        "200":
+          description: The request, decided.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CustomerExportRequest" }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/workspaces/{ws}/customer-data/downloads:
+    parameters: [{ $ref: "#/components/parameters/Workspace" }]
+    post:
+      operationId: recordCustomerDownload
+      x-outflare-access: { scope: customers.export }
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      summary: Write down a table saved as a file
+      description: |
+        Scope: customers.export. The web app calls this when someone saves a table of customers as a CSV file from
+        its Download button, so the download is in the activity log (customer_data.downloaded) with the table's
+        name and how many customers it held, never the rows.
+      tags: [team]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [what, customers]
+              properties:
+                what: { type: string, maxLength: 120, description: "The table, such as People." }
+                customers: { type: integer, minimum: 0, description: Rows in the file. }
+                brand_id: { type: string, format: uuid, description: The brand whose table it was. }
+      responses:
+        "200":
+          description: Written down.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [recorded]
+                properties:
+                  recorded: { type: boolean }
+        "400": { $ref: "#/components/responses/Error" }
         "202": { $ref: "#/components/responses/MissionHeld" }
         default: { $ref: "#/components/responses/Error" }
   /v1/workspaces/{ws}/staff:
@@ -66984,6 +67569,7 @@ paths:
               required: [url]
               properties:
                 url: { type: string, maxLength: 2000 }
+                source: { type: string, enum: [manual, search], default: manual, description: "Where a new profile came from: manual (a person named it) or search (an agent found it by searching the web). A profile already on the competitor keeps its source." }
       responses:
         '200':
           description: The competitor's profiles.
@@ -76248,6 +76834,7 @@ components:
         owner_id: { type: [string, "null"], format: uuid }
         unread: { type: boolean }
         reply_waiting: { type: boolean, description: "As on a conversation: a reply from its person that the caller, its owner, hasn't opened it since. Such cards come first in their column, the newest reply first, until opened." }
+        starred: { type: boolean, description: "The caller starred it." }
         reminder_due: { type: boolean, description: "As on a conversation: a reminder of the caller's on it is due." }
         passed_to_you: { type: boolean, description: "Someone else made it the caller's and they haven't opened it since, as in passed_to_you on the lists. Such cards come first in their column too." }
         quality:
@@ -76419,6 +77006,9 @@ components:
         reply_waiting:
           type: boolean
           description: "The caller owns it and its person replied since they last opened it (and since it became theirs). Opening it (action read) clears it. Counted in for_you.replies."
+        starred:
+          type: boolean
+          description: "The caller starred it (setSalesLeadStar). A star is each teammate's own mark."
         reminder_due:
           type: boolean
           description: "A reminder of the caller's on it is due (as in reminders_due). Counted in for_you.reminders."
@@ -91371,13 +91961,144 @@ components:
         usual_likes: { type: [number, "null"] }
         times_usual: { type: [number, "null"] }
         verdict: { type: [string, "null"], enum: [breakout, hit, normal, low, null] }
+        note:
+          description: What the brand wrote down about the post; null when nobody has.
+          oneOf:
+            - { type: "null" }
+            - type: object
+              required: [id, saved, note, post_type, purpose, tone, hook, style, principle, takeaway]
+              properties:
+                id: { type: string, format: uuid }
+                saved: { type: boolean }
+                note: { type: string }
+                post_type: { type: string }
+                purpose: { type: string }
+                tone: { type: string }
+                hook: { type: string }
+                style: { type: string }
+                principle: { type: string }
+                takeaway: { type: string }
+    SocialLaunchSet:
+      type: object
+      description: One launch told by several of a brand's own social accounts on one day.
+      required: [id, name, what, link, day, release_note_id, status, approved_at, source, pieces, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        what: { type: string, description: "The facts of the launch every piece draws on." }
+        link: { type: string }
+        day: { type: string, format: date }
+        release_note_id: { type: [string, "null"], format: uuid, description: "The release it tells, when it was started from one." }
+        status: { type: string, enum: [draft, approved, done, cancelled], description: "draft, approved (a person said yes to the whole set; people still post by hand), done (every piece is posted or skipped) or cancelled." }
+        approved_at: { type: [string, "null"], format: date-time }
+        source: { type: string, enum: [person, agent] }
+        pieces: { type: array, items: { $ref: "#/components/schemas/SocialLaunchPiece" }, description: "The lead piece first." }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    SocialLaunchPiece:
+      type: object
+      description: One account's piece of a launch set.
+      required: [id, account_id, channel, kind, handle, name, avatar_url, lead, body, feedback, status, posted_url, done_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        account_id: { type: string, format: uuid }
+        channel: { type: string, example: x }
+        kind: { type: string, description: "Whose account it is: page for the company's, profile for a person's." }
+        handle: { type: string }
+        name: { type: string }
+        avatar_url: { type: string }
+        lead: { type: boolean, description: "True for the post the other pieces quote." }
+        body: { type: string, description: "The post, or for the others the line above the quote." }
+        feedback: { type: string }
+        status: { type: string, enum: [open, approved, done, skipped] }
+        posted_url: { type: string }
+        done_at: { type: [string, "null"], format: date-time }
+        updated_at: { type: string, format: date-time }
+    SocialWatchChange:
+      type: object
+      description: What one account the brand learns from did in the last days, against the days before.
+      required: [account_id, channel, watch_id, competitor_id, handle, name, avatar_url, label, followers, followers_before, posts, posts_before, views, views_before, hits, breakouts, best_post]
+      properties:
+        account_id: { type: string, format: uuid }
+        channel: { type: string, example: x }
+        watch_id: { type: [string, "null"], format: uuid, description: "Its row on the brand's list, when it is on it." }
+        competitor_id: { type: [string, "null"], format: uuid, description: "The tracked competitor it belongs to, when it does." }
+        handle: { type: string }
+        name: { type: string }
+        avatar_url: { type: string }
+        label: { type: string }
+        followers: { type: [integer, "null"], format: int64 }
+        followers_before: { type: [integer, "null"], format: int64, description: "Followers at the start of the period; null when no read that old exists." }
+        posts: { type: integer, description: "Posts in the period." }
+        posts_before: { type: integer, description: "Posts in the same number of days before it." }
+        views: { type: [integer, "null"], format: int64, description: "Views of the period's posts; null where the page shows none." }
+        views_before: { type: [integer, "null"], format: int64 }
+        hits: { type: integer, description: "Posts of the period that were a hit or better, by the brand's rating settings." }
+        breakouts: { type: integer }
+        best_post:
+          type: [object, "null"]
+          description: The period's post that did best against its author's usual.
+          required: [id, url, body, posted_at, impressions, likes, times_usual]
+          properties:
+            id: { type: string, format: uuid }
+            url: { type: string }
+            body: { type: string }
+            posted_at: { type: string, format: date-time }
+            impressions: { type: [integer, "null"], format: int64 }
+            likes: { type: [integer, "null"], format: int64 }
+            times_usual: { type: [number, "null"] }
+    SocialPostNote:
+      type: object
+      description: What a brand wrote down about one post it learns from.
+      required: [id, channel, url, handle, post_id, body, posted_at, saved, note, post_type, purpose, tone, hook, style, principle, takeaway, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        channel: { type: string, example: x }
+        url: { type: string, example: "https://x.com/summitly/status/1800000000000000001" }
+        handle: { type: string, example: summitly }
+        post_id: { type: [string, "null"], format: uuid, description: "The post in the library; null for a link Outflare has not read." }
+        body: { type: string, description: "The post's text: as read, or as a person pasted it." }
+        posted_at: { type: [string, "null"], format: date-time }
+        saved: { type: boolean, description: True when someone saved the post to learn from. }
+        note: { type: string, description: "The team's own words on why it worked." }
+        post_type: { type: string, description: "A key of the brand's kinds of post, or empty." }
+        purpose: { type: string }
+        tone: { type: string }
+        hook: { type: string, description: "Its opening line, and why it stops a reader." }
+        style: { type: string }
+        principle: { type: string, description: "Why people believed or shared it." }
+        takeaway: { type: string, description: "The lesson to reuse." }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    SocialPostType:
+      type: object
+      description: A kind of post a brand writes.
+      required: [key, name]
+      properties:
+        key: { type: string, description: "Lowercase letters, digits and _, starting with a letter. Notes and plans name the kind by this key.", example: how_to }
+        name: { type: string, example: How-to }
+        description: { type: string }
+        example: { type: string }
+        share:
+          type: object
+          description: "How much of an account's posts are this kind when its plan sets no mix of its own: a weight from 0 to 100 for a person's account (profile) and a company's (page)."
+          properties:
+            profile: { type: integer, minimum: 0, maximum: 100 }
+            page: { type: integer, minimum: 0, maximum: 100 }
     SocialRatingSettings:
       type: object
-      required: [breakout_times, hit_times, low_times, custom, updated_at]
+      required: [breakout_times, hit_times, low_times, usual_days, usual_posts, size_low, size_high, size_posts, goal_event, goal_model, custom, updated_at]
       properties:
         breakout_times: { type: number, description: A post that reached at least this many times its author's usual is a breakout. Default 10. }
         hit_times: { type: number, description: A post that reached at least this many times its author's usual is a hit. Default 3. }
         low_times: { type: number, description: A post that stayed under this share of its author's usual is low. Default 0.5. }
+        usual_days: { type: integer, minimum: 7, maximum: 365, description: "Results: how many days back an account's usual is worked out from. Default 90." }
+        usual_posts: { type: integer, minimum: 1, maximum: 50, description: "Results: how many earlier posts an account needs before its posts are compared with its usual. Default 3." }
+        size_low: { type: number, description: "Results: accounts with at least this share of an account's followers count as about its size. Above 0, at most 1. Default 0.5." }
+        size_high: { type: number, description: "Results: accounts with at most this many times an account's followers count as about its size. 1 to 100. Default 2." }
+        size_posts: { type: integer, minimum: 5, maximum: 1000, description: "Results: how many posts by accounts of about the same size a comparison needs. Default 20." }
+        goal_event: { type: string, maxLength: 100, description: "Results: the conversion event the funnel ends in, one of the events attribution counts as a conversion (signed_up, payment.succeeded or one of your own). Default signed_up." }
+        goal_model: { type: string, enum: [last_non_direct, first_touch, linear, position, time_decay], description: "Results: the attribution model that says which conversions the channel gets credit for. Default first_touch." }
         custom: { type: boolean, description: False while the brand uses the defaults. }
         updated_at: { type: [string, "null"], format: date-time }
     SocialGrowthGoal:
@@ -91410,7 +92131,7 @@ components:
         times_usual: { type: [number, "null"], description: How many times its author's usual it reached; null until the author has enough posts. }
     SocialIdea:
       type: object
-      required: [id, account_id, day, kind, label, context, title, angle, facts, opening, why, model_post, reply_to, best_before, rank, full_post, status, posted_url, done_at, source, created_at, updated_at]
+      required: [id, account_id, day, kind, label, context, title, angle, facts, opening, why, model_post, reply_to, best_before, rank, full_post, drafted_text, edited, status, posted_url, posted, done_at, source, created_at, updated_at]
       properties:
         id: { type: string, format: uuid }
         account_id: { type: string, format: uuid, description: The brand's own account it is for. }
@@ -91429,11 +92150,23 @@ components:
         best_before: { type: [string, "null"], format: date-time }
         rank: { type: integer, description: Order on the list, lower first. }
         full_post: { type: string, description: The whole post, once someone wrote it. }
+        drafted_text: { type: string, description: "The draft as it was written for the person, by an agent or a drafting tool. Empty when the person wrote the text themselves." }
+        edited: { type: boolean, description: "True when a person changed the draft: full_post is no longer drafted_text." }
         status: { type: string, enum: [open, approved, done, skipped], description: "open waits for a person; approved means a person said yes and still posts it by hand; done is posted; skipped means a person said no." }
         approved_at: { type: [string, "null"], format: date-time }
         feedback: { type: string, description: What the person last asked to be changed about the draft. }
         feedback_at: { type: [string, "null"], format: date-time }
         posted_url: { type: string }
+        posted:
+          type: [object, "null"]
+          description: "What the piece at posted_url got so far, once it is read among the brand's own posts. A reply is found and linked by itself when one of the brand's own accounts answers the post."
+          required: [post_id, views, likes, replies, read_at]
+          properties:
+            post_id: { type: string, format: uuid }
+            views: { type: [integer, "null"] }
+            likes: { type: [integer, "null"] }
+            replies: { type: [integer, "null"] }
+            read_at: { type: [string, "null"], format: date-time }
         done_at: { type: [string, "null"], format: date-time }
         source: { type: string, enum: [person, agent] }
         created_at: { type: string, format: date-time }
@@ -91458,11 +92191,12 @@ components:
         best_before: { type: [string, "null"], format: date-time }
         rank: { type: integer }
         full_post: { type: string }
+        drafted: { type: boolean, description: "Say true when full_post was drafted for the person rather than written by them, so their later edits can be told from the draft. An agent's text always counts as drafted." }
         status: { type: string, enum: [open, approved, done, skipped], description: "Default: open." }
         posted_url: { type: string }
     SocialGrowthProgress:
       type: object
-      required: [account_id, day, posts_done, posts_target, posts_week, posts_week_target, replies_done, replies_target, followers, followers_week_ago, stage, stage_info, views_week, views_last_week, usual_views, good_post_views, goal]
+      required: [account_id, day, posts_done, posts_target, posts_week, posts_week_target, replies_done, replies_target, followers, followers_week_ago, stage, stage_info, views_week, views_last_week, usual_views, good_post_views, goal, read_at]
       properties:
         account_id: { type: string, format: uuid }
         day: { type: string, format: date }
@@ -91470,7 +92204,8 @@ components:
         posts_target: { type: integer }
         posts_week: { type: integer, description: Posts made in the seven days to the day. }
         posts_week_target: { type: integer }
-        replies_done: { type: integer, description: Reply ideas marked done that day. }
+        replies_done: { type: integer, description: "Replies made that day (read from the channel, or reply ideas marked done, whichever is more)." }
+        read_at: { type: [string, "null"], format: date-time, description: "When the account's posts and replies were last read from the channel. What was posted since counts after the next read (syncBrandSocialAccount reads it now), or when its idea is marked done." }
         replies_target: { type: integer }
         followers: { type: [integer, "null"] }
         followers_week_ago: { type: [integer, "null"] }
@@ -91515,6 +92250,9 @@ components:
         help: { type: boolean, description: "Read posts that carry one of the phrases. Needs at least one phrase. Default: false." }
         phrases: { type: array, maxItems: 20, items: { type: string, minLength: 3, maxLength: 80 }, description: What people write when they have the problem the brand solves. }
         reads_per_day: { type: integer, minimum: 10, maximum: 5000, description: "The most posts read in a day. Default: 2000." }
+        drafts_per_day: { type: integer, minimum: 0, maximum: 100, description: "Guard on the answers agents draft: the most answer and help drafts written for the brand's people in a day. At the limit an agent's draft is refused (409). 0: agents draft none. People write as many as they like. Default: 10." }
+        drafts_need_fact: { type: boolean, description: "Guard: an answer an agent drafts must name in facts at least one fact of the brand's own that it rests on, or it is refused (409). Default: true." }
+        drafts_unique: { type: boolean, description: "Guard: an agent's answer with the same words as another answer or reply drafted in the last 30 days is refused (409). Default: true." }
     SocialConversation:
       type: object
       required: [id, account_id, channel, url, source, phrase, in_reply_to_post_id, author_handle, author_name, author_followers, body, posted_at, likes, replies, found_at, idea_id]
@@ -91537,13 +92275,14 @@ components:
         idea_id: { type: [string, "null"], format: uuid, description: The idea that answers it, once there is one. }
     SocialGrowthSettings:
       type: object
-      required: [stages, comfort_kinds, account_defaults, conversations, writing_rules, custom, updated_at]
+      required: [stages, comfort_kinds, account_defaults, conversations, writing_rules, post_types, custom, updated_at]
       properties:
         stages: { type: array, description: Smallest following first., items: { $ref: "#/components/schemas/SocialGrowthStage" } }
         comfort_kinds: { type: array, items: { $ref: "#/components/schemas/SocialComfortKind" } }
         account_defaults: { $ref: "#/components/schemas/SocialAccountDefaults" }
         conversations: { $ref: "#/components/schemas/SocialConversationSettings" }
         writing_rules: { type: array, description: "The brand's rules for the text of posts and replies.", items: { $ref: "#/components/schemas/SocialWritingRule" } }
+        post_types: { type: array, description: "The kinds of post the brand writes, and how much of each an account of each kind posts.", items: { $ref: "#/components/schemas/SocialPostType" } }
         custom: { type: boolean, description: False while the brand uses the defaults for all of them. }
         updated_at: { type: [string, "null"], format: date-time }
     SocialWritingRule:
@@ -91594,15 +92333,18 @@ components:
         rules: { type: integer, description: How many rules the text was checked against. }
     SocialFunnel:
       type: object
-      required: [posts, views, profile_visits, link_clicks, new_followers, site_visits, sign_ups]
+      required: [posts, views, profile_visits, link_clicks, new_followers, site_visits, sign_ups, goal_event, goal_model, conversions]
       properties:
-        posts: { type: integer }
+        posts: { type: integer, description: "Posts, not counting replies. The views, profile visits and clicks include what the replies got." }
         views: { type: integer }
         profile_visits: { type: integer }
         link_clicks: { type: integer }
         new_followers: { type: integer, description: "Followers at the end of the period less before it; can be negative." }
         site_visits: { type: integer, description: "Visits to the brand's sites from the channel, by referrer or utm_source." }
         sign_ups: { type: integer, description: "signed_up conversions whose first visit (first-touch model) came from the channel." }
+        goal_event: { type: string, description: "The conversion event the brand chose as where the funnel ends (its rating settings; signed_up by default)." }
+        goal_model: { type: string, description: "The attribution model the brand chose for it (first_touch by default)." }
+        conversions: { type: number, description: "Conversions of goal_event that goal_model credits to the channel. A model that splits credit counts a part of a conversion." }
     SocialResultPost:
       type: object
       required: [id, account_id, channel, handle, url, body, posted_at, for_size, tests]
@@ -91640,8 +92382,9 @@ components:
               side: { type: string, enum: [a, b] }
     SocialResults:
       type: object
-      required: [channel, account_id, days, age, from, to, funnel, previous, posts]
+      required: [channel, account_id, days, age, kind, from, to, funnel, previous, posts]
       properties:
+        kind: { type: string, enum: [posts, replies] }
         channel: { type: string }
         account_id: { type: [string, "null"], format: uuid }
         days: { type: integer }
@@ -91698,12 +92441,13 @@ components:
         posts_b: { type: array, items: { type: string, format: uuid } }
     SocialLearning:
       type: object
-      required: [id, week_start, worked, did_not_work, suggestions, created_at, updated_at]
+      required: [id, week_start, worked, did_not_work, others, suggestions, created_at, updated_at]
       properties:
         id: { type: string, format: uuid }
         week_start: { type: string, format: date }
         worked: { type: array, items: { type: string } }
         did_not_work: { type: array, items: { type: string } }
+        others: { type: array, items: { type: string }, description: "What the accounts the brand learns from did that week." }
         suggestions:
           type: array
           items:
@@ -91727,10 +92471,17 @@ components:
         updated_at: { type: string, format: date-time }
     SocialGrowthPlan:
       type: object
-      required: [account_id, channel, kind, handle, name, avatar_url, followers, connected, user_id, goal, posts_per_day, replies_per_day, topics_mode, topics, match_style, hard_rules, comfort, stage, custom, updated_at]
+      required: [account_id, channel, kind, handle, name, avatar_url, followers, connected, user_id, goal, posts_per_day, replies_per_day, topics_mode, topics, match_style, hard_rules, comfort, post_mix, post_mix_custom, max_length, reads_conversations, stage, custom, updated_at]
       properties:
         account_id: { type: string, format: uuid }
         channel: { $ref: "#/components/schemas/SocialAccountChannel" }
+        post_mix:
+          type: object
+          description: "How much of each of the brand's kinds of post the account posts: a weight from 0 to 100 a kind."
+          additionalProperties: { type: integer }
+        post_mix_custom: { type: boolean, description: "False while the account uses the brand's mix for its kind of account." }
+        max_length: { type: integer, description: "The longest post the account's channel takes, in the channel's own count; 0 when the channel does not say." }
+        reads_conversations: { type: boolean, description: "True when replies under the account's posts and mentions of it can be read on its channel. False means answers and replies are not offered for this account." }
         kind: { type: string, description: "profile for a person's account, page for a company's: what the brand set, or else what the channel says." }
         handle: { type: string }
         name: { type: string }
@@ -94468,7 +95219,7 @@ components:
               kind: { type: string, description: "The channel (x, linkedin, youtube and others) or review platform (trustpilot, g2, capterra, sourceforge, google)." }
               url: { type: string }
               state: { type: string, enum: [suggested, confirmed, dismissed] }
-              source: { type: string, enum: [home_page, manual, mentions], description: "home_page: linked from the competitor's home page; manual: added by a person; mentions: the mention listener found videos the competitor posted there itself." }
+              source: { type: string, enum: [home_page, manual, mentions, search], description: "home_page: linked from the competitor's home page; manual: added by a person; mentions: the mention listener found videos the competitor posted there itself; search: an agent found it by searching the web." }
               followers: { type: ["integer", "null"], description: "A social profile's headline count (followers, subscribers, members) at the last read." }
               followers_change_28d: { type: ["integer", "null"] }
               score: { type: ["number", "null"], description: "A review page's rating out of 5 at the last read." }
@@ -96554,7 +97305,7 @@ components:
         scopes: { type: array, items: { $ref: "#/components/schemas/Scope" }, description: "What the role allows on the brand. Only on your own brand roles (a workspace's brand_roles)." }
     Scope:
       type: string
-      enum: [workspace.read, workspace.manage, brands.manage, billing.manage, context.manage, members.read, members.manage, members.remove, members.two_factor, teams.members, teams.manage, roles.manage, tokens.manage, audit.read, mailboxes.read, mailboxes.manage, leads.read, leads.manage, content.read, content.manage, accounts.read, accounts.manage, browser.read, browser.manage, suppressions.manage, sequences.read, sequences.manage, inbox.read, inbox.manage, support.read, support.manage, product.read, product.manage, integrations.read, integrations.manage, outcomes.read, outcomes.manage, profiles.read, profiles.manage, infrastructure.read, infrastructure.manage, infrastructure.approve, analytics.read, analytics.manage, ads.manage, ads.remove, missions.read, missions.run, missions.approve, agents.read, agents.run, actions.read, actions.approve, actions.manage, coverage.read, coverage.manage, coverage.finance.read, coverage.finance.manage, coverage.approve, seo.read, seo.manage, social.read, social.manage, social.post, partners.read, partners.manage, partners.conversions, my_ai_accounts.read, my_ai_accounts.manage, ai_accounts.read, ai_accounts.manage, ai_spend.read, staff.private, goals.read, goals.manage, goals.tasks, goals.management, money.read, recruitment.read, recruitment.manage, my_recruitment.read, my_recruitment.manage, job_applications.submit, webhooks.read, webhooks.manage, emails.read, emails.send, emails.manage, customers.read, customers.manage, sales_reporting.read, sales.desk, catalog.manage, query.endpoints]
+      enum: [workspace.read, workspace.manage, brands.manage, billing.manage, context.manage, members.read, members.manage, members.remove, members.two_factor, teams.members, teams.manage, roles.manage, tokens.manage, audit.read, mailboxes.read, mailboxes.manage, leads.read, leads.manage, content.read, content.manage, accounts.read, accounts.manage, browser.read, browser.manage, suppressions.manage, sequences.read, sequences.manage, inbox.read, inbox.manage, support.read, support.manage, product.read, product.manage, integrations.read, integrations.manage, outcomes.read, outcomes.manage, profiles.read, profiles.manage, infrastructure.read, infrastructure.manage, infrastructure.approve, analytics.read, analytics.manage, ads.manage, ads.remove, missions.read, missions.run, missions.approve, agents.read, agents.run, actions.read, actions.approve, actions.manage, coverage.read, coverage.manage, coverage.finance.read, coverage.finance.manage, coverage.approve, seo.read, seo.manage, social.read, social.manage, social.post, partners.read, partners.manage, partners.conversions, my_ai_accounts.read, my_ai_accounts.manage, ai_accounts.read, ai_accounts.manage, ai_spend.read, staff.private, goals.read, goals.manage, goals.tasks, goals.management, money.read, recruitment.read, recruitment.manage, my_recruitment.read, my_recruitment.manage, job_applications.submit, webhooks.read, webhooks.manage, emails.read, emails.send, emails.manage, customers.read, customers.manage, customers.export, sales_reporting.read, sales.desk, catalog.manage, query.endpoints]
     Workspace:
       type: object
       required: [id, name, slug, test, records_edit_owners_only]
@@ -103183,6 +103934,77 @@ components:
             properties:
               brand_id: { type: string, description: "A brand's id or handle." }
               role: { type: string, description: "A role's id from GET /roles, without workspace-wide permissions." }
+    CustomerDataSettings:
+      type: object
+      description: A workspace's rules on taking customers out in bulk.
+      additionalProperties: false
+      required: [daily_read_limit, approval_over]
+      properties:
+        daily_read_limit: { type: integer, minimum: 1, maximum: 1000000, description: "The most customers a person without customers.export reads in lists and queries in a day, together with their API tokens and connected apps. Default 500." }
+        approval_over: { type: integer, minimum: 1, maximum: 1000000, description: "One export of more customers than this waits for an owner. Default 5000." }
+        notify_owners: { type: boolean, description: Owners and admins are told when someone reaches the day's limit or asks for a big export. Default true. }
+    CustomerExportRequest:
+      type: object
+      description: One export too big to go out without an owner's yes.
+      required: [id, brand_id, requested_by, actor_name, what, customers, reason, status, created_at, decided_at]
+      properties:
+        id: { type: string, format: uuid }
+        brand_id: { type: [string, "null"], format: uuid }
+        requested_by: { type: [string, "null"], format: uuid, description: The person who asked. }
+        actor_name: { type: string }
+        what: { type: string, description: What the export is, in a few words. }
+        customers: { type: integer }
+        reason: { type: string, description: Why they need it, in their words. }
+        status: { type: string, enum: [pending, approved, refused, used] }
+        created_at: { type: string, format: date-time }
+        decided_at: { type: [string, "null"], format: date-time }
+    CustomerExportHeld:
+      type: object
+      description: "Answer (202) to an export that waits for an owner."
+      required: [approval_required, export_request, message]
+      properties:
+        approval_required: { type: boolean }
+        export_request: { $ref: "#/components/schemas/CustomerExportRequest" }
+        message: { type: string }
+    CustomerData:
+      type: object
+      required: [settings, can_change, stats, roles, requests, log]
+      properties:
+        settings: { $ref: "#/components/schemas/CustomerDataSettings" }
+        can_change: { type: boolean, description: The caller is an owner, signed in. }
+        stats:
+          type: object
+          required: [customers_out, waiting, limit_hits]
+          properties:
+            customers_out: { type: integer, description: Customers in files downloaded in the last 30 days. }
+            waiting: { type: integer, description: Exports waiting for an owner. }
+            limit_hits: { type: integer, description: Times someone reached the day's limit in the last 30 days. }
+        roles:
+          type: array
+          description: The roles an owner gave customers.export. Owners always have it.
+          items:
+            type: object
+            required: [id, name, members]
+            properties:
+              id: { type: string }
+              name: { type: string }
+              members: { type: integer }
+        requests: { type: array, items: { $ref: "#/components/schemas/CustomerExportRequest" } }
+        log:
+          type: array
+          items:
+            type: object
+            required: [id, at, actor_name, actor_type, action, how, brand_id, customers, detail]
+            properties:
+              id: { type: integer }
+              at: { type: string, format: date-time }
+              actor_name: { type: string }
+              actor_type: { type: string }
+              action: { type: string, description: "The activity log's action, such as query.exported." }
+              how: { type: string, enum: [download, query_endpoint, audience, destination, api_token, ai_app, limit, request] }
+              brand_id: { type: [string, "null"], format: uuid }
+              customers: { type: [integer, "null"] }
+              detail: { type: string }
     ModuleAccess:
       type: object
       description: Who can reach one module of Outflare.
@@ -110783,6 +111605,15 @@ components:
           - 'null'
           items:
             type: string
+        direction:
+          description: Whether the mailbox owner sent the email or received it. Null unless the email is shared in full.
+          type:
+          - string
+          - 'null'
+          enum:
+          - sent
+          - received
+          - null
     CRMMailPolicy:
       type: object
       required:
@@ -110817,6 +111648,9 @@ components:
           format: date-time
           readOnly: true
           description: When team sharing starts, set by the server when it is switched on.
+        sales_team_only:
+          type: boolean
+          description: "Limit email shared with the whole brand (team sharing, or an owner sharing a contact with the brand) to the brand's Sales team: members whose Sales role on the brand is sdr, ae or manager. Owners, admins and other members outside it don't see it, in any list, count, preview or query view. Shares with specific people are unchanged in the app; the query views show those rows only to their owner and the Sales team."
         capture_all_contacts:
           type: boolean
           description: "Capture each enabled person's Gmail with every CRM contact and company of the brand, not only the records they picked. The same filters apply, and a message is saved only when all its outside participants belong to one contact (or else one company). Switching it on or off syncs every connected mailbox again."
@@ -110853,6 +111687,10 @@ components:
           format: date-time
           readOnly: true
           description: When the brand's team sharing starts or started.
+        sales_team_only:
+          type: boolean
+          readOnly: true
+          description: Whether the brand limits shared email to its Sales team, read from the brand policy; a person can't set it here.
         capture_all_contacts:
           type: boolean
           readOnly: true
