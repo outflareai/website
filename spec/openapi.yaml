@@ -515,9 +515,10 @@ paths:
             format: uuid
         - in: query
           name: limit
+          description: "Rows to return, 50 when left out. 0 returns only the counts: no rows, and none of the counts the list's filters show (new_owners, new_unassigned, countries, sequences and unseen_by_interest come back empty); the caller's own counts (new_count, new_outbound, unread, unseen, for_you, replies_waiting, passed_to_you, new_arrived, new_since_seen) are the same as with rows. For a badge or a notice that reads them often."
           schema:
             type: integer
-            minimum: 1
+            minimum: 0
             maximum: 100
     post:
       operationId: openSalesLead
@@ -30214,7 +30215,7 @@ paths:
     patch:
       operationId: updateBrandSocialWatchAccount
       x-outflare-access: { scope: social.manage, brand: true }
-      summary: Change an account's label, note or customer record
+      summary: Change an account's label, note, customer record or whose account it is
       description: "Scope: social.manage."
       tags: [social]
       requestBody:
@@ -30227,6 +30228,7 @@ paths:
                 label: { type: string, maxLength: 80 }
                 note: { type: string, maxLength: 2000 }
                 record_id: { type: [string, "null"], format: uuid, description: "The customer record of the person or company behind the profile; null unlinks it." }
+                owner_kind: { type: [string, "null"], enum: [person, company, null], description: "Whether it is a person's or a company's account; null forgets it. What a person sets is never changed by an agent." }
       responses:
         "200":
           description: The account.
@@ -91887,7 +91889,7 @@ components:
     SocialWatchAccount:
       type: object
       description: An account on a brand's list of accounts to learn from, with what the last read of its public page showed.
-      required: [id, channel, handle, url, label, note, source, reason, record_id, account_id, name, avatar_url, followers, last_synced_at, last_error_code, last_error,
+      required: [id, channel, handle, url, label, note, source, reason, record_id, owner_kind, owner_kind_source, account_id, name, bio, avatar_url, followers, last_synced_at, last_error_code, last_error,
         posts, usual_views, created_at, updated_at]
       properties:
         id: { type: string, format: uuid }
@@ -91899,8 +91901,11 @@ components:
         source: { type: string, enum: [manual, suggestion], description: "How it got on the list: typed in, or taken from the suggestions." }
         reason: { type: string, description: "Why it was added, in a sentence, or empty." }
         record_id: { type: [string, "null"], format: uuid, description: "The customer record of the person or company behind the profile." }
+        owner_kind: { type: [string, "null"], enum: [person, company, null], description: "Whose account it is: a person's or a company's; null while nobody knows." }
+        owner_kind_source: { type: [string, "null"], enum: [person, agent, null], description: "Who said whose it is: person (the team, which always wins) or agent." }
         account_id: { type: [string, "null"], format: uuid, description: "The social account it is read into; null until the first read starts." }
         name: { type: string }
+        bio: { type: string, description: "The profile's bio as last read, or empty." }
         avatar_url: { type: string }
         followers: { type: [integer, "null"] }
         last_synced_at: { type: [string, "null"], format: date-time }
