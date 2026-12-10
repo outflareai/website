@@ -118,6 +118,16 @@ The people who reply to you and mention you, the ones who do it most often first
 
 Nothing follows anyone for you.
 
+## Message these
+
+A few of the people who write to you often, each with why they are on the list. A private message to someone who already talks to you is how a reply turns into a relationship.
+
+- **Write it myself** opens an empty message to fill in. On Outflare Cloud, **Draft a message** writes one from what they said to you, with the brand's own AI connection, and keeps to the brand's [rules for writing](/docs/guides/social-playbook/#rules-for-writing).
+- Edit the words, then **Approve and message on X** opens X with the message ready. You press send there, then **Done, I sent it**.
+- **Reject** takes the person off the list.
+
+Each person gets one message per account, and the list stays short on purpose: how often someone must have written and how many drafts a day are `messages_after` and `messages_per_day` in the brand's growth settings. Nothing is sent for you.
+
 ## Launches
 
 When you ship something, tell it from every account at once, each in its own words. Under **Launches**, start a launch: say what is launching, the facts every piece draws on, the day, and who tells it. **Start from a release** fills that in from one of the brand's [releases](/docs/guides/release-notes/) that is ready to announce.
@@ -173,6 +183,7 @@ All of this runs on your own AI model, connected under **AI model**. Until you c
 - `GET /v1/brands/{brand}/social/conversations?account_id=` and `POST /v1/brands/{brand}/social/conversations/read`
 - `GET /v1/brands/{brand}/social/growth-plans/{account_id}/progress`
 - `GET /v1/brands/{brand}/social/follow-suggestions?account_id=`, `GET` and `POST /v1/brands/{brand}/social/follow-marks`, `DELETE .../follow-marks/{id}`
+- `GET /v1/brands/{brand}/social/message-candidates?account_id=`, `GET` and `POST /v1/brands/{brand}/social/messages`, `PATCH .../messages/{id}`
 - `GET` and `POST /v1/brands/{brand}/social/launch-sets`, `GET` and `PATCH /v1/brands/{brand}/social/launch-sets/{id}`, `POST .../launch-sets/{id}/approve` (a person only), `PUT` and `DELETE .../launch-sets/{id}/pieces/{account_id}`
 
-Reading needs the scope `social.read`; changes need `social.manage`. Agents use `list_social_ideas`, `get_social_idea`, `add_social_ideas`, `update_social_idea`, `list_social_reply_candidates`, `list_social_quote_candidates`, `list_social_conversations`, `read_social_conversations`, `get_social_growth_progress`, `list_social_follow_suggestions`, `list_social_follow_marks`, `mark_social_follow` and `unmark_social_follow`. For launches they use `list_social_launch_sets`, `get_social_launch_set`, `create_social_launch_set`, `update_social_launch_set`, `save_social_launch_piece` and `remove_social_launch_piece`. An agent can add ideas and draft pieces; only a person approves one. An idea's text is checked against the brand's rules for writing, and `list_social_ideas` with `edited` gives the drafts a person rewrote, each with the text as drafted. What to read is `conversations` in the brand's growth settings. In SQL the tables are `social_ideas`, `social_conversations`, `social_follow_marks`, `social_launch_sets` and `social_launch_pieces`.
+Reading needs the scope `social.read`; changes need `social.manage`. Agents use `list_social_ideas`, `get_social_idea`, `add_social_ideas`, `update_social_idea`, `list_social_reply_candidates`, `list_social_quote_candidates`, `list_social_conversations`, `read_social_conversations`, `get_social_growth_progress`, `list_social_follow_suggestions`, `list_social_follow_marks`, `mark_social_follow`, `unmark_social_follow`, `list_social_message_candidates`, `list_social_messages`, `draft_social_message` and `update_social_message`. For launches they use `list_social_launch_sets`, `get_social_launch_set`, `create_social_launch_set`, `update_social_launch_set`, `save_social_launch_piece` and `remove_social_launch_piece`. An agent can add ideas and draft pieces and messages; only a person approves one or marks a message sent. An idea's text is checked against the brand's rules for writing, and `list_social_ideas` with `edited` gives the drafts a person rewrote, each with the text as drafted. What to read is `conversations` in the brand's growth settings. In SQL the tables are `social_ideas`, `social_conversations`, `social_follow_marks`, `social_messages`, `social_launch_sets` and `social_launch_pieces`.
