@@ -9,17 +9,29 @@ sidebar:
 
 Results answers one question: what should we post more of? It judges every post fairly. A post is compared at the same age as the others, against what is usual for its own account, and against accounts of about the same size. An account with a few hundred followers is never marked down for small numbers.
 
-Choose a [brand](/docs/guides/brands/), then open **Social → Results**. Nothing on this page posts.
+Choose a [brand](/docs/guides/brands/), then open **X → Results**. Nothing on this page posts.
 
 Results covers your own accounts on X and LinkedIn, one network at a time. When the brand has accounts on both, a **Network** picker chooses which posts, numbers and funnel the page shows.
 
 ## What you need
 
-- Your accounts on the **Social → Playbook** page, so Outflare knows which accounts are yours.
+- Your accounts on the **X → Playbook** page, so Outflare knows which accounts are yours.
 - For profile visits and link clicks, the account signed in under **Connectors**. X gives those numbers only to the account's owner. Without a sign-in you still get views, replies and the rest from the public page.
 - For visits and sign-ups, [website tracking](/docs/guides/website-tracking/) on your site, and a sign-up event.
 
 Outflare reads the accounts in the Playbook every few hours, so a post's numbers are known at one day, two days and a week old.
+
+## Over time
+
+The first card shows how the account is growing over the period you picked:
+
+- **The core numbers**: new followers, views, replies received, profile visits and link clicks. Profile visits and link clicks come from the network for an account you signed in with, so they are empty for an account that is only read from its public page.
+- **Day by day**: new followers each day beside the views and interactions of that day's posts, with every post marked on its day. Hover a mark to see the post.
+- **Which posts**: the posts with the most views, each with its replies, profile visits, link clicks and the followers that came on its day.
+
+**Site visits** beside a post is exact: the visits to your site through that post's own tagged link. It shows for a post made from [Today](/docs/guides/social-today/) whose text links to your site, and a dash for any other post.
+
+The network does not say which post a follower came from. So "new followers that day" is the day's number, never the post's: read it as a hint, strongest on a day with one post.
 
 ## The same age, the account's usual, its size
 
