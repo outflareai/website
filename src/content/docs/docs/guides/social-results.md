@@ -5,11 +5,13 @@ sidebar:
   order: 18
 ---
 
-<span class="pill shipped">Shipped</span> Results for your own posts on X, tests and weekly learnings, in the app, through the API and for agents. Weekly learnings written for you are <span class="pill cloud">Outflare Cloud</span>.
+<span class="pill shipped">Shipped</span> Results for your own posts on X and LinkedIn, tests and weekly learnings, in the app, through the API and for agents. Weekly learnings written for you are <span class="pill cloud">Outflare Cloud</span>.
 
 Results answers one question: what should we post more of? It judges every post fairly. A post is compared at the same age as the others, against what is usual for its own account, and against accounts of about the same size. An account with a few hundred followers is never marked down for small numbers.
 
 Choose a [brand](/docs/guides/brands/), then open **Social → Results**. Nothing on this page posts.
+
+Results covers your own accounts on X and LinkedIn, one network at a time. When the brand has accounts on both, a **Network** picker chooses which posts, numbers and funnel the page shows.
 
 ## What you need
 
@@ -60,7 +62,7 @@ Your own agent can write the week through MCP (`save_social_learning`). A playbo
 
 ### Weekly learnings, written for you
 
-<span class="pill cloud">Outflare Cloud</span> Each week Outflare reads the week's posts and writes the entry for you: what worked, what did not, and the playbook changes and tests it suggests. Every change waits for your yes, and nothing is ever posted. A week can also say what changed at the [accounts you learn from](/docs/guides/social-library/#what-changed). The few patterns that should outlast the week are kept with the brand's findings, with their evidence, so every agent working for the brand starts from them.
+<span class="pill cloud">Outflare Cloud</span> Each week Outflare reads the week's posts on X and LinkedIn and writes the entry for you: what worked, what did not, and the playbook changes and tests it suggests. Every change waits for your yes, and nothing is ever posted. A week can also say what changed at the [accounts you learn from](/docs/guides/social-library/#what-changed). The few patterns that should outlast the week are kept with the brand's findings, with their evidence, so every agent working for the brand starts from them.
 
 It runs on your company's own [AI model](/docs/agents/ai-models/), connected with your own key, and its calls count against your [AI limits](/docs/guides/ai-usage/). Outflare never pays for the AI or lends you a key. Until you connect one, nothing is read and the page says so. Turn it off with the **Weekly** switch, or press **Read now** to read the last seven days straight away.
 

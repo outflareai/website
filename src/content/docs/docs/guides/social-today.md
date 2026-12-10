@@ -28,6 +28,10 @@ Four numbers at the top, judged for your own size and never against bigger accou
 
 The plan, the goal and the stages are set on the account's plan in the Playbook.
 
+Under the numbers the page says when your posts and replies were last read from the network. Something you posted since counts after the next read. **Read my posts now** reads the account straight away, and marking an idea as posted starts a read too, so the post and its numbers show sooner.
+
+The page opens on the account in the address, then on the account whose plan names you, then on the one you looked at last in this browser.
+
 ## Pick your post
 
 Ideas for the day, the most urgent first. An idea is a starting point, not a finished post:
@@ -147,7 +151,7 @@ When you already know what you want to say, use the **Write a post** box at the 
 2. In **Posts to write it like**, paste the text of posts you like, or the link to a post in your [Library](/docs/guides/social-library/), with an empty line between posts. Yours gets the same shape, never the same words. This box is optional.
 3. Press **Write two versions**.
 
-Pick one with **Use this** and it joins your ideas, where you approve it, change it or give feedback like any other. If neither is right, say what should change and press **Write two more**. A post's page in the Library has **Write one like this**, which opens this box with that post filled in.
+Pick one with **Use this**. It is saved as an idea and the page opens that idea, where you approve it, edit it or say what should change, like any other. The version stays in the box, marked as saved. If neither is right, say what should change and press **Write two more**. A post's page in the Library has **Write one like this**, which opens this box with that post filled in.
 
 All of this runs on your own AI model, connected under **AI model**. Until you connect one, the page says so and nothing is written. Ideas use the brand's context, the account's plan and its own recent posts, and never invent numbers, customers or events.
 
