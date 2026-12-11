@@ -142,7 +142,7 @@ Then everyone posts their own piece by hand: the launch post first, and once it 
 
 <span class="pill cloud">Outflare Cloud</span>
 
-Turn on **Fill this page every morning** and each of the brand's own X and LinkedIn accounts gets its ideas at the start of the day, written for that network and its length. X accounts also get their posts worth a reply. Each person's account also gets a company or teammate post to quote, with a draft line, and one thing to fix on the profile when there is one. **Fill it now** runs it straight away.
+Turn on **Fill this page every morning** and each of the brand's own X and LinkedIn accounts gets its ideas at the start of the day, written for that network and its length. X accounts also get their posts worth a reply. Each person's account also gets a company or teammate post to quote, with a draft line, and one thing to fix on the profile when there is one. Under the switch, choose how many quotes of a teammate's post each account gets (none, or 1 to 3), and turn **Tips to fix my profile** off if you don't want them. **Fill it now** runs it straight away.
 
 The ideas follow the account's [mix of kinds of post](/docs/guides/social-playbook/#kinds-of-post-and-the-mix) and reuse what your [saved posts](/docs/guides/social-library/#saved-posts) teach, never their words.
 
