@@ -111,6 +111,20 @@ Finances and People start as owners only and can't be opened to everyone: you op
 
 A change applies straight away. Owners always get into every module, and only an owner, signed in, changes module access. Every change is in the audit log (`module.access_changed`).
 
+### Taking customer data out
+
+Searching for a customer and opening them is everyday work. Taking the customer list out of Outflare is not, so it has its own permission, limits and log. A contractor or freelancer can do their job without being able to walk away with your customer database.
+
+**The permission.** **Export customer data** (`customers.export`) covers downloading customers as a file, sending an audience to an ad account, creating or changing a destination, and publishing a query endpoint that reads customers. Owners always have it. Nobody else does, admins included, until an owner switches it on in a role: **Settings → Members → Roles**, open a role, then **CRM and customer records**. Only an owner can create or change a role that holds it, so an admin can't give it to themselves. Without it the export buttons are switched off, and the API answers `403 export_not_allowed`.
+
+**The daily limit.** People without the permission still read customers a page at a time, up to a number of customers a day: 500 unless an owner changes it. Their API tokens and connected AI apps share the same count. At the limit they see a notice on every page and the API answers `429 daily_customer_limit`; searching for one person by name or email still works, so nobody is stopped from helping the customer in front of them. The count starts again at midnight UTC.
+
+**Big downloads.** One download of more than 5,000 customers (an owner can change the number) waits for an owner's yes, even from someone who holds the permission. The person says why they need it, the owners are told, and an approved request works once, within seven days.
+
+**The log.** **Settings → Customer exports** shows the requests waiting, the limits, who holds the permission, and every time customer data was taken out: who, what, how many customers and when. Owners change the limits there; anyone who can read the audit log can see the page. Agents read it with the MCP tool `get_customer_exports`.
+
+API tokens an owner made are not limited, so the integrations an owner set up keep working. Give a contractor their own account rather than an owner's token.
+
 In the API, `GET /v1/workspaces/{ws}/module-access` lists each module with its `access` (`everyone`, `owners` or `chosen`) and `grants`, and `PUT /v1/workspaces/{ws}/module-access/{module}` sets one.
 
 ## Invites
