@@ -21,6 +21,10 @@ An address that isn't a profile stays in the box so you can fix it. An account a
 
 The accounts on your list name other people in their posts: a mention, a reply, a quote with the author's handle. **Suggested** lists the profiles they name that aren't on your list yet, the ones named by most accounts first, with who named them.
 
+Each row shows the account's picture, name and handle, its bio, and how many followers it has. The handle is a link that opens the profile on X in a new tab. Outflare reads suggested profiles a few at a time through your web data connection, so a new suggestion shows "Not read yet" until its first read.
+
+**Whose** says whether the account is a brand's or a person's, and for a person their role and company when it is known, such as "Founder of Acme". To correct it, open the row's menu and pick **It's a brand's account**, **It's a person's account** or **Change role and company**. What your team sets always wins, and it carries over when you add the account to your list.
+
 Press **Add** to put one on your list. It is marked as a suggestion, with why it was suggested. Press **No thanks** to keep it from being suggested again.
 
 Suggestions come from the posts Outflare already keeps, so they cost no extra reads.
@@ -29,7 +33,7 @@ Suggestions come from the posts Outflare already keeps, so they cost no extra re
 
 <span class="pill cloud">Outflare Cloud</span> Turn on **Add them for me** on the Suggested view, and Outflare adds the best suggestions to your list once a day by itself. Each account it adds carries the label "Found by Outflare" and why it was picked, and you can remove or reject it like any other.
 
-You choose how many it may add a day and how big an account may be. A person's account it added that turns out bigger than your line is rejected at the next run. A company's account stays on your list whatever its size, because brands can be big. Accounts you added yourself are never touched.
+You choose how many it may add a day and how big an account may be. A person's account it added that turns out bigger than your line is rejected at the next run. A company's account stays on your list whatever its size, because brands can be big. Accounts you added yourself are never touched. It also fills in **Whose** for suggestions your team hasn't marked, from each account's name and bio, using your brand's own AI connection.
 
 To tell people's accounts from companies', Outflare asks your own AI provider, on your own [AI connection](/docs/agents/ai-models/), and the account shows the answer in its **Whose** column. Without an AI connection, a big account nobody has marked stays on your list. You can mark any account yourself (see below), and what you set always wins.
 
@@ -108,7 +112,7 @@ Your own social numbers, under **Social → Accounts**, leave these accounts out
 
 Agents use `list_social_watched_posts` to see what works before they draft, for example sorted by `times_usual` or filtered to `verdict: breakout`, and `get_social_watched_post` for one post with its readings. They read and change the list with `list_social_watch_accounts`, `add_social_watch_accounts`, `update_social_watch_account` and `remove_social_watch_account`. Each account carries `owner_kind` (`person`, `company` or null) and `owner_kind_source` (`person` for your team, or `agent`); set it with `update_social_watch_account`.
 
-For suggestions and rejections they use `list_social_watch_suggestions`, `dismiss_social_watch_suggestions`, `list_social_watch_dismissals` and `restore_social_watch_suggestion`, and add a suggestion with `add_social_watch_accounts` (`source: suggestion` and a `reason`).
+For suggestions and rejections they use `list_social_watch_suggestions`, `dismiss_social_watch_suggestions`, `list_social_watch_dismissals` and `restore_social_watch_suggestion`, and add a suggestion with `add_social_watch_accounts` (`source: suggestion` and a `reason`). Each suggestion carries `name`, `bio`, `avatar_url`, `followers`, `read_at`, `owner_kind`, `owner_role` and `owner_kind_source`; set whose it is with `update_social_watch_suggestion` (`PATCH /v1/brands/{brand}/social/watch-suggestions/{handle}`).
 
 They read and write the notes on why a post worked with `list_social_post_notes`, `get_social_post_note`, `save_social_post_note` (name the post by its id or its link), `update_social_post_note` and `delete_social_post_note`. `list_social_watched_posts` carries each post's note and filters by `saved`, `post_type` and `noted`.
 

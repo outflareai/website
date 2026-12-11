@@ -3089,6 +3089,41 @@ paths:
               schema: { $ref: '#/components/schemas/SalesTeamLeads' }
         default: { $ref: '#/components/responses/Error' }
 
+  /v1/brands/{brand}/sales/reporting/sources:
+    parameters:
+      - name: brand
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: getSalesSourceRevenue
+      summary: Read the revenue of a period's conversations by lead source
+      description: |
+        Only for the workspace owner, signed in (403 sales_management_only for anyone else), like every revenue
+        number in Sales reports. The conversations that came in over a period (as GET .../reporting/process counts
+        them, with the same source keys), by source and, for campaign replies, by the campaign the reply answered:
+        how many came in, were handed over to an account manager (a handoff_completed at any time), are customers
+        now, and what their people paid. A conversation's revenue is its person's succeeded payments, less refunds
+        and chargebacks (each dated by the payment it gives back, refund_of, else by its own date), from when it came in until the person's next conversation came in, up to now: later
+        payments keep adding to the period it came in, and a payment counts once. A person who had paid before the
+        conversation came in is not a new buyer, and their revenue is existing, never added to new. Amounts are
+        in the brand's currency once converted, by currency. conversations lists every conversation behind the
+        numbers. A period too large to count exactly answers 422 report_too_large.
+      tags: [records]
+      x-outflare-access: { scope: sales_reporting.view, brand: true }
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date-time }, description: "The start, included." }
+        - { name: to, in: query, required: true, schema: { type: string, format: date-time }, description: "The end, not included; at most 92 days after from. A time after now ends now." }
+        - $ref: '#/components/parameters/SalesLeadSource'
+        - $ref: '#/components/parameters/SalesExcludeLeadSource'
+      responses:
+        "200":
+          description: The numbers, and the conversations behind them.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SalesSourceRevenue' }
+        default: { $ref: '#/components/responses/Error' }
+
   /v1/brands/{brand}/sales/reporting:
     parameters:
       - name: brand
@@ -3144,7 +3179,7 @@ paths:
     get:
       operationId: getSalesReportingLeads
       summary: Inspect the leads behind selected Sales milestones
-      description: Sales managers and workspace owners, or a token with sales_reporting.read. Everything comes from Outflare's own records, never a Lead Portal. Discovery to first reply come from Outflare's own discovery flow on a server that runs one, for a brand with companies in it (empty without one); SDR pickup and customer confirmations use Outflare Sales. Archived records are not counted as lost deals. Payments are not recorded by this report.
+      description: Sales managers and workspace owners, or a token with sales_reporting.read. An Outbound part (`part=outbound...`, without `stages`) is also open to the brand's SDRs and account managers, signed in as themselves. Everything comes from Outflare's own records, never a Lead Portal. Discovery to first reply come from Outflare's own discovery flow on a server that runs one, for a brand with companies in it (empty without one); SDR pickup and customer confirmations use Outflare Sales. Archived records are not counted as lost deals. Payments are not recorded by this report.
       tags: [records]
       x-outflare-access:
         scope: sales_reporting.view
@@ -30287,6 +30322,39 @@ paths:
                   next_cursor: { $ref: "#/components/schemas/NextCursor" }
         "400": { $ref: "#/components/responses/Error" }
         default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/social/watch-suggestions/{handle}:
+    parameters:
+      - { $ref: "#/components/parameters/BrandID" }
+      - { name: handle, in: path, required: true, schema: { type: string }, description: "The suggested profile's handle on X, without the @." }
+    patch:
+      operationId: updateBrandSocialWatchSuggestion
+      x-outflare-access: { scope: social.manage, brand: true }
+      summary: Say whose a suggested account is
+      description: |
+        Scope: social.manage. Whether a suggested profile is a person's or a
+        company's, and a person's role and company (such as Founder of
+        Acme). What a person sets is never changed by an agent, and it
+        carries over to the list when the suggestion is added.
+      tags: [social]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                owner_kind: { type: [string, "null"], enum: [person, company, null], description: "Whether it is a person's or a company's account; null forgets it." }
+                owner_role: { type: string, maxLength: 80, description: "A person's role and company, such as Founder of Acme; empty forgets it." }
+      responses:
+        "200":
+          description: Whose it is now.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SocialWatchSuggestionOwner" }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
   /v1/brands/{brand}/social/message-candidates:
     parameters: [{ $ref: "#/components/parameters/BrandID" }]
     get:
@@ -33033,6 +33101,135 @@ paths:
         "202": { $ref: "#/components/responses/MissionHeld" }
         "400": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/digest-posts:
+    parameters: [{ $ref: "#/components/parameters/BrandID" }]
+    get:
+      operationId: listDigestPosts
+      x-outflare-access: { scope: workspace.read, brand: true }
+      summary: List the brand's digest posts
+      description: |
+        Scope: workspace.read. The brand's digest posts: its digest, or the sections of it it picked, posted daily or
+        weekly to a channel of the workspace's own chat tool (Slack) through its own connection. `sections` lists every
+        digest section a post can carry.
+      tags: [digests]
+      responses:
+        "200":
+          description: The posts.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, sections]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/DigestPost" } }
+                  sections:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, title, opt_in]
+                      properties:
+                        id: { type: string, example: email_campaigns }
+                        title: { type: string, example: Email campaigns }
+                        opt_in: { type: boolean, description: "Only in a post that names it: a post with no sections, and the digest itself, leave it out." }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createDigestPost
+      x-outflare-access: { scope: workspace.manage, brand: true }
+      summary: Add a digest post
+      description: |
+        Scope: workspace.manage. Adds a post of the brand's digest to a chat channel. It is off until `enabled` is
+        true, which needs `integration_id` (a connection that can post messages, such as Slack) and `channel`. A brand
+        has at most 20.
+      tags: [digests]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DigestPostInput" }
+      responses:
+        "201":
+          description: The post.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DigestPost" }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        "400": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/digest-posts/{id}:
+    parameters:
+      - { $ref: "#/components/parameters/BrandID" }
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    patch:
+      operationId: updateDigestPost
+      x-outflare-access: { scope: workspace.manage, brand: true }
+      summary: Change a digest post
+      description: |
+        Scope: workspace.manage. Changes the fields sent. A post turned on starts with its next period: the one whose
+        time already passed isn't posted late.
+      tags: [digests]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DigestPostInput" }
+      responses:
+        "200":
+          description: The post.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DigestPost" }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deleteDigestPost
+      x-outflare-access: { scope: workspace.manage, brand: true }
+      summary: Delete a digest post
+      description: "Scope: workspace.manage."
+      tags: [digests]
+      responses:
+        "204": { description: Deleted. }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        "404": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/digest-posts/{id}/preview:
+    parameters:
+      - { $ref: "#/components/parameters/BrandID" }
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: previewDigestPost
+      x-outflare-access: { scope: workspace.read, brand: true }
+      summary: Preview a digest post
+      description: |
+        Scope: workspace.read. Exactly what the post says for one period, worked out but never posted: `title`,
+        `text` (the chat tool's formatting) and the link, with the sections behind them. `date` is the day a daily
+        post covers, or the last day of a weekly one, in the brand's reporting time zone; without it, the period the
+        newest post covered.
+      tags: [digests]
+      parameters:
+        - { name: date, in: query, schema: { type: string, format: date, example: "2026-12-09" } }
+      responses:
+        "200":
+          description: The preview.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [period_start, period_end, compare_start, compare_end, timezone, title, text, url, sections]
+                properties:
+                  period_start: { type: string, format: date-time }
+                  period_end: { type: string, format: date-time }
+                  compare_start: { type: string, format: date-time, description: "The start of the period the changes compare with." }
+                  compare_end: { type: string, format: date-time }
+                  timezone: { type: string, example: Europe/Lisbon }
+                  title: { type: string, example: "Daily report · Summitly · Wed 09/Dec/2026" }
+                  text: { type: string, description: "The message, in the chat tool's formatting (*bold*, one line per number)." }
+                  url: { type: string, description: "The link the post's button opens." }
+                  sections: { type: array, items: { $ref: "#/components/schemas/DigestSection" } }
+        "400": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
         default: { $ref: "#/components/responses/Error" }
   /v1/brands/{brand}/digests:
@@ -46573,8 +46770,10 @@ paths:
       x-outflare-access: { scope: customers.read, brand: true }
       summary: List possible duplicates
       description: |
-        Scope: customers.read. Pairs of records that may be the same human, because they share an email or phone,
-        newest first, with both records. open pairs can be merged (POST .../records/{record}/merge), linked or
+        Scope: customers.read. Pairs of records that may be the same, newest first, with both records: people who
+        share an email or phone, and companies that share a domain or a LinkedIn page (strong), a person (medium), or the
+        same name and the same domain before its ending (weak; different businesses share names, so check). strength says
+        which. open pairs can be merged (POST .../records/{record}/merge), linked or
         dismissed; blocked pairs both have their own user id, so they are two accounts in your product and can only be
         linked or dismissed. Default status open and blocked.
       tags: [records]
@@ -46582,6 +46781,8 @@ paths:
         - { name: status, in: query, description: "Comma-separated: open, blocked, merged, linked, dismissed; or all.", schema: { type: string } }
         - { name: type, in: query, description: "A record type's key, such as person.", schema: { type: string } }
         - { name: record, in: query, description: Only pairs with this record., schema: { type: string, format: uuid } }
+        - { name: reason, in: query, description: "Comma-separated reasons, such as email, phone, domain, linkedin, shared_person, domain_name.", schema: { type: string } }
+        - { name: strength, in: query, description: "Comma-separated: strong, medium, weak.", schema: { type: string } }
         - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
         - { $ref: "#/components/parameters/Cursor" }
         - { $ref: "#/components/parameters/Fields" }
@@ -46596,6 +46797,62 @@ paths:
                 properties:
                   data: { type: array, items: { $ref: "#/components/schemas/RecordDuplicate" } }
                   next_cursor: { $ref: "#/components/schemas/NextCursor" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/records/duplicates/scan:
+    parameters: [{ $ref: "#/components/parameters/BrandID" }]
+    post:
+      operationId: scanBrandCompanyDuplicates
+      x-outflare-access: { scope: customers.manage, brand: true }
+      summary: Look for companies that may be the same
+      description: |
+        Scope: customers.manage. Looks through the brand's companies, in the background, and lists the pairs that may be
+        one company (list them with GET .../records/duplicates?type=account): a shared domain or LinkedIn page, a person at
+        both, or the same name and the same domain before its ending. It only lists them: nothing is merged.
+      tags: [records]
+      responses:
+        "202":
+          description: Started.
+          content:
+            application/json:
+              schema: { type: object, required: [queued], properties: { queued: { type: boolean } } }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/records/duplicates/bulk-merge:
+    parameters: [{ $ref: "#/components/parameters/BrandID" }]
+    post:
+      operationId: bulkMergeBrandCompanyDuplicates
+      x-outflare-access: { scope: customers.manage, brand: true }
+      summary: Merge every company pair that shares a domain and is safe to merge
+      description: |
+        Scope: customers.manage, and a Sales manager, an owner or an admin. Open company pairs that share a domain are
+        safe to merge without a look when they have the same owner (or one has none), neither is a customer or on a
+        trial, at most one has open Sales conversations, and their names are the same. With preview true, says how many
+        pairs there are, how many are safe, and how many are left for a person by each reason (owners_differ, customer,
+        conversations_both, names_differ; a pair can count under several). Without it, merges the safe pairs in the
+        background, each its own merge that can be undone alone, keeping the record with open conversations or else the
+        older one, and checking each pair again first. The rest stay on the Duplicates list.
+      tags: [records]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [reason]
+              properties:
+                reason: { type: string, enum: [domain] }
+                preview: { type: boolean }
+      responses:
+        "200":
+          description: The preview.
+          content:
+            application/json:
+              schema: { type: object, required: [preview], properties: { preview: { $ref: "#/components/schemas/BulkMergePreview" } } }
+        "202":
+          description: Started, with the preview it started from.
+          content:
+            application/json:
+              schema: { type: object, required: [queued, preview], properties: { queued: { type: boolean }, preview: { $ref: "#/components/schemas/BulkMergePreview" } } }
         default: { $ref: "#/components/responses/Error" }
   /v1/brands/{brand}/records/duplicates/{candidate}/dismiss:
     parameters:
@@ -49198,6 +49455,78 @@ paths:
         "200": { description: The record now., content: { application/json: { schema: { $ref: "#/components/schemas/Record" } } } }
         "202": { $ref: "#/components/responses/MissionHeld" }
         default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/records/{record}/in-touch:
+    parameters:
+      - { $ref: "#/components/parameters/BrandID" }
+      - { $ref: "#/components/parameters/RecordID" }
+    get:
+      operationId: listInTouch
+      x-outflare-access: { scope: customers.read, brand: true }
+      summary: Who is in touch with a person or company
+      description: |
+        Scope: customers.read. The teammates who said "I'm in touch" with the record, and on which channel, newest
+        first: the record's own marks, and a person's company's or a company's people's (record_id says whose). One
+        mark per teammate and record. With ended=true, marks taken off come too, with ended_at and ended_by.
+      tags: [records]
+      parameters:
+        - { name: ended, in: query, schema: { type: boolean, default: false } }
+      responses:
+        "200":
+          description: The marks.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/InTouchMark" } }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      operationId: markInTouch
+      x-outflare-access: { scope: customers.manage, brand: true }
+      summary: Say you are in touch with a person or company
+      description: |
+        Scope: customers.manage. Sets the caller's own mark on the record, or changes its channel and time. It also
+        logs an interaction on that channel, as POST /crm/activities does, so it counts as contact: a new Sales
+        conversation nobody owns becomes the caller's, while one someone else owns, an SDR or account manager already
+        on it, and a person's Owner someone else holds all stay as they are. Only a person (a session or a person's
+        own token) can be in touch.
+      tags: [records]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InTouchInput" }
+      responses:
+        "200":
+          description: The caller's mark.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InTouchMark" }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: endInTouch
+      x-outflare-access: { scope: customers.manage, brand: true }
+      summary: No longer in touch
+      description: |
+        Scope: customers.manage. Takes the caller's mark off the record (404 when they have none). A Sales manager can
+        take a teammate's off with user. The mark is kept, with who ended it and when; the contact logged with it stays.
+      tags: [records]
+      parameters:
+        - { name: user, in: query, schema: { type: string, format: uuid }, description: "A teammate whose mark a Sales manager takes off." }
+      responses:
+        "200":
+          description: Taken off.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ended]
+                properties:
+                  ended: { type: boolean }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        default: { $ref: "#/components/responses/Error" }
   /v1/brands/{brand}/records/{record}/identities:
     parameters:
       - { $ref: "#/components/parameters/BrandID" }
@@ -49719,7 +50048,9 @@ paths:
       summary: Change how the brand's People are set up
       description: |
         Scope: catalog.manage. Set sells_to or accounts; null takes one back to the business model's default.
-        With accounts on, group calls make customer accounts instead of companies. Records people_setup.updated.
+        With accounts on, group calls make customer accounts instead of companies. customer_usage says how customer
+        facts read usage and allowances (each part must name a metric or deal field of the right kind; null clears it).
+        Records people_setup.updated.
       tags: [records]
       requestBody:
         required: true
@@ -49731,6 +50062,10 @@ paths:
               properties:
                 sells_to: { type: [string, "null"], enum: [consumers, companies, mixed, marketplace, null] }
                 accounts: { type: [boolean, "null"] }
+                customer_usage:
+                  oneOf:
+                    - { $ref: "#/components/schemas/CustomerUsageSetting" }
+                    - { type: "null" }
       responses:
         "200":
           description: The setup.
@@ -49751,8 +50086,9 @@ paths:
       description: |
         Scope: customers.manage. Merges from into this record, which is kept. from's identities, links, product events
         and consents move here; its attributes fill in what this record lacks, or replace a value a lower-precedence
-        source set, and lists such as companies are joined. from is kept, archived, with merged_into set, so its
-        history and old links still lead here. Records of different types, or two records with their own user ids
+        source set, and lists such as companies are joined. This record's owner always stays; when from had another
+        owner, that person is emailed which record it was, who merged it and who owns it now. from is kept, archived,
+        with merged_into set, so its history and old links still lead here. Records of different types, or two records with their own user ids
         (two accounts in your product), are refused with merge_refused: link those instead. Send version (this
         record's, as read) to refuse the merge with record_changed if it changed since; agents must send it
         (version_required).
@@ -49791,6 +50127,40 @@ paths:
                       subscriptions: { type: integer, description: Subscriptions from payment connections. }
                       activity: { type: integer, description: "Leads, cold emails, replies, meetings, deals, lifecycle emails, broadcast sends and journey runs that moved to the record kept." }
         "202": { $ref: "#/components/responses/MissionHeld" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/records/{record}/merge-preview:
+    parameters:
+      - { $ref: "#/components/parameters/BrandID" }
+      - { $ref: "#/components/parameters/RecordID" }
+    get:
+      operationId: previewBrandRecordMerge
+      x-outflare-access: { scope: customers.read, brand: true }
+      summary: What merging another record into this one would do
+      description: |
+        Scope: customers.read. Both records side by side (this one, kept, and from), with their owners, domains, people,
+        open Sales conversations and whether either is a customer, the warnings to look at before merging, and which of
+        the two to keep. Warnings: owners_differ (both have an owner, and they differ: the kept record's owner stays),
+        customer (either is a customer or on a trial), conversations_both (both have open Sales conversations),
+        names_differ (the names differ, legal suffixes and punctuation aside). suggested_keep is the side with open
+        Sales conversations, else the customer, else the older record. Nothing changes.
+      tags: [records]
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: uuid }, description: The record that would be merged into this one. }
+      responses:
+        "200":
+          description: The preview.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [keep, from, suggested_keep, warnings]
+                properties:
+                  keep: { $ref: "#/components/schemas/MergeSide" }
+                  from: { $ref: "#/components/schemas/MergeSide" }
+                  suggested_keep: { type: string, format: uuid }
+                  warnings:
+                    type: array
+                    items: { type: string, enum: [owners_differ, customer, conversations_both, names_differ] }
         default: { $ref: "#/components/responses/Error" }
   /v1/brands/{brand}/data/catalog:
     parameters:
@@ -59806,6 +60176,58 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/RecordSummary" }
         "404": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/customer-facts:
+    parameters:
+      - { $ref: "#/components/parameters/BrandID" }
+    get:
+      operationId: listCustomerFacts
+      x-outflare-access: { scope: customers.read, brand: true }
+      summary: Customer facts for the people and companies a member owns
+      description: |
+        Scope: customers.read. One row per company (a person with no company is a row of their own) that the member
+        owns through a Sales conversation (archived ones aside), or through a trial deal (its Trial ends date at most 14
+        days ago) or a won deal they own. Each row is the customer facts (docs/customers.md, "Customer facts") and the
+        name. group picks On trial (trial, the default: trials and trials ended lately, and paying companies with a
+        trial running), Paying (paying, active and past customers) or Not yet customers (other); counts has all three.
+        On trial is sorted by run-out date, then trial end; Paying by run-out date once balances_known, otherwise by
+        usage pace. owner is a member's user id or me (the default); another member's list needs a Sales manager, a
+        workspace owner or sales_reporting.read.
+      tags: [customers]
+      parameters:
+        - { name: owner, in: query, schema: { type: string } }
+        - { name: group, in: query, schema: { type: string, enum: [trial, paying, other] } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 100 } }
+        - { $ref: "#/components/parameters/Cursor" }
+        - { $ref: "#/components/parameters/Fields" }
+      responses:
+        "200":
+          description: The rows.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, counts, balances_known, next_cursor]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      allOf:
+                        - { $ref: "#/components/schemas/CustomerFacts" }
+                        - type: object
+                          required: [name]
+                          properties:
+                            name: { type: string }
+                  counts:
+                    type: object
+                    required: [trial, paying, other]
+                    properties:
+                      trial: { type: integer }
+                      paying: { type: integer }
+                      other: { type: integer }
+                  balances_known: { type: boolean, description: "Whether the brand's product has reported any balance yet." }
+                  next_cursor: { type: [string, "null"] }
+        "403": { $ref: "#/components/responses/Error" }
         default: { $ref: "#/components/responses/Error" }
   /v1/brands/{brand}/records/{record}/logo:
     parameters:
@@ -70568,9 +70990,18 @@ paths:
           default: 100
       - name: record_id
         in: query
+        description: The record whose items to list. Repeat it (up to 20) to list several records together, such as a person and their company.
+        style: form
+        explode: true
         schema:
-          type: string
-          format: uuid
+          oneOf:
+          - type: string
+            format: uuid
+          - type: array
+            maxItems: 20
+            items:
+              type: string
+              format: uuid
       - name: kind
         in: query
         schema:
@@ -70581,11 +71012,13 @@ paths:
           - interaction
       - name: status
         in: query
+        description: open or done; all lists both, open first.
         schema:
           type: string
           enum:
           - open
           - done
+          - all
       - name: assigned_to
         in: query
         schema:
@@ -75600,6 +76033,72 @@ components:
         last_action: { type: [string, 'null'], description: "The last thing they did in Sales, looking apart." }
         last_action_at: { type: [string, 'null'], format: date-time }
 
+    SalesRevenueCounts:
+      type: object
+      required: [came_in, handed_over, closed, paying, new_buyers, revenue_new, revenue_existing]
+      properties:
+        came_in: { type: integer, minimum: 0, description: "Conversations that came in over the period." }
+        handed_over: { type: integer, minimum: 0, description: "Of those, handed over to an account manager." }
+        closed: { type: integer, minimum: 0, description: "Of those, customers now." }
+        paying: { type: integer, minimum: 0, description: "Of those, whose person paid since it came in." }
+        new_buyers: { type: integer, minimum: 0, description: "Of the paying, whose person had never paid before it came in." }
+        revenue_new: { type: array, items: { $ref: '#/components/schemas/SalesMoney' }, description: "What new buyers paid since, net of refunds and chargebacks, by currency (minor is a total, not a month)." }
+        revenue_existing: { type: array, items: { $ref: '#/components/schemas/SalesMoney' }, description: "What people who had paid before paid since, by currency. Never added to revenue_new." }
+
+    SalesSourceRevenue:
+      type: object
+      required: [from, to, timezone, totals, sources, conversations, lead_source, exclude_lead_source]
+      properties:
+        from: { type: string, format: date-time }
+        to: { type: string, format: date-time }
+        timezone: { type: string }
+        totals: { $ref: '#/components/schemas/SalesRevenueCounts' }
+        sources:
+          type: array
+          description: "Every source of the period's conversations, the most first; each conversation is in one, so they add up to totals."
+          items:
+            allOf:
+              - $ref: '#/components/schemas/SalesRevenueCounts'
+              - type: object
+                required: [key, kind, group, label, campaigns]
+                properties:
+                  key: { type: string, description: "The source key, as lead_source takes it." }
+                  kind: { type: string, description: "started, reply, app, channel or import." }
+                  group: { type: string, enum: [campaign, inbound, started] }
+                  label: { type: string }
+                  campaigns:
+                    type: array
+                    description: "The campaigns the source's replies answered, where Outflare knows it (conversations opened from now on), the most first; conversations without one aren't in any."
+                    items:
+                      allOf:
+                        - $ref: '#/components/schemas/SalesRevenueCounts'
+                        - type: object
+                          required: [integration_id, campaign_id, name]
+                          properties:
+                            integration_id: { type: string, description: "The sequencer connection." }
+                            campaign_id: { type: string, description: "The sequencer's id for the campaign." }
+                            name: { type: string, description: "Its name, when Outflare knows it; empty otherwise." }
+        conversations:
+          type: array
+          description: "Every conversation behind the numbers, in the order they came in."
+          items:
+            type: object
+            required: [lead_id, record_id, source_key, via, campaign_id, came_in_at, handed_over, closed, paid_before, payments, revenue]
+            properties:
+              lead_id: { type: string, format: uuid }
+              record_id: { type: string, format: uuid, description: "The person." }
+              source_key: { type: string }
+              via: { type: string, description: "How it was opened (sequencer_reply, campaign_reply, linkedin_reply, import, person_page, upload, chat, contact_logged, channel_post, journey); empty for conversations opened before this was kept." }
+              campaign_id: { type: string, description: "The campaign its reply answered; empty when unknown." }
+              came_in_at: { type: string, format: date-time }
+              handed_over: { type: boolean }
+              closed: { type: boolean }
+              paid_before: { type: boolean, description: "The person had paid before it came in." }
+              payments: { type: integer, minimum: 0, description: "Their payments counted for it." }
+              revenue: { type: array, items: { $ref: '#/components/schemas/SalesMoney' } }
+        lead_source: { type: array, items: { type: string } }
+        exclude_lead_source: { type: array, items: { type: string } }
+
     SalesProcess:
       type: object
       required: [from, to, timezone, interested, process, tree, members, totals, unreadable, sources, lead_source, exclude_lead_source]
@@ -76339,6 +76838,9 @@ components:
         reports:
           type: boolean
           description: On `/sales/me` only. Whether you may read Sales reporting, Outbound included (`GET .../sales/reporting`). True for the Sales manager and for anyone with `sales_reporting.read` or `members.manage`.
+        outbound:
+          type: boolean
+          description: On `/sales/me` only. Whether you may open Outbound (an Outbound part of `GET .../sales/reporting/leads`). True for everyone with `reports`, and for the brand's SDRs and account managers.
       required:
         - user_id
         - name
@@ -77112,6 +77614,10 @@ components:
     SalesLead:
       type: object
       properties:
+        in_touch:
+          type: array
+          description: Who said "I'm in touch" with the person or their company, newest first (GET /records/{record}/in-touch). On lists and the conversation itself; left out when nobody is.
+          items: { $ref: "#/components/schemas/InTouchMark" }
         sequence:
           $ref: "#/components/schemas/SequenceStage"
           description: "On lists: where the person is in outreach sequences."
@@ -83675,6 +84181,11 @@ components:
               owner_id: { type: [string, "null"], format: uuid }
               owner_name: { type: [string, "null"] }
               created_at: { type: string, format: date-time }
+        customer:
+          description: Where they stand as a customer, judged for their company (customer facts); null when unknown.
+          oneOf:
+            - { $ref: "#/components/schemas/CustomerFacts" }
+            - { type: "null" }
         sales_conversations:
           type: array
           description: Their Sales conversations and who holds each (up to 10), open ones first.
@@ -87614,7 +88125,11 @@ components:
                   kept_fields:
                     type: object
                     additionalProperties: { type: integer }
-                    description: In fill_empty, how many records kept Outflare's value of each field over the CRM's.
+                    description: How many records kept Outflare's value of each field over the CRM's, because someone set it in Outflare.
+                  updated_fields:
+                    type: object
+                    additionalProperties: { type: integer }
+                    description: In full, how many records already here got each field changed (in a dry run, would).
             catalog:
               type: object
               required:
@@ -87658,9 +88173,35 @@ components:
                 matched:
                   type: integer
                   description: CRM members matched to members here by email; owner and other member fields use them.
+                no_sign_in:
+                  type: array
+                  description: CRM members with no sign-in here. Each is in the team directory as someone without a sign-in, so the records they own
+                    keep a name.
+                  items:
+                    type: object
+                    required: [crm_id, existing, owns]
+                    properties:
+                      crm_id: { type: string, description: "Their id in the CRM." }
+                      staff_id: { type: string, format: uuid, description: "Their team directory entry. Absent when a dry run would add them." }
+                      existing: { type: boolean, description: "Already in the team directory before this import." }
+                      owns: { type: integer, description: "Owner and other member values this import gave them." }
             activities:
               type: integer
               description: Record-linked notes and tasks created by this import.
+            activity_counts:
+              type: object
+              description: "Notes and tasks by kind, then by outcome: created, updated (brought up to date; only ones nobody changed in Outflare),
+                kept (changed in Outflare, so left as they are), unchanged and unlinked (none of their records is here)."
+              additionalProperties:
+                type: object
+                additionalProperties: { type: integer }
+            activity_samples:
+              type: object
+              description: Up to 20 notes or tasks of each outcome, by their CRM id (note:<id>, task:<id>) and record.
+              properties:
+                created: { type: array, items: { $ref: "#/components/schemas/CRMImportActivitySample" } }
+                updated: { type: array, items: { $ref: "#/components/schemas/CRMImportActivitySample" } }
+                kept: { type: array, items: { $ref: "#/components/schemas/CRMImportActivitySample" } }
             placeholders:
               type: integer
               description: Empty records added for records another record points at that the CRM did not return. Importing that object fills
@@ -87674,9 +88215,10 @@ components:
               type: integer
             samples:
               type: object
-              description: In fill_empty, up to 20 records per object of each outcome, to check by hand.
+              description: Up to 20 records of each outcome, to check by hand. created, filled and kept in fill_empty; updated and kept in full.
               required: [created, filled, kept]
               properties:
+                updated: { type: array, items: { $ref: "#/components/schemas/CRMImportSample" } }
                 created: { type: array, items: { $ref: "#/components/schemas/CRMImportSample" } }
                 filled: { type: array, items: { $ref: "#/components/schemas/CRMImportSample" } }
                 kept: { type: array, items: { $ref: "#/components/schemas/CRMImportSample" } }
@@ -87697,6 +88239,12 @@ components:
           - string
           - 'null'
           format: date-time
+    CRMImportActivitySample:
+      type: object
+      required: [source_id, record_id]
+      properties:
+        source_id: { type: string, description: "The note's or task's CRM id: note:<id> or task:<id>." }
+        record_id: { type: string, format: uuid }
     CRMImportSample:
       type: object
       required: [object, crm_id, name]
@@ -87705,7 +88253,7 @@ components:
         crm_id: { type: string, description: "The record's id in the CRM." }
         record_id: { type: string, format: uuid, description: "The customer record. Absent for one a dry run would create." }
         name: { type: string }
-        fields: { type: array, items: { type: string }, description: "The fields filled (filled) or kept (kept)." }
+        fields: { type: array, items: { type: string }, description: "The fields filled (filled), changed (updated) or kept (kept)." }
     ImportRun:
       type: object
       required: [id, integration_id, connector, options, status, summary, error, created_at, started_at, finished_at]
@@ -91845,7 +92393,7 @@ components:
       type: object
       required: [id, title, metrics, items]
       properties:
-        id: { type: string, example: fixes, description: "attention, fixes, deploys, sites, outreach, lifecycle or missions; more may be added." }
+        id: { type: string, example: fixes, description: "attention, fixes, deploys, sites, outreach, lifecycle, missions and the sections other modules add; more may be added. Opt-in sections (email_campaigns, sales_conversations) are only in digest posts that name them." }
         title: { type: string }
         metrics:
           type: array
@@ -91866,6 +92414,40 @@ components:
               text: { type: string }
               tab: { type: string, description: "The app page that has it, or empty." }
               tone: { type: string, enum: [good, bad, neutral] }
+    DigestPost:
+      type: object
+      required: [id, brand_id, name, frequency, weekday, hour, integration_id, channel, channel_name, sections, compare, enabled, last_period_end, last_posted_at, last_error, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        brand_id: { type: string, format: uuid }
+        name: { type: string, example: Daily report }
+        frequency: { type: string, enum: [daily, weekly], description: "A daily post covers the day before it; a weekly one the seven days before its weekday. Days are in the brand's reporting time zone." }
+        weekday: { type: integer, minimum: 0, maximum: 6, description: "For a weekly post, the day it is posted: 0 Sunday to 6 Saturday." }
+        hour: { type: integer, minimum: 0, maximum: 23, description: "The hour it is posted, in the brand's reporting time zone." }
+        integration_id: { type: [string, "null"], format: uuid, description: "The chat connection it posts through." }
+        channel: { type: string, description: "The channel's id." }
+        channel_name: { type: string, description: "The channel's name, for showing." }
+        sections: { type: array, items: { type: string }, description: "The digest sections it carries, in order; empty is what the digest carries (every section that isn't opt-in, with something in it)." }
+        compare: { type: string, enum: [previous_period, same_day_last_week], description: "What a daily post compares with. A weekly post compares with the week before." }
+        enabled: { type: boolean }
+        last_period_end: { type: [string, "null"], format: date-time, description: "The end of the last period it posted or tried to." }
+        last_posted_at: { type: [string, "null"], format: date-time }
+        last_error: { type: string, description: "Why the last post failed, or empty." }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    DigestPostInput:
+      type: object
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        frequency: { type: string, enum: [daily, weekly], description: "daily when a post is added without it." }
+        weekday: { type: integer, minimum: 0, maximum: 6, description: "For a weekly post: 0 Sunday to 6 Saturday; 1 (Monday) when a post is added without it." }
+        hour: { type: integer, minimum: 0, maximum: 23, description: "In the brand's reporting time zone; 9 when a post is added without it." }
+        integration_id: { type: [string, "null"], format: uuid }
+        channel: { type: string, maxLength: 100 }
+        channel_name: { type: string, maxLength: 200 }
+        sections: { type: array, maxItems: 30, items: { type: string }, example: [email_campaigns, sales_conversations] }
+        compare: { type: string, enum: [previous_period, same_day_last_week], description: "What a daily post compares with; same_day_last_week when a post is added without it." }
+        enabled: { type: boolean, description: "Off when a post is added without it. On needs integration_id and channel." }
     Digest:
       type: object
       required: [id, brand_id, frequency, trigger, period_start, period_end, sections, emailed, email_error, created_at]
@@ -92143,7 +92725,7 @@ components:
     SocialWatchSuggestion:
       type: object
       description: A profile the accounts on a brand's list name in their posts, that the brand could add to the list.
-      required: [channel, handle, url, accounts, posts, named_by, last_named_at]
+      required: [channel, handle, url, accounts, posts, named_by, last_named_at, name, bio, avatar_url, followers, read_at, owner_kind, owner_role, owner_kind_source]
       properties:
         channel: { type: string }
         handle: { type: string }
@@ -92152,6 +92734,25 @@ components:
         posts: { type: integer, description: "In how many of their posts." }
         named_by: { type: array, items: { type: string }, description: "Up to five of the accounts that named it, by handle." }
         last_named_at: { type: string, format: date-time }
+        name: { type: string, description: "The display name, once the profile was read; empty until then." }
+        bio: { type: string, description: "The profile's bio as last read, or empty." }
+        avatar_url: { type: string }
+        followers: { type: [integer, "null"], description: "Followers when last read; null until the profile is read. Outflare reads suggested profiles a few each hour, most named first." }
+        read_at: { type: [string, "null"], format: date-time }
+        owner_kind: { type: [string, "null"], enum: [person, company, null], description: "Whose account it is: a person's or a company's; null while nobody knows." }
+        owner_role: { type: string, description: "A person's role and company, such as Founder of Acme, or empty." }
+        owner_kind_source: { type: [string, "null"], enum: [person, agent, null], description: "Who said whose it is: person (the team, which always wins) or agent." }
+    SocialWatchSuggestionOwner:
+      type: object
+      description: Whose a suggested profile is.
+      required: [channel, handle, url, owner_kind, owner_role, owner_kind_source]
+      properties:
+        channel: { type: string }
+        handle: { type: string }
+        url: { type: string }
+        owner_kind: { type: [string, "null"], enum: [person, company, null] }
+        owner_role: { type: string }
+        owner_kind_source: { type: [string, "null"], enum: [person, agent, null] }
     SocialFollowSuggestion:
       type: object
       description: A person who wrote to one of the brand's own accounts, suggested as someone to follow.
@@ -100941,7 +101542,7 @@ components:
         record id; actor_reference a member's user id. A multiple field takes a list.
     Field:
       type: object
-      required: [key, label, description, value_type, option_set, multiple, target_type, write_policy, precedence, sensitivity, filterable, builtin, archived, manual_edit_days, owner_id, retention_days, destinations]
+      required: [key, label, description, value_type, option_set, multiple, target_type, write_policy, precedence, sensitivity, filterable, builtin, archived, highlighted, manual_edit_days, owner_id, retention_days, destinations]
       properties:
         key: { type: string, example: deal_stage }
         label: { type: string }
@@ -100961,6 +101562,7 @@ components:
         filterable: { type: boolean, description: Shown as a filter and sortable column. }
         builtin: { type: boolean }
         archived: { type: boolean }
+        highlighted: { type: boolean, description: "Shown among a record's key facts, such as the side column of a Sales conversation. The built-in owner always is." }
         manual_edit_days: { type: [integer, "null"], description: "How long a person's edit of this field wins over other sources, in days (0: forever); null: the brand's manual_edit_days. Built-in fields follow the brand's." }
         owner_id: { type: [string, "null"], format: uuid, description: "Label only: the team member who looks after it (a user id), or null." }
         retention_days: { type: [integer, "null"], description: "Label only: how long its data is meant to be kept, in days; null: forever. Nothing is deleted because of it." }
@@ -100984,6 +101586,7 @@ components:
         sensitivity: { type: string, enum: [public, internal, confidential, restricted], description: "A label: nothing is blocked because of it. A built-in field's sensitivity, owner_id, retention_days and destinations can be changed; nothing else of it." }
         filterable: { type: boolean }
         archived: { type: boolean, description: Only when changing. }
+        highlighted: { type: boolean, description: "Show it among a record's key facts, such as the side column of a Sales conversation. Not for built-in fields." }
         manual_edit_days: { type: [integer, "null"], minimum: 0, maximum: 3650, description: "Only when changing: how long a person's edit of this field wins over other sources, in days (0: forever), or null for the brand's setting." }
         owner_id: { type: [string, "null"], format: uuid, description: "Label only: a team member's user id, or null for nobody." }
         retention_days: { type: [integer, "null"], minimum: 1, maximum: 36500, description: "Label only: how long its data is meant to be kept, in days, or null for forever." }
@@ -101679,6 +102282,26 @@ components:
           properties:
             saved_query_id: { type: string, format: uuid }
             version: { type: integer, description: The version that ran. }
+    MergeSide:
+      description: One side of a merge preview.
+      type: object
+      required: [id, name, type, origin, domains, owner, people, open_conversations, customer, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        type: { type: string }
+        origin: { type: string }
+        domains: { type: array, items: { type: string }, description: The record's current domains. }
+        owner:
+          type: [object, "null"]
+          required: [id, name]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string, description: "The owner's name; empty when they are not in the workspace any more." }
+        people: { type: integer, description: "A company's people; 0 for anything else." }
+        open_conversations: { type: integer, description: "Sales conversations still open (new or active) with the record or, for a company, anyone at it." }
+        customer: { type: boolean, description: "A customer or on a trial: a lifecycle stage past lead, a won deal or a Sales conversation marked customer, on the record or anyone at the company." }
+        created_at: { type: string, format: date-time }
     Record:
       type: object
       required: [id, type, name, brand_id, origin, attributes, attribute_sources, identities, needs_review, version, merged_into, archived, created_at, updated_at]
@@ -101750,6 +102373,96 @@ components:
         accounts_default: { type: boolean }
         business_model: { type: [string, "null"] }
         lists: { type: array, items: { type: string, enum: [people, companies, accounts, deals] }, description: The CRM lists these settings show, in order. }
+        customer_usage:
+          description: How customer facts read usage and allowances; null until the brand sets it.
+          oneOf:
+            - { $ref: "#/components/schemas/CustomerUsageSetting" }
+            - { type: "null" }
+    CustomerFacts:
+      type: object
+      description: Where a customer stands, judged for their company (docs/customers.md, "Customer facts").
+      required: [record_id, company_id, status, active, trial, more_trials, plan, more_plans, paid_30d_minor, paid_total_minor, currency, first_paid_at, last_paid_at, from_record_id, unit, usage, left, left_source, runs_out]
+      properties:
+        record_id: { type: string, format: uuid }
+        company_id: { type: [string, "null"], format: uuid }
+        status: { type: string, enum: [active, trial, trial_ended, past, none] }
+        active: { type: boolean }
+        trial:
+          type: [object, "null"]
+          required: [ends_on, allowance, used, left, deal_id, owner_id, started_at, ended]
+          properties:
+            ends_on: { type: [string, "null"], format: date }
+            allowance: { type: [number, "null"] }
+            used: { type: [number, "null"] }
+            left: { type: [number, "null"] }
+            deal_id: { type: [string, "null"], format: uuid }
+            owner_id: { type: [string, "null"] }
+            started_at: { type: string, format: date-time }
+            ended: { type: boolean }
+        more_trials: { type: integer }
+        plan:
+          type: [object, "null"]
+          required: [name, monthly_minor, currency, status, started_at]
+          properties:
+            name: { type: string }
+            monthly_minor: { type: integer }
+            currency: { type: string }
+            status: { type: string }
+            started_at: { type: string, format: date-time }
+        more_plans: { type: integer }
+        paid_30d_minor: { type: integer }
+        currency: { type: string }
+        first_paid_at: { type: [string, "null"], format: date-time }
+        last_paid_at: { type: [string, "null"], format: date-time }
+        paid_total_minor: { type: integer, description: Everything they paid, in currency's minor units. }
+        from_record_id: { type: [string, "null"], format: uuid, description: "The member (a person, or the company) whose payments, subscription or trial decided status: the latest payer for active and past, the trial's holder for trial and trial_ended." }
+        unit: { type: string, description: "The brand's word for what is used (People setup, Customer usage); empty when unset." }
+        usage:
+          type: [object, "null"]
+          required: [unit, per_day, days_with_use, window_days]
+          properties:
+            unit: { type: string }
+            per_day: { type: number }
+            days_with_use: { type: integer }
+            window_days: { type: integer }
+        left: { type: [number, "null"] }
+        left_source: { type: string, enum: [trial, balance, none] }
+        runs_out:
+          type: [object, "null"]
+          required: [on, reason]
+          properties:
+            on: { type: [string, "null"], format: date }
+            reason: { type: string, enum: [estimate, ran_out, too_little_use, trial_ends_first, no_allowance] }
+    CustomerUsageSetting:
+      type: object
+      additionalProperties: false
+      required: [unit]
+      description: How customer facts read usage and allowances (docs/customers.md, "Customer facts").
+      properties:
+        unit: { type: string, minLength: 1, maxLength: 20, description: "The word for what is used, such as GB or credits." }
+        usage_metric: { type: string, description: "A sum metric of what was used, over whole days." }
+        usage_days_metric: { type: string, description: "A days metric over the same window: days with any use." }
+        balance_metric: { type: string, description: "A latest metric of what the product says is left." }
+        trial_allowance_field: { type: string, description: "A number field on deals: how much a trial gives." }
+    InTouchMark:
+      type: object
+      description: A teammate's own word that they are in touch with a person or company, and on which channel.
+      required: [record_id, user_id, name, channel, label, at]
+      properties:
+        record_id: { type: string, format: uuid, description: "The person or company the mark is on." }
+        user_id: { type: string, format: uuid }
+        name: { type: string, description: "The teammate's name." }
+        channel: { type: string, enum: [telegram, whatsapp, wechat, phone, slack, discord, linkedin, email, meeting, other] }
+        label: { type: string, description: "The channel's name when channel is other; empty otherwise." }
+        at: { type: string, format: date-time, description: "When the teammate last said so." }
+        ended_at: { type: string, format: date-time, description: "When it was taken off (only with ended=true)." }
+        ended_by: { type: string, format: uuid, description: "Who took it off." }
+    InTouchInput:
+      type: object
+      required: [channel]
+      properties:
+        channel: { type: string, enum: [telegram, whatsapp, wechat, phone, slack, discord, linkedin, email, meeting, other] }
+        label: { type: string, maxLength: 60, description: "The channel's name, required when channel is other (Signal, say)." }
     RecordIdentityInput:
       type: object
       additionalProperties: false
@@ -103669,13 +104382,39 @@ components:
         message_id: { type: [string, "null"] }
         occurred_at: { type: string, format: date-time }
         received_at: { type: string, format: date-time }
+    BulkMergePreview:
+      type: object
+      required: [pairs, safe, excluded, examples]
+      properties:
+        pairs: { type: integer, description: Open company pairs that share a domain. }
+        safe: { type: integer, description: Pairs merged without a look. }
+        excluded:
+          type: object
+          required: [owners_differ, customer, conversations_both, names_differ]
+          description: Pairs left for a person, by reason; a pair can count under several.
+          properties:
+            owners_differ: { type: integer }
+            customer: { type: integer }
+            conversations_both: { type: integer }
+            names_differ: { type: integer }
+        examples:
+          type: array
+          description: The first safe pairs.
+          items:
+            type: object
+            required: [keep, from, name]
+            properties:
+              keep: { type: string, format: uuid }
+              from: { type: string, format: uuid }
+              name: { type: string }
     RecordDuplicate:
       type: object
-      required: [id, record_type, reason, evidence, status, mergeable, records, decided_by, decided_at, created_at]
+      required: [id, record_type, reason, evidence, strength, status, mergeable, records, decided_by, decided_at, created_at]
       properties:
         id: { type: string, format: uuid }
         record_type: { type: string }
-        reason: { type: string, example: email, description: The kind of identity they share. }
+        reason: { type: string, example: email, description: "Why they look alike: the kind of identity they share (email, phone, domain), or for companies linkedin, shared_person or domain_name." }
+        strength: { type: string, enum: [strong, medium, weak], description: How strongly the reason says they are one. Weak pairs are only worth a look. }
         evidence: { type: object, additionalProperties: true, description: "namespace, and verified: whether either holds it verified. shared: true when the identity is a shared inbox (support@, info@) one of them proved, which may be used by several people; such a pair is only a suggestion and never merges on its own." }
         status: { type: string, enum: [open, blocked, merged, linked, dismissed] }
         mergeable: { type: boolean }
@@ -111555,6 +112294,18 @@ components:
       - created_at
       - updated_at
       properties:
+        integration_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          description: For an item imported from another CRM, the connection it came from; null for one made here.
+        source_author:
+          type:
+          - string
+          - 'null'
+          maxLength: 200
+          description: For an imported item, who wrote it as the other CRM named them, when they are not a member here (an automation, or someone without a sign-in).
         id:
           type: string
           format: uuid
