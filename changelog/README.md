@@ -6,7 +6,7 @@ Also at https://outflare.ai/changelog/, as JSON at https://outflare.ai/changelog
 
 ## December 2026
 
-- [2026.12.12](2026/2026-12-12.md): 3 changes (in progress)
+- [2026.12.12](2026/2026-12-12.md): 4 changes (in progress)
 - [2026.12.11](2026/2026-12-11.md): 36 changes
 - [2026.12.10](2026/2026-12-10.md): 38 changes
 - [2026.12.09](2026/2026-12-09.md): 42 changes
