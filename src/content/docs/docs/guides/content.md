@@ -98,6 +98,42 @@ Fields a page doesn't have are left out.
 | `brief` | `goal`, `opportunity` (why the page exists), `measure`, `check_before_live`, `overlaps` (your pages competing for the same search, and what to do) and `redirects`. |
 | `review`, `callback` | Who approved it and when, and the path and scope to report the live address to. |
 
+## Score a draft
+
+A draft score says how a draft compares with the pages that rank for the search it is written for, and exactly what it lacks. It is a writing aid, not a prediction: a high score means the draft covers what readers of those pages get, says something of its own and names where its figures come from. It does not mean the page will rank.
+
+Open a draft under **Content**. The first time, the **Draft** tab asks for the search and the country, shows what reading that results page costs on your own search connection, reads the pages, and scores the draft on your own AI model. The feature stays off until both are connected ([Connectors](/docs/integrations/connectors/)).
+
+The score has five parts, each shown as a count you can open to see every item it looked for:
+
+| Part | What it looks for |
+| --- | --- |
+| Covers what ranking pages cover | The topics two or more of the ranking pages explain. What only one page says is not asked of you. |
+| Says something new | Points only your draft makes: your own numbers, tests, experience or a reasoned opinion. |
+| Facts have a source | Each figure a careful reader would want a source for, and whether the text names one. |
+| Answers what ranking pages answer | The questions those pages answer. |
+| Follows your wording rules | The words your brand never writes. |
+
+Repeating a word does not raise the score: it counts what a reader gets. The number runs from 0 to 100, and a draft is called ready from 85. You change that, how many points of its own a draft should make and how much each part weighs under `score` in the content settings.
+
+The **Ranking pages** tab lists the pages your draft is measured against. Articles and lists count to start with; shop pages, forum threads, videos and tools rank for another reason and are left out. Tick a page to count it in or leave it out, then score the draft again. Below it, each topic and question shows how many of the pages carry it and whether your draft has it.
+
+**New page** takes a title and a search, reads the results page and makes the page with a brief from what the ranking pages share.
+
+Over the API: `POST /v1/brands/{brand}/content/scores` with a `content_id` and, the first time, a `comparison_id`; `GET /v1/brands/{brand}/content/scores?content_id=` lists a page's scores. MCP tools: `score_content`, `list_content_scores` and `choose_comparison_pages`.
+
+### Changes written for you
+
+<span class="pill cloud">Outflare Cloud</span> On Outflare Cloud the agent writes the changes that would raise the score, on your own AI model, and shows each one in the draft where it would go, with its reason: a new part the ranking pages cover and yours does not, a figure given its source, a word your brand never writes replaced. The top of the page says where the draft stands and where it would stand with the changes.
+
+- **Approve** puts one change on the page as your own edit. **Approve all** takes every change at once.
+- **Reject** asks for a reason.
+- What only you can say is asked, never made up: the agent writes the question, and your answer is the text that goes in.
+
+Nothing is published by any of this: the page is still a draft, and approving it works as before. Once every change is decided, the draft is scored again.
+
+**New page** on Outflare Cloud takes one sentence about the page. The agent picks the search to aim for, which you can change, then reads the ranking pages, writes the brief and a first draft, scores it and writes its changes. Keep the page open while it works.
+
 ## Over the API and MCP
 
 Routes are under `/v1/brands/{brand}/content`. `content.read` lists and reads pages; `content.manage` writes, approves and reports them live. Set the delivery fields above with `language`, `placement`, `seo`, `links`, `media` and `brief` when you create or update a page. MCP tools: `list_content`, `get_content`, `create_content`, `update_content`, `publish_content` and `deliver_content`.
