@@ -102,7 +102,7 @@ To refuse errors from sites that aren't yours before they arrive, list your own 
 
 The first error of an issue nobody has seen before raises an [alert](/docs/guides/alerts/), once for the issue. An issue you marked fixed raises one more when it comes back; an ignored or archived one raises none. Filtered errors raise none. A release that breaks many things at once stops at ten alerts an hour for a brand, and the rest are on the Errors page.
 
-**Emails are off until you switch them on.** A site that has just started capturing errors has many new ones, so nobody is emailed by default: new errors show on the Errors page and under Alerts. The **Emails about new errors** switch at the top of the Errors page turns the email on for the brand's owners and admins, and off again. Under **Settings → Alerts** you can also send them to Slack or Telegram through your own connection, and each person can mute them for themselves. Every alert email ends with a **Manage notifications** link to that page.
+**Emails are off until you switch them on**, like every kind of [alert](/docs/guides/alerts/#alert-emails): new errors show on the Errors page and under Alerts. The **Emails about new errors** switch at the top of the Errors page turns the email on for the brand's owners and admins, and off again. Under **Settings → Alerts** you can also send them to Slack or Telegram through your own connection, and each person can mute them for themselves. Every alert email ends with a **Manage notifications** link to that page.
 
 ## Source maps
 
