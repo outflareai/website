@@ -17,15 +17,34 @@ The quickest test needs nothing from a developer once the [tracking script](/doc
 
 1. In **Analytics → A/B tests**, choose **New test → Test a page**. Enter the page (end it with `*` for every page under it, such as `/blog/*`), how many new versions to compare with today's page (one to four), and the goal. This makes a draft, and the test gets its own page and link, which you can share with your team.
 2. **Make the versions.** On the test's **Versions** step, describe what you want, such as "make the headline shorter and add a Start free button", and your own AI model writes the changes to your page ([AI help](#ai-help)); **Keep** puts them on a version. Or choose **Edit on your page** on a version: your page opens with an editor over it, where you click anything to change it, type on the page, drag parts around, switch between versions, and ask the AI to change the page or the part you picked ([the editor](/docs/guides/feature-flags/#change-a-page-without-code)). **Describe a change** on a version asks the AI for more changes to that one. Today's page, the control, stays as it is. Each version has **Preview** and **On a phone** links.
-3. **Goal, then review and start.** Add more goals or guardrails if you like, check each version ([below](#preview-and-check-each-version)) and start the test. Until the first visitor arrives, the test's overview shows how to check it's counting: open the page in a private window, and your visit appears within a minute.
+3. **Where it runs.** Outflare reads your site and suggests the pages the change fits. Accept it, or choose yourself ([below](#where-a-page-test-runs)).
+4. **Goal, then review and start.** Add more goals or guardrails if you like, check each version ([below](#preview-and-check-each-version)) and start the test. Until the first visitor arrives, the test's overview shows how to check it's counting: open the page in a private window, and your visit appears within a minute.
 
-Once a test starts, its page has tabs for the **Overview** (a plain sentence saying which version is winning, then the details), **Versions**, **Setup**, **Activity** and what it taught (**Learnings**). Each tab has its own link.
+Once a test starts, its page has tabs for the **Overview** (a plain sentence saying which version is winning, then the details), **Versions**, **Setup**, **Activity** and what it taught (**Learnings**). A finished test with a winner also has **Deploy** ([put the winner into your site's code](#put-the-winner-into-your-sites-code)). Each tab has its own link.
 
 Outflare makes a flag for the test behind the scenes: off until the test starts, shown only on that page, split evenly between the control and the new versions. Developers see it under Feature flags like any other.
 
 **Split URL tests.** When the new versions are whole other pages, tick **The versions are other pages** and enter a page for each, such as `/pricing-b`. Visitors who land on the test's page are sent to their version's page, keeping the address's parameters, and count in the test as they're sent. Pages must be on the brand's own domains.
 
 **When the page changes.** If some of a version's changes no longer find their spot (the page was redesigned since), the test's checklist and its page say which version, page and parts to pick again in the editor.
+
+## Where a page test runs
+
+A test made for a page starts on that page alone. Often the part you changed, such as a button, is on other pages too, because they share a template. The **Where it runs** step, after Versions, settles which of them join the test.
+
+**Outflare picks for you.** Once a version changes something, Outflare reads your site's busiest pages, finds the ones that have the part you changed, and asks your own AI model what each of those pages sells and whether the new wording fits there. A wording that names one product, plan or audience fits only the pages about it: "Start your Team plan" fits the Team plan page and the pricing page, not the Solo plan page. You see the pick in one sentence, with the change before and after, and **Looks right, continue** accepts it.
+
+**You stay in control.** **Change where it runs** opens the pages Outflare found, each with what it sells, its visitors and, for a page it left out, why.
+
+- Tick or untick any page.
+- Or choose **Only this page**, **A section of the site** (every page whose address starts with, say, `/plans/`) or **Whole site**.
+- **More control** adds pages by address, and pages the test must never run on.
+- Click what a page sells to correct it. Outflare keeps your correction when it reads the site again.
+- **Back to Outflare's pick** returns to its suggestion.
+
+To limit a test by anything else, such as a country or a device, add rules to the test's flag under Feature flags. Where a test runs is fixed once it starts, so its results can't be reshaped afterwards. To run it elsewhere, duplicate it.
+
+The pick runs on your own AI model, so it needs one connected (**Settings → AI model**). Without one, or on a page that is built entirely in the browser, choose the pages yourself.
 
 ## Set one up from a flag
 
@@ -149,6 +168,18 @@ Outflare checks each running test every few hours and raises an [alert](/docs/gu
 - **Freeze** a running test to stop new visitors joining while those already in keep counting, such as before a launch that would change your traffic. Unfreeze to let them join again.
 - **Duplicate** a test to get a new draft with the same flag, control, goals, guardrails and hypothesis.
 
+## Put the winner into your site's code
+
+Shipping shows the winner to every visitor through the tracking script. To make it part of the site itself, open the **Deploy** tab of a finished test with a winner. It has three steps.
+
+1. **Copy the prompt.** It is written for your AI coding tool (Claude Code, Cursor, Codex or another one). It holds the exact change (the element, what it said before, what it says now), the pages the test ran on, and the pages that have the same part but weren't tested, with what each one sells. **See what it says** shows the text before you copy it.
+2. **Paste it into your coding tool**, opened in your site's code. Before it edits anything, the prompt has the tool find out where the element comes from (one page, or a shared component or template), list every page that shared code reaches, and check that the wording fits each one. If the change would land on a page it doesn't fit, or you ask for a wider rollout than was tested, the tool tells you and proposes a way to limit it, then waits for your answer. So a button that won as "Start your Team plan" doesn't end up on the Solo plan page by accident.
+3. **Check your site.** **Check my site now** looks at each tested page and says whether your own code has the change yet. When every page has it, Outflare stops changing the page itself, because your site no longer needs it. Until then it checks again once a day. For a change it can't read from a page, such as a colour, look at the page yourself and choose **Say it's in our code**.
+
+Outflare never edits your site's code: your coding tool does, with you watching.
+
+Your coding tool can also read the test and its results itself. Give it a read-only API key with the analytics read permission (**Settings → API keys**) and the [MCP server](/docs/agents/mcp/), and it calls `get_ab_test_deploy`. The prompt works without a key.
+
 ## Multivariate tests
 
 To test two or three parts of a page together, such as a headline, a button and an image, give each its own [flag](/docs/guides/feature-flags/) and add up to two of them to a test with **Also test** in the new-test form. Each flag splits visitors on its own, so every combination of versions gets visitors: two flags with two versions each make four combinations, three make eight. The flags can't share an [exclusion group](/docs/guides/feature-flags/#exclusion-groups), since no visitor would see both, and while the test runs none of them can be in another running test.
@@ -190,7 +221,7 @@ While the AI works, you see how long it has taken and can **Stop** it; it keeps 
 
 **Agents build, people decide.** An agent can make a no-code test and build its versions (`PUT .../ab-tests/{test}/versions/{version}`, MCP `set_ab_test_version`), with the same changes the editor makes, and check them with previews. Anything visitors would see waits for a person, whatever the agent is allowed to do: starting or shipping a test, turning a flag on, and changing a version while it's live. The agent's request is held, and a person approves it under **Actions**.
 
-Everything here is in the REST API, under `/v1/brands/{brand}/ab-tests`: creating and changing tests, the checklist, previews and checks, starting, freezing, ending, shipping and duplicating, results, breakdowns, every combination of a multivariate test, tests at the same time, the planner, learnings and AI help. Agents use the matching MCP tools, such as `create_ab_test`, `get_ab_test_checklist`, `start_ab_test`, `get_ab_test_results`, `get_ab_test_breakdown`, `get_ab_test_interactions`, `get_ab_test_factorial` and `ship_ab_test`. See the [API reference](/docs/api/).
+Everything here is in the REST API, under `/v1/brands/{brand}/ab-tests`: creating and changing tests, the checklist, previews and checks, starting, freezing, ending, shipping and duplicating, results, breakdowns, every combination of a multivariate test, tests at the same time, the planner, learnings and AI help. Where a page test runs is the test's `scope`, set with `update_ab_test` or picked by Outflare with `pick_ab_test_scope`; a winner's deploy is `get_ab_test_deploy`, `check_ab_test_deploy` and `finish_ab_test_deploy`. Agents use the matching MCP tools, such as `create_ab_test`, `get_ab_test_checklist`, `start_ab_test`, `get_ab_test_results`, `get_ab_test_breakdown`, `get_ab_test_interactions`, `get_ab_test_factorial` and `ship_ab_test`. See the [API reference](/docs/api/).
 
 ## Who can change them
 
