@@ -38,6 +38,16 @@ Each target is checked against your latest crawl: is every word of the keyword i
 
 Targets work without Search Console. Suggestions and the numbers need it.
 
+### A group of keywords, not one
+
+A page targets one subject, so a target is a group: a **theme** (the subject in a few words), one **main keyword** and up to ten **secondary keywords**, the other ways people search for the same thing.
+
+You set the main keyword and Outflare suggests the rest: its plural or singular, searches the page already shows for in your Search Console, and, with your own AI model connected, a theme, synonyms, short forms and close variants. A suggestion is marked as one and says why it is there. It changes nothing until you confirm it; edit it first, or reject it so it is not suggested again. **Accept all** takes every suggestion at once.
+
+With your own SEO data connection (DataForSEO or Ahrefs, which pays for the calls), every keyword in the group also shows its monthly searches and its difficulty: the provider's estimate, from 0 to 100, of how hard the first page is to reach. Providers give different numbers for the same keyword, so compare keywords within one provider and treat it as a hint. A keyword the provider does not know gets no figure.
+
+One page per subject: a separate page for every variant of a keyword competes with your own pages, so put the variants in the group instead. Over the API a target carries `theme`, `secondary` and `suggestions`; MCP tools `update_page_target` and `suggest_page_target_keywords`.
+
 ## Track your rankings
 
 Search Console gives an average position over every search a page was shown for. **Rankings** answers a narrower question: where does your site rank on Google today for the keywords you care about. Type the keywords, or press **Track every target keyword**, and choose desktop or mobile. Each keyword is checked weekly, or daily if you switch it.
