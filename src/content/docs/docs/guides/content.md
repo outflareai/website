@@ -104,7 +104,7 @@ A draft score says how a draft compares with the pages that rank for the search 
 
 Open a draft under **Content**. The first time, the **Draft** tab asks for the search and the country, shows what reading that results page costs on your own search connection, reads the pages, and scores the draft on your own AI model. The feature stays off until both are connected ([Connectors](/docs/integrations/connectors/)).
 
-The score has five parts, each shown as a count you can open to see every item it looked for:
+The score has six parts, each shown as a count you can open to see every item it looked for:
 
 | Part | What it looks for |
 | --- | --- |
@@ -113,8 +113,9 @@ The score has five parts, each shown as a count you can open to see every item i
 | Facts have a source | Each figure a careful reader would want a source for, and whether the text names one. |
 | Answers what ranking pages answer | The questions those pages answer. |
 | Follows your wording rules | The words your brand never writes. |
+| Keeps your content rules | The [content rules](#content-rules) a program can check, such as a title and a search description of a sensible length. |
 
-Repeating a word does not raise the score: it counts what a reader gets. The number runs from 0 to 100, and a draft is called ready from 85. You change that, how many points of its own a draft should make and how much each part weighs under `score` in the content settings.
+Repeating a word does not raise the score: it counts what a reader gets. The number runs from 0 to 100, and a draft is called ready from 85. A content rule you hold as a must stops a draft from being ready while it is broken, whatever the number: the score says so, and marks the rule "Must fix". You change that, how many points of its own a draft should make and how much each part weighs under `score` in the content settings.
 
 The **Ranking pages** tab lists the pages your draft is measured against. Articles and lists count to start with; shop pages, forum threads, videos and tools rank for another reason and are left out. Tick a page to count it in or leave it out, then score the draft again. Below it, each topic and question shows how many of the pages carry it and whether your draft has it.
 
@@ -133,6 +134,43 @@ Over the API: `POST /v1/brands/{brand}/content/scores` with a `content_id` and, 
 Nothing is published by any of this: the page is still a draft, and approving it works as before. Once every change is decided, the draft is scored again.
 
 **New page** on Outflare Cloud takes one sentence about the page. The agent picks the search to aim for, which you can change, then reads the ranking pages, writes the brief and a first draft, scores it and writes its changes. Keep the page open while it works.
+
+## Bring a live page in
+
+A page that is already live on your site can become a draft, so you edit, score and check it like one written in Outflare. On **New page**, paste the page's address. Outflare reads the page once, obeying robots.txt, and keeps the article (headings, paragraphs, lists, tables, links and images) without the menus and footers around it. The page on your site is not changed.
+
+Only pages on your brand's own domains can be brought in, and a page has one working draft: bringing it in again opens the draft it has. When a read fails, the draft says why (the site does not let OutflareBot read it, the page did not answer, or no article was found) and you can try again. Over the API: `POST /v1/brands/{brand}/content/imports` with the page's `url`; MCP tool `import_content`.
+
+## What your site already has
+
+Two pages that go after the same search split it between them, and a page nobody links to is hard to find. So a draft shows **On your site already**, read from your [site pages](/docs/guides/site-pages/) and their [target keywords](/docs/guides/keywords/):
+
+- **Pages after the same keyword**: your live pages and other drafts whose main or secondary keyword is this draft's, so you can change the keyword, merge the two or carry on knowingly. Singular and plural count as one keyword.
+- **Pages you could link to**: your pages the text already names, by their keyword or their title, and whether the text links to them yet. **Add link** puts the link on those words; nothing is saved until you save the draft.
+
+No AI model and no paid connection is used for this, so it costs nothing. Pages that are gone or kept out of search are left out. Over the API: `GET /v1/brands/{brand}/content/site-context?content_id=`; MCP tool `get_content_site_context`.
+
+## Writing styles
+
+A docs page and a landing page are not written the same way. In the content settings, **How each page type is written** holds a style for each of your page types, in your own words: who reads it, how technical it is, what to leave out. Each type shows a suggestion you can take with one click and then edit. One page can carry a style of its own in its brief, which wins over its type's.
+
+Whoever writes the page, a person or an agent, reads the style from there. <span class="pill cloud">Outflare Cloud</span> On Outflare Cloud the content writer follows it when it writes a draft, fixes one and writes its changes. Over the API: `page_types.<type>.writing_style` in the content settings and `brief.writing_style` on a page.
+
+## Content rules
+
+**Content**, **Rules** is the one list of on-page rules your pages are checked against, so whatever writes a page and whatever checks it never disagree. Each rule shows:
+
+- **How firm it is**: *Must* (the page is not ready while it is broken), *Suggestion* (a person confirms or leaves it) or *Never* (something a page must not do).
+- **Who checks it**: a program that reads the text, your own AI model, or a person.
+- **What backs it**: the search engine's own documentation, a controlled test, agreement among practitioners, or an opinion, with a link to the source, the day the source was last updated and the day the rule was last compared with it.
+
+You start with rules Google documents itself: a title that says what the page is about, the keyword in the title once and not as a list of terms, one main heading, a search description, link text that describes where it leads, alt text on images, and no lists or unnatural repeats of keywords. None of them counts words, headings or how often a term appears. Google's documentation says those do not matter, and chasing them is how pages end up stuffed.
+
+Switch a rule off, hold it more or less firmly, or add a rule of your own with the question that says whether a page keeps it. Changes are saved together. Over the API: `GET` and `PUT /v1/brands/{brand}/content/rules`, and `GET /v1/brands/{brand}/content/rules/findings?content_id=` to read a draft against every rule. MCP tools: `list_content_rules`, `check_content_rules`, `set_content_rule` and `remove_content_rule`.
+
+### Researched rules, kept current
+
+<span class="pill cloud">Outflare Cloud</span> On Outflare Cloud the list also carries rules from our own research into what search engines document and what controlled tests show, each with its source and how well it is backed. Outflare reads those sources again every day. When one changes, the rule is marked **Source changed** so you know it is being reviewed; a rule is never rewritten on its own.
 
 ## Over the API and MCP
 
