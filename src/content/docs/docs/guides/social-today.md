@@ -13,7 +13,7 @@ Choose a [brand](/docs/guides/brands/), then open **X → Today**. The **X** ite
 
 ## Nothing is posted for you
 
-Outflare never posts, replies, likes or follows from this page. Every idea and every draft waits until a person says yes, and that person posts it on the channel by hand. Accounts that reply automatically end up on block lists, so this is a rule, not a setting.
+Outflare never posts, replies, likes or follows from this page by itself. Every idea and every draft waits until a person says yes, and that person posts it on the channel by hand. Accounts that reply automatically end up on block lists, so this is the rule. The one exception is [Post answers for me](#post-answers-for-me), which is off until you turn it on yourself and only answers people who wrote to you first.
 
 Text for X never carries a long dash (the em dash or the en dash), which reads as machine writing. Outflare refuses to save an idea that has one, whoever wrote it. Use a comma, a full stop or a new line.
 
@@ -67,6 +67,8 @@ Recent posts by the accounts you learn from and your competitors, from accounts 
 
 Click a row to open it on a page of its own: their whole post and its numbers on one side, your reply in a large box on the other, with the same buttons. The **Answer these** rows open the same way.
 
+For a post on X, the page also shows **The rest of their thread**, the posts the author added under it, and **What people are saying under it**, a few of the replies other people already left. Outflare reads them once from the post's public page, through your own page reading connection, so you answer the whole thread and don't repeat what has been said. **Read the thread and replies** reads the page now, and **Read it again** reads it later. Until you connect a page reading connection under **Connectors**, nothing is read, and the page says so.
+
 **Reply on X** opens the post, with the draft copied when there is one. Press **Done** when you have replied, or **Reject** to drop it.
 
 You don't have to press Done. For an account in your Playbook that is signed in, Outflare reads its replies as well as its posts. When it sees a reply under that post, from any of your brand's own accounts, it marks the idea done and keeps the reply's link. You can also paste the link yourself on the reply's page. The idea then shows what the reply got so far, and the reply is listed under [Results](/docs/guides/social-results/), **Replies to others**.
@@ -87,7 +89,17 @@ People who see a post or a reply of yours open your profile next. When the [prof
 
 Replies under your own posts, posts that mention you, and posts by other people that use a phrase you chose, newest first. A quick, useful answer to someone who replied to you, or to someone asking about the problem you solve, is worth more than another post.
 
-Each one can become an idea with a draft answer. **Approve** it, **Reject** it or change the words, then **Answer on X** copies the draft and opens the post. **Approve and answer on X** does both in one press: it approves the draft and opens X's reply box under that post with the draft filled in, so you only press Reply there. Press **Done** when you have answered. As everywhere on this page, nothing is sent for you.
+Each one can become an idea with a draft answer. **Approve** it, **Reject** it or change the words, then **Answer on X** copies the draft and opens the post. **Approve and answer on X** does both in one press: it approves the draft and opens X's reply box under that post with the draft filled in, so you only press Reply there. Press **Done** when you have answered. Nothing is sent for you unless you turn on **Post answers for me**.
+
+### Post answers for me
+
+Under **Answer these**, an X account that is signed in with your own X app has a **Post answers for me** card. It is off until you set it up. Choose how many answers a day may go out and how long to wait between two of them, then press **Turn on**: that is your approval, given once, for answers to go out from this account as replies.
+
+From then on an answer handed in for that account is posted as a reply under the reply or mention it answers, through your own X connection. Only people who wrote to the account first are answered, each of them once, and never one of your brand's own accounts. Every answer still passes your [limits on answer drafts](#limits-on-answer-drafts) and the brand's rules for writing. The card lists the last answers that went out, each with its link, and the idea is marked done.
+
+**Pause** stops it at once and **Change** sets new numbers. If X turns an answer down, the series pauses itself and the card says so, so nothing keeps trying.
+
+On Outflare Cloud, with **Draft answers for me** on, the answers drafted through the day are handed in for you, so they go out without a click. Without it, an agent or you hand each one in.
 
 ### Limits on answer drafts
 
@@ -150,7 +162,7 @@ The ideas follow the account's [mix of kinds of post](/docs/guides/social-playbo
 
 **Learning from your edits.** When you change a draft that was written for you, Outflare keeps both versions. Later drafts read how you rewrote the last ones and write more like you did.
 
-**Draft answers for me.** Choose **Mentions and replies** or **Everything read** and answer drafts are written through the day for new conversations, inside the [limits](#limits-on-answer-drafts) you set. A reply under one of your own posts gets a draft too, written with your post and the person in mind, so you can answer everyone in your threads quickly. It is off until you choose. Each draft waits for you on this page, and you post it yourself.
+**Draft answers for me.** Choose **Mentions and replies** or **Everything read** and answer drafts are written through the day for new conversations, inside the [limits](#limits-on-answer-drafts) you set. A reply under one of your own posts gets a draft too, written with your post and the person in mind, so you can answer everyone in your threads quickly. It is off until you choose. Each draft waits for you on this page, and you post it yourself, unless you turned on [Post answers for me](#post-answers-for-me) for that account.
 
 Cloud also adds seven buttons:
 
@@ -158,7 +170,7 @@ Cloud also adds seven buttons:
 - **Try another angle** gives the same subject a different starting point.
 - **Give feedback** rewrites the draft from what you say, such as "shorter" or "lead with the number". The new draft waits for your yes again, and later ideas follow what you said.
 - **Change it in one click** sits under the draft: **Stronger**, **Shorter**, **More personal**, **Different opening**, **Add an emoji** and **No emoji**. Each rewrites the draft that way, with no typing.
-- **Draft a reply** writes a short reply under a post worth replying to. The morning run drafts these for you too.
+- **Draft a reply** writes a short reply under a post worth replying to. The morning run drafts these for you too. A draft takes the rest of the thread and the replies under it into account once they are read, and the morning run writes a draft again when they arrive after it, as long as you haven't changed or approved it.
 - **Draft an answer** writes an answer to a reply, a mention or a post with one of your phrases. It adds something useful and never pitches, flatters or links.
 - **Draft the pieces** on a [launch](#launches) writes each account's piece in that person's own way, never the same words for two accounts.
 - **Redraft** sits under every reply and answer draft, beside a box. Say what should change, such as "shorter" or "friendlier", and the draft is written again. It waits for your yes again.
@@ -179,11 +191,13 @@ All of this runs on your own AI model, connected under **AI model**. Until you c
 
 - `GET` and `POST /v1/brands/{brand}/social/ideas`, `GET` and `PATCH /v1/brands/{brand}/social/ideas/{id}`
 - `GET /v1/brands/{brand}/social/reply-candidates?account_id=`
+- `POST /v1/brands/{brand}/social/posts/{post_id}/thread/read`
 - `GET /v1/brands/{brand}/social/quote-candidates?account_id=`
 - `GET /v1/brands/{brand}/social/conversations?account_id=` and `POST /v1/brands/{brand}/social/conversations/read`
 - `GET /v1/brands/{brand}/social/growth-plans/{account_id}/progress`
 - `GET /v1/brands/{brand}/social/follow-suggestions?account_id=`, `GET` and `POST /v1/brands/{brand}/social/follow-marks`, `DELETE .../follow-marks/{id}`
+- `POST /v1/brands/{brand}/social/series` with `answers: true`, `daily_limit` and `min_gap_seconds`, approved by a person, then `POST /v1/brands/{brand}/social/series/{id}/posts` with `conversation_id` and the text
 - `GET /v1/brands/{brand}/social/message-candidates?account_id=`, `GET` and `POST /v1/brands/{brand}/social/messages`, `PATCH .../messages/{id}`
 - `GET` and `POST /v1/brands/{brand}/social/launch-sets`, `GET` and `PATCH /v1/brands/{brand}/social/launch-sets/{id}`, `POST .../launch-sets/{id}/approve` (a person only), `PUT` and `DELETE .../launch-sets/{id}/pieces/{account_id}`
 
-Reading needs the scope `social.read`; changes need `social.manage`. Agents use `list_social_ideas`, `get_social_idea`, `add_social_ideas`, `update_social_idea`, `list_social_reply_candidates`, `list_social_quote_candidates`, `list_social_conversations`, `read_social_conversations`, `get_social_growth_progress`, `list_social_follow_suggestions`, `list_social_follow_marks`, `mark_social_follow`, `unmark_social_follow`, `list_social_message_candidates`, `list_social_messages`, `draft_social_message` and `update_social_message`. For launches they use `list_social_launch_sets`, `get_social_launch_set`, `create_social_launch_set`, `update_social_launch_set`, `save_social_launch_piece` and `remove_social_launch_piece`. An agent can add ideas and draft pieces and messages; only a person approves one or marks a message sent. An idea's text is checked against the brand's rules for writing, and `list_social_ideas` with `edited` gives the drafts a person rewrote, each with the text as drafted. What to read is `conversations` in the brand's growth settings. In SQL the tables are `social_ideas`, `social_conversations`, `social_follow_marks`, `social_messages`, `social_launch_sets` and `social_launch_pieces`.
+Reading needs the scope `social.read`; changes need `social.manage`. Agents use `list_social_ideas`, `get_social_idea`, `add_social_ideas`, `update_social_idea`, `list_social_reply_candidates`, `list_social_quote_candidates`, `list_social_conversations`, `read_social_conversations`, `read_social_post_thread`, `get_social_growth_progress`, `list_social_follow_suggestions`, `list_social_follow_marks`, `mark_social_follow`, `unmark_social_follow`, `list_social_message_candidates`, `list_social_messages`, `draft_social_message` and `update_social_message`. For launches they use `list_social_launch_sets`, `get_social_launch_set`, `create_social_launch_set`, `update_social_launch_set`, `save_social_launch_piece` and `remove_social_launch_piece`. An agent can add ideas and draft pieces and messages; only a person approves one or marks a message sent. An idea's text is checked against the brand's rules for writing, and `list_social_ideas` with `edited` gives the drafts a person rewrote, each with the text as drafted. What to read is `conversations` in the brand's growth settings. In SQL the tables are `social_ideas`, `social_conversations`, `social_follow_marks`, `social_messages`, `social_launch_sets` and `social_launch_pieces`.
