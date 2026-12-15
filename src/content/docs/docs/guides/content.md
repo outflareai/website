@@ -142,6 +142,28 @@ A page that is already live on your site can become a draft, so you edit, score 
 
 Only pages on your brand's own domains can be brought in, and a page has one working draft: bringing it in again opens the draft it has. When a read fails, the draft says why (the site does not let OutflareBot read it, the page did not answer, or no article was found) and you can try again. Over the API: `POST /v1/brands/{brand}/content/imports` with the page's `url`; MCP tool `import_content`.
 
+## Pages to refresh
+
+Most of a site's search traffic comes from pages that already exist. **Content**, **Pages to refresh** lists the live pages worth working on again, each with the reason and the numbers behind it. It reads what Outflare already holds: your [site pages](/docs/guides/site-pages/), your Search Console days and your [target keywords](/docs/guides/keywords/). It calls no outside service, uses no AI model and changes nothing on your site. **Check all pages again** runs it.
+
+A page is listed for one or more reasons, the strongest first:
+
+| Reason | What it means |
+| --- | --- |
+| Competing with another page | Another of your pages is after the same keyword and gets more clicks. Suggested: merge it into that page. |
+| Losing clicks | Fewer clicks from Google in the last 28 days than in the 28 before. |
+| Just off page one | The search it is shown for most ranks just below the first page. |
+| Out of date | Not changed in a long time and still visited. |
+| No traffic | An old post Google hardly shows and nobody clicks. Suggested: retire it and redirect its address. |
+
+Every row shows what was measured at the last check. Nothing is an estimate: a row never says what a refresh would be worth. Until Search Console is connected to the brand nothing can be measured, so nothing is listed ([Connectors](/docs/integrations/connectors/)).
+
+Each row has a suggested action: refresh, merge, or retire and redirect. It is a suggestion you confirm, change or dismiss. **Start** [brings the live page in](#bring-a-live-page-in) as a draft for a refresh or a merge, so you score, rewrite and approve it like any page; for a page to retire, no draft is made. **Start the top 5** does it for the strongest suggestions at once. A page being worked on moves to **Being refreshed**, and the next check marks it **Refreshed** once the live page has changed or gone. A refreshed page is left alone for a while before it can be suggested again, and what you dismiss stays dismissed.
+
+The limits are your brand's own, under `refresh` in the content settings, each with a default: `decline_percent` (30) and `decline_min_clicks` (50) for losing clicks, `near_from` (8), `near_to` (20) and `near_min_impressions` (100) for just off page one, `stale_days` (365) and `stale_min_clicks` (10) for out of date, `quiet_days` (180) for no traffic, and `settle_days` (90) before a refreshed page can come back.
+
+Over the API: `GET /v1/brands/{brand}/content/refreshes`, `POST .../content/refreshes/checks`, `GET` and `PATCH .../content/refreshes/{id}` (with `action`, `state` or `note`) and `POST .../content/refreshes/{id}/start`. MCP tools: `list_content_refreshes`, `get_content_refresh`, `check_content_refreshes`, `update_content_refresh` and `start_content_refresh`.
+
 ## What your site already has
 
 Two pages that go after the same search split it between them, and a page nobody links to is hard to find. So a draft shows **On your site already**, read from your [site pages](/docs/guides/site-pages/) and their [target keywords](/docs/guides/keywords/):
