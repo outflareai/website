@@ -95,6 +95,7 @@ Fields a page doesn't have are left out.
 | `seo` | `meta_title`, `meta_description`, `primary_keyword`, `secondary_keywords`, `intent`, `robots`, `canonical`, Open Graph fields and `schema` (JSON-LD). |
 | `links` | `internal` links to other pages on your site, `external` links (sources), and `add_links_from`: existing pages that should link to this one, with the text the link goes after. |
 | `media` | Images, each with a `url`, `role` (featured, inline, social), `alt`, `caption`, size, `filename` and `credit`. Copy them onto your own storage. |
+| `author`, `reviewer` | Who wrote the page and who checked it, each with `name`, `job_title`, `bio`, `expertise`, `url` (their author page on your site) and `same_as` (their public profiles). Enough to print a byline and the page's author markup. See [Authors](#authors). |
 | `brief` | `goal`, `opportunity` (why the page exists), `measure`, `check_before_live`, `overlaps` (your pages competing for the same search, and what to do) and `redirects`. |
 | `review`, `callback` | Who approved it and when, and the path and scope to report the live address to. |
 
@@ -155,6 +156,20 @@ No AI model and no paid connection is used for this, so it costs nothing. Pages 
 A docs page and a landing page are not written the same way. In the content settings, **How each page type is written** holds a style for each of your page types, in your own words: who reads it, how technical it is, what to leave out. Each type shows a suggestion you can take with one click and then edit. One page can carry a style of its own in its brief, which wins over its type's.
 
 Whoever writes the page, a person or an agent, reads the style from there. <span class="pill cloud">Outflare Cloud</span> On Outflare Cloud the content writer follows it when it writes a draft, fixes one and writes its changes. Over the API: `page_types.<type>.writing_style` in the content settings and `brief.writing_style` on a page.
+
+## Authors
+
+A page is easier to trust when it says who wrote it and why that person knows the subject. **Content**, **Authors** is the list of people your brand's pages are written and reviewed by.
+
+- **An author is a real person.** Each one is a person from your company's team directory, so a name and a job title are kept in one place. Someone who is not on the team, such as a guest expert or a freelancer, is added to the directory first. There is no way to make an author up, and an agent writing for your brand never invents one, a credential or a profile.
+- **What you say about them**: a short bio, why readers can trust them on what they write about (experience, training, work), their author page on your site, their public profiles elsewhere, and the topics they write about.
+- **They agreed to it.** No page can name an author until someone confirms the person agreed to be named on your brand's pages. When that is taken back, no new page can name them and the drafts that named them no longer do. A page that is approved or live keeps its text: a person takes the name off the site.
+
+A draft shows **Who wrote it**, with a place for the author and for a reviewer. Outflare suggests who could write the page: the authors whose topics the draft's title, keywords or tags name, the closest first. It is a suggestion you confirm or change, it reads only what your brand wrote, and it costs nothing.
+
+An approved page reaches your site with its `author` and `reviewer` ([What the webhook carries](#what-the-webhook-carries)). Author markup helps a search engine tell which person is meant; it is not a way to rank higher. One [content rule](#content-rules) goes with the list, "The page says who wrote it": a suggestion, and only asked once your brand has an author who agreed.
+
+Over the API: `GET` and `POST /v1/brands/{brand}/content/authors`, then `GET`, `PATCH` and `DELETE .../content/authors/{id}`; `GET .../content/authors/suggestions?content_id=` for the suggestion; `author_id` and `reviewer_id` when you create or update a page, refused while the author has not agreed. Removing an author leaves the person in the directory, and the pages that named them name nobody. MCP tools: `list_content_authors`, `get_content_author`, `suggest_content_authors`, `add_content_author`, `update_content_author` and `remove_content_author`.
 
 ## Content rules
 
