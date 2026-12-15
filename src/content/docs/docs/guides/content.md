@@ -95,8 +95,97 @@ Fields a page doesn't have are left out.
 | `seo` | `meta_title`, `meta_description`, `primary_keyword`, `secondary_keywords`, `intent`, `robots`, `canonical`, Open Graph fields and `schema` (JSON-LD). |
 | `links` | `internal` links to other pages on your site, `external` links (sources), and `add_links_from`: existing pages that should link to this one, with the text the link goes after. |
 | `media` | Images, each with a `url`, `role` (featured, inline, social), `alt`, `caption`, size, `filename` and `credit`. Copy them onto your own storage. |
+| `author`, `reviewer` | Who wrote the page and who checked it, each with `name`, `job_title`, `bio`, `expertise`, `url` (their author page on your site) and `same_as` (their public profiles). Enough to print a byline and the page's author markup. See [Authors](#authors). |
 | `brief` | `goal`, `opportunity` (why the page exists), `measure`, `check_before_live`, `overlaps` (your pages competing for the same search, and what to do) and `redirects`. |
 | `review`, `callback` | Who approved it and when, and the path and scope to report the live address to. |
+
+## Score a draft
+
+A draft score says how a draft compares with the pages that rank for the search it is written for, and exactly what it lacks. It is a writing aid, not a prediction: a high score means the draft covers what readers of those pages get, says something of its own and names where its figures come from. It does not mean the page will rank.
+
+Open a draft under **Content**. The first time, the **Draft** tab asks for the search and the country, shows what reading that results page costs on your own search connection, reads the pages, and scores the draft on your own AI model. The feature stays off until both are connected ([Connectors](/docs/integrations/connectors/)).
+
+The score has six parts, each shown as a count you can open to see every item it looked for:
+
+| Part | What it looks for |
+| --- | --- |
+| Covers what ranking pages cover | The topics two or more of the ranking pages explain. What only one page says is not asked of you. |
+| Says something new | Points only your draft makes: your own numbers, tests, experience or a reasoned opinion. |
+| Facts have a source | Each figure a careful reader would want a source for, and whether the text names one. |
+| Answers what ranking pages answer | The questions those pages answer. |
+| Follows your wording rules | The words your brand never writes. |
+| Keeps your content rules | The [content rules](#content-rules) a program can check, such as a title and a search description of a sensible length. |
+
+Repeating a word does not raise the score: it counts what a reader gets. The number runs from 0 to 100, and a draft is called ready from 85. A content rule you hold as a must stops a draft from being ready while it is broken, whatever the number: the score says so, and marks the rule "Must fix". You change that, how many points of its own a draft should make and how much each part weighs under `score` in the content settings.
+
+The **Ranking pages** tab lists the pages your draft is measured against. Articles and lists count to start with; shop pages, forum threads, videos and tools rank for another reason and are left out. Tick a page to count it in or leave it out, then score the draft again. Below it, each topic and question shows how many of the pages carry it and whether your draft has it.
+
+**New page** takes a title and a search, reads the results page and makes the page with a brief from what the ranking pages share.
+
+Over the API: `POST /v1/brands/{brand}/content/scores` with a `content_id` and, the first time, a `comparison_id`; `GET /v1/brands/{brand}/content/scores?content_id=` lists a page's scores. MCP tools: `score_content`, `list_content_scores` and `choose_comparison_pages`.
+
+### Changes written for you
+
+<span class="pill cloud">Outflare Cloud</span> On Outflare Cloud the agent writes the changes that would raise the score, on your own AI model, and shows each one in the draft where it would go, with its reason: a new part the ranking pages cover and yours does not, a figure given its source, a word your brand never writes replaced. The top of the page says where the draft stands and where it would stand with the changes.
+
+- **Approve** puts one change on the page as your own edit. **Approve all** takes every change at once.
+- **Reject** asks for a reason.
+- What only you can say is asked, never made up: the agent writes the question, and your answer is the text that goes in.
+
+Nothing is published by any of this: the page is still a draft, and approving it works as before. Once every change is decided, the draft is scored again.
+
+**New page** on Outflare Cloud takes one sentence about the page. The agent picks the search to aim for, which you can change, then reads the ranking pages, writes the brief and a first draft, scores it and writes its changes. Keep the page open while it works.
+
+## Bring a live page in
+
+A page that is already live on your site can become a draft, so you edit, score and check it like one written in Outflare. On **New page**, paste the page's address. Outflare reads the page once, obeying robots.txt, and keeps the article (headings, paragraphs, lists, tables, links and images) without the menus and footers around it. The page on your site is not changed.
+
+Only pages on your brand's own domains can be brought in, and a page has one working draft: bringing it in again opens the draft it has. When a read fails, the draft says why (the site does not let OutflareBot read it, the page did not answer, or no article was found) and you can try again. Over the API: `POST /v1/brands/{brand}/content/imports` with the page's `url`; MCP tool `import_content`.
+
+## What your site already has
+
+Two pages that go after the same search split it between them, and a page nobody links to is hard to find. So a draft shows **On your site already**, read from your [site pages](/docs/guides/site-pages/) and their [target keywords](/docs/guides/keywords/):
+
+- **Pages after the same keyword**: your live pages and other drafts whose main or secondary keyword is this draft's, so you can change the keyword, merge the two or carry on knowingly. Singular and plural count as one keyword.
+- **Pages you could link to**: your pages the text already names, by their keyword or their title, and whether the text links to them yet. **Add link** puts the link on those words; nothing is saved until you save the draft.
+
+No AI model and no paid connection is used for this, so it costs nothing. Pages that are gone or kept out of search are left out. Over the API: `GET /v1/brands/{brand}/content/site-context?content_id=`; MCP tool `get_content_site_context`.
+
+## Writing styles
+
+A docs page and a landing page are not written the same way. In the content settings, **How each page type is written** holds a style for each of your page types, in your own words: who reads it, how technical it is, what to leave out. Each type shows a suggestion you can take with one click and then edit. One page can carry a style of its own in its brief, which wins over its type's.
+
+Whoever writes the page, a person or an agent, reads the style from there. <span class="pill cloud">Outflare Cloud</span> On Outflare Cloud the content writer follows it when it writes a draft, fixes one and writes its changes. Over the API: `page_types.<type>.writing_style` in the content settings and `brief.writing_style` on a page.
+
+## Authors
+
+A page is easier to trust when it says who wrote it and why that person knows the subject. **Content**, **Authors** is the list of people your brand's pages are written and reviewed by.
+
+- **An author is a real person.** Each one is a person from your company's team directory, so a name and a job title are kept in one place. Someone who is not on the team, such as a guest expert or a freelancer, is added to the directory first. There is no way to make an author up, and an agent writing for your brand never invents one, a credential or a profile.
+- **What you say about them**: a short bio, why readers can trust them on what they write about (experience, training, work), their author page on your site, their public profiles elsewhere, and the topics they write about.
+- **They agreed to it.** No page can name an author until someone confirms the person agreed to be named on your brand's pages. When that is taken back, no new page can name them and the drafts that named them no longer do. A page that is approved or live keeps its text: a person takes the name off the site.
+
+A draft shows **Who wrote it**, with a place for the author and for a reviewer. Outflare suggests who could write the page: the authors whose topics the draft's title, keywords or tags name, the closest first. It is a suggestion you confirm or change, it reads only what your brand wrote, and it costs nothing.
+
+An approved page reaches your site with its `author` and `reviewer` ([What the webhook carries](#what-the-webhook-carries)). Author markup helps a search engine tell which person is meant; it is not a way to rank higher. One [content rule](#content-rules) goes with the list, "The page says who wrote it": a suggestion, and only asked once your brand has an author who agreed.
+
+Over the API: `GET` and `POST /v1/brands/{brand}/content/authors`, then `GET`, `PATCH` and `DELETE .../content/authors/{id}`; `GET .../content/authors/suggestions?content_id=` for the suggestion; `author_id` and `reviewer_id` when you create or update a page, refused while the author has not agreed. Removing an author leaves the person in the directory, and the pages that named them name nobody. MCP tools: `list_content_authors`, `get_content_author`, `suggest_content_authors`, `add_content_author`, `update_content_author` and `remove_content_author`.
+
+## Content rules
+
+**Content**, **Rules** is the one list of on-page rules your pages are checked against, so whatever writes a page and whatever checks it never disagree. Each rule shows:
+
+- **How firm it is**: *Must* (the page is not ready while it is broken), *Suggestion* (a person confirms or leaves it) or *Never* (something a page must not do).
+- **Who checks it**: a program that reads the text, your own AI model, or a person.
+- **What backs it**: the search engine's own documentation, a controlled test, agreement among practitioners, or an opinion, with a link to the source, the day the source was last updated and the day the rule was last compared with it.
+
+You start with rules Google documents itself: a title that says what the page is about, the keyword in the title once and not as a list of terms, one main heading, a search description, link text that describes where it leads, alt text on images, and no lists or unnatural repeats of keywords. None of them counts words, headings or how often a term appears. Google's documentation says those do not matter, and chasing them is how pages end up stuffed.
+
+Switch a rule off, hold it more or less firmly, or add a rule of your own with the question that says whether a page keeps it. Changes are saved together. Over the API: `GET` and `PUT /v1/brands/{brand}/content/rules`, and `GET /v1/brands/{brand}/content/rules/findings?content_id=` to read a draft against every rule. MCP tools: `list_content_rules`, `check_content_rules`, `set_content_rule` and `remove_content_rule`.
+
+### Researched rules, kept current
+
+<span class="pill cloud">Outflare Cloud</span> On Outflare Cloud the list also carries rules from our own research into what search engines document and what controlled tests show, each with its source and how well it is backed. Outflare reads those sources again every day. When one changes, the rule is marked **Source changed** so you know it is being reviewed; a rule is never rewritten on its own.
 
 ## Over the API and MCP
 
