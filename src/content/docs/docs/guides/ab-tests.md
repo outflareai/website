@@ -96,7 +96,7 @@ Open each version, then mark it **Looks right** or **Broken**, with a note if so
 
 ## How long it will take
 
-Before you start, the test shows how long it's likely to take on your real traffic. It reads the last 28 days of visits (on the page the test changes, if you name one) and how those visitors did on the goal. Then it shows how many visitors each version needs, and how many weeks that is, if your change truly moves the goal by 5%, 10%, 25% or 50%. It also says the smallest change it can find in 4 and in 8 weeks, and warns you when the test is unlikely to finish within 8 weeks.
+Before you start, the test shows how long it's likely to take on your real traffic. It reads the last 28 days of visits (on the pages the test runs on) and how those visitors did on the goal. Then it shows how many visitors each version needs, and how many weeks that is, if your change truly moves the goal by 5%, 10%, 25% or 50%. It also says the smallest change it can find in 4 and in 8 weeks, and warns you when the test is unlikely to finish within 8 weeks.
 
 Small sites can only find big changes. At 2,000 visitors a week per version and a 4% sign-up rate, a 25% lift takes about four weeks; a 10% lift takes over half a year. Revenue varies more from visitor to visitor than a yes or no, so a revenue goal usually needs more visitors than the sign-ups behind it, and each extra version needs more visitors too. These are typical times: half of tests finish sooner, half later.
 
@@ -161,6 +161,26 @@ A test can watch up to five **guardrails**: things a winner mustn't hurt, such a
 ## Alerts
 
 Outflare checks each running test every few hours and raises an [alert](/docs/guides/alerts/), once, when it becomes safe to stop, when its split breaks, and when a version clearly hurts a guardrail. Alerts go to owners and admins by email or Slack. Outflare only tells you: ending a test and shipping the winner stay yours.
+
+## Follow a running test
+
+A running test's Overview is made to be read at a glance:
+
+- **Versions have letters.** A is always today's page, then B, C and so on, each with a line saying what it changes and the same colour in the chart and the table.
+- **How long is left.** A progress card says which day the test is on, how many visitors each version has of the number it needs, and about how many days are left at the traffic it really gets. It warns when that traffic is far below what the test was planned with.
+- **One chart.** Every version's rate day by day, or its difference from A. Hover over a day and a card names every line.
+- **Plain statuses.** Each version says too early, too close to call, probably better or worse, or better or worse than A, and a range that is still too wide to mean anything says so instead of showing numbers.
+
+## Stop one version
+
+When a test has several versions and one is clearly behind, choose **Stop showing** on its row. The others then get its visitors and the test finishes sooner.
+
+Changing who sees what in the middle of a test usually spoils its results. Stopping a version here doesn't:
+
+- New visitors who would have seen the stopped version are shared between the versions still shown, in the proportions those already have. Nobody who has another version moves, so comparing the remaining versions stays fair.
+- The stopped version's results stay on the page as they stood when you stopped it. It can't win.
+- People who had seen it see one of the others from then on, and still count only for the stopped version.
+- A stop can't be undone within the test. You can't stop today's page or the last version against it: end the test instead.
 
 ## Ship, freeze, duplicate
 
