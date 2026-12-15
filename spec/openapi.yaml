@@ -18390,6 +18390,141 @@ paths:
         "202": { $ref: "#/components/responses/MissionHeld" }
         "404": { $ref: "#/components/responses/Error" }
         default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/content/refreshes:
+    parameters: [{ $ref: "#/components/parameters/BrandID" }]
+    get:
+      operationId: listContentRefreshes
+      x-outflare-access: { scope: content.read, brand: true }
+      summary: List the brand's pages worth refreshing
+      description: |
+        Scope: content.read. The live pages of the brand's site that are
+        worth working on again (docs/content.md, "Pages to refresh"), the
+        ones with the most clicks at stake first. Each has the reasons,
+        the numbers measured behind them (`proof`), `why` in plain words
+        and a suggested way to deal with it. `summary` counts the list by
+        state, and the suggested pages by reason; `top` is the five
+        suggested pages to refresh first. The list is as fresh as its last
+        check (`checked_at`): run one with checkContentRefreshes.
+      tags: [content]
+      parameters:
+        - { name: state, in: query, schema: { type: string, enum: [suggested, in_progress, refreshed, dismissed] } }
+        - { name: reason, in: query, schema: { type: string, enum: [competing, losing_clicks, near_page_one, out_of_date, no_traffic] } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 1000, default: 200 } }
+      responses:
+        "200":
+          description: The pages.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ContentRefreshList" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/content/refreshes/checks:
+    parameters: [{ $ref: "#/components/parameters/BrandID" }]
+    post:
+      operationId: checkContentRefreshes
+      x-outflare-access: { scope: content.manage, brand: true }
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      summary: Check all of the brand's pages again
+      description: |
+        Scope: content.manage. Reads what is already stored (the page
+        list, the Search Console days, the page targets) and brings the
+        list up to date: pages newly worth refreshing are added, the
+        numbers of the ones already listed are renewed, a suggestion with
+        no reason left is taken off, and work in progress whose live page
+        changed since it started is marked refreshed. What a person
+        decided stays. It calls no outside service and changes nothing on
+        the site. Answers the suggested pages, with `check` saying what
+        the check did. The limits it goes by are the brand's content
+        settings, `refresh`.
+      tags: [content]
+      responses:
+        "200":
+          description: The suggested pages after the check.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ContentRefreshList" }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        "404": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/content/refreshes/{id}:
+    parameters:
+      - { $ref: "#/components/parameters/BrandID" }
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getContentRefresh
+      x-outflare-access: { scope: content.read, brand: true }
+      summary: Read one page worth refreshing
+      description: "Scope: content.read."
+      tags: [content]
+      responses:
+        "200":
+          description: The page.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ContentRefresh" }
+        "404": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+    patch:
+      operationId: updateContentRefresh
+      x-outflare-access: { scope: content.manage, brand: true }
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      summary: Change what to do with a page, dismiss it or mark it done
+      description: |
+        Scope: content.manage. `action` replaces the suggestion with a
+        person's choice; `leave` (leave the page as it is) also dismisses
+        it. `state` is `dismissed`, `suggested` to bring a dismissed page
+        back, or `refreshed` to mark work in progress as done. Starting
+        the work is its own call (startContentRefresh).
+      tags: [content]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                action: { type: string, enum: [refresh, merge, retire, leave] }
+                state: { type: string, enum: [suggested, refreshed, dismissed] }
+                note: { type: string, maxLength: 500, description: "Why, in a few words." }
+      responses:
+        "200":
+          description: The page as it is now.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ContentRefresh" }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/content/refreshes/{id}/start:
+    parameters:
+      - { $ref: "#/components/parameters/BrandID" }
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: startContentRefresh
+      x-outflare-access: { scope: content.manage, brand: true }
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      summary: Start the work on a suggested page
+      description: |
+        Scope: content.manage. To refresh or merge, the live page is
+        brought in as a draft (`content_id`; its text is read in the
+        background, as with importContent) so it can be scored and
+        rewritten. To retire, nothing is made: the page waits until it is
+        gone from the site or someone marks it done. Nothing changes on
+        the site. Only a suggested page can be started.
+      tags: [content]
+      responses:
+        "200":
+          description: The page, now in progress.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ContentRefresh" }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
   /v1/brands/{brand}/content/opportunities/refresh:
     parameters: [{ $ref: "#/components/parameters/BrandID" }]
     post:
@@ -18540,6 +18675,7 @@ paths:
                   description: "The brand's wording rules, the whole list, replacing the one before. Outflare checks every item against them as the check kind `wording`."
                   items: { $ref: "#/components/schemas/WordingRule" }
                 score: { $ref: "#/components/schemas/ContentScoreRules" }
+                refresh: { $ref: "#/components/schemas/ContentRefreshRules" }
                 models:
                   type: object
                   description: "The AI models for the brand's content, by role: writer, or the kind of a check (review, ai_likeness...). A check's model may not be on the writer's provider, nor on the provider of a check it is kept apart from. A role sent as null has no model of its own."
@@ -102119,6 +102255,79 @@ components:
         created_by: { type: [string, "null"] }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
+    ContentRefresh:
+      type: object
+      description: A live page of the brand's site that is worth working on again.
+      required: [id, site_id, url, title, kind, reasons, why, proof, suggested, action, action_chosen, state, priority, content_id, note, checked_at, started_at, done_at, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        site_id: { type: string, format: uuid }
+        url: { type: string, description: "The page's full address." }
+        title: { type: string, description: "From the page list; empty when the page is gone from it." }
+        kind: { type: string, description: "What the page is, from the page list." }
+        reasons:
+          type: array
+          description: "Why now, the strongest first. competing: another of the brand's pages is after the same keyword and gets more clicks. losing_clicks: fewer clicks than the 28 days before. near_page_one: its biggest search ranks just off page one. out_of_date: not changed in a long time and still visited. no_traffic: an old post Google hardly shows."
+          items: { type: string, enum: [competing, losing_clicks, near_page_one, out_of_date, no_traffic] }
+        why: { type: string, description: "The strongest reason in plain words, with the numbers measured." }
+        proof: { $ref: "#/components/schemas/ContentRefreshProof" }
+        suggested: { type: string, enum: [refresh, merge, retire], description: "What the check suggests." }
+        action: { type: string, enum: [refresh, merge, retire, leave], description: "What stands: the person's choice when they made one, else the suggestion." }
+        action_chosen: { type: boolean, description: "A person chose the action; false while it is the suggestion." }
+        state: { type: string, enum: [suggested, in_progress, refreshed, dismissed] }
+        priority: { type: integer, description: "Clicks at stake, measured; the list is sorted by it." }
+        content_id: { type: [string, "null"], format: uuid, description: "The draft the page was brought in as when the work started." }
+        note: { type: string }
+        checked_at: { type: string, format: date-time }
+        started_at: { type: [string, "null"], format: date-time }
+        done_at: { type: [string, "null"], format: date-time }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    ContentRefreshProof:
+      type: object
+      description: What was measured for the page at the last check. Nothing in it is an estimate.
+      required: [clicks, previous_clicks, impressions, position, changed_at]
+      properties:
+        clicks: { type: integer, description: "Clicks from Google in the last 28 stored Search Console days." }
+        previous_clicks: { type: [integer, "null"], description: "Clicks in the 28 days before; null when those days are not stored." }
+        impressions: { type: integer }
+        query: { type: string, description: "The search the page was shown for most." }
+        position: { type: [number, "null"], description: "Where the page ranked for it, on average." }
+        query_impressions: { type: integer }
+        changed_at: { type: [string, "null"], format: date-time, description: "When the page last changed, as far as the page or a crawl says." }
+        to: { type: string, description: "The newest stored Search Console day, YYYY-MM-DD." }
+        keyword: { type: string, description: "competing: the keyword both pages are after." }
+        other_url: { type: string, description: "competing: the other page." }
+    ContentRefreshRules:
+      type: object
+      description: "What counts as a page worth refreshing. A value left out, or 0, gets its default."
+      properties:
+        decline_percent: { type: integer, minimum: 0, maximum: 95, default: 30, description: "Losing clicks: at least this share fewer than the 28 days before." }
+        decline_min_clicks: { type: integer, minimum: 0, maximum: 100000, default: 50, description: "Losing clicks: with at least this many clicks in the 28 days before." }
+        near_from: { type: integer, minimum: 0, maximum: 99, default: 8, description: "Just off page one: ranks from here." }
+        near_to: { type: integer, minimum: 0, maximum: 100, default: 20, description: "Just off page one: to here." }
+        near_min_impressions: { type: integer, minimum: 0, maximum: 1000000, default: 100, description: "Just off page one: shown at least this often in 28 days." }
+        stale_days: { type: integer, minimum: 0, maximum: 3650, default: 365, description: "Out of date: not changed for this many days." }
+        stale_min_clicks: { type: integer, minimum: 0, maximum: 100000, default: 10, description: "Out of date: and still got this many clicks in 28 days." }
+        quiet_days: { type: integer, minimum: 0, maximum: 3650, default: 180, description: "No traffic: a post older than this many days." }
+        settle_days: { type: integer, minimum: 0, maximum: 730, default: 90, description: "A refreshed page is left alone this long before it can be suggested again." }
+    ContentRefreshList:
+      type: object
+      required: [data, summary, checked_at, search_data, top, rules]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/ContentRefresh" } }
+        summary:
+          type: object
+          description: "How many pages are in each state, and how many suggested pages have each reason."
+          additionalProperties: { type: integer }
+        checked_at: { type: [string, "null"], format: date-time, description: "When the list was last checked; null when it never was." }
+        search_data: { type: boolean, description: "Whether the brand has Search Console days stored. Without them nothing can be measured, and nothing is suggested." }
+        top: { type: array, items: { type: string, format: uuid }, description: "The suggested pages to refresh first, at most five." }
+        rules: { $ref: "#/components/schemas/ContentRefreshRules" }
+        check:
+          type: object
+          description: "Only after a check: pages read, found worth refreshing, suggestions removed and work marked refreshed."
+          additionalProperties: { type: integer }
     ContentAuthor:
       type: object
       description: A person the brand's pages are written or reviewed by.
@@ -102255,8 +102464,9 @@ components:
               reason: { type: string }
     ContentSettings:
       type: object
-      required: [languages, default_language, default_language_in_path, page_types, opportunity_rules, checks, models, wording_rules, score, updated_at]
+      required: [languages, default_language, default_language_in_path, page_types, opportunity_rules, checks, models, wording_rules, score, refresh, updated_at]
       properties:
+        refresh: { $ref: "#/components/schemas/ContentRefreshRules" }
         score: { $ref: "#/components/schemas/ContentScoreRules" }
         languages: { type: array, items: { type: string }, example: [en, pt-BR], description: "The languages the brand's site is written in. Empty: any language." }
         default_language: { type: string, example: en, description: "The language of a new item whose writer names none, or empty." }
