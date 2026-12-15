@@ -13,7 +13,7 @@ Choose a [brand](/docs/guides/brands/), then open **X → Today**. The **X** ite
 
 ## Nothing is posted for you
 
-Outflare never posts, replies, likes or follows from this page by itself. Every idea and every draft waits until a person says yes, and that person posts it on the channel by hand. Accounts that reply automatically end up on block lists, so this is the rule. The one exception is [Post answers for me](#post-answers-for-me), which is off until you turn it on yourself and only answers people who wrote to you first.
+Outflare never posts, replies, likes or follows from this page by itself. Every idea and every draft waits until a person says yes, and that person posts it on the channel by hand. Accounts that reply automatically end up on block lists, so this is the rule. The one exception is [Post answers for me](#post-answers-for-me), which is off until you turn it on yourself and only answers people who wrote to you first. A reply under someone else's post can also go out through [a browser you signed in](#post-a-reply-through-your-own-browser), and only after you approved that one reply.
 
 Text for X never carries a long dash (the em dash or the en dash), which reads as machine writing. Outflare refuses to save an idea that has one, whoever wrote it. Use a comma, a full stop or a new line.
 
@@ -72,6 +72,25 @@ For a post on X, the page also shows **The rest of their thread**, the posts the
 **Reply on X** opens the post, with the draft copied when there is one. Press **Done** when you have replied, or **Reject** to drop it.
 
 You don't have to press Done. For an account in your Playbook that is signed in, Outflare reads its replies as well as its posts. When it sees a reply under that post, from any of your brand's own accounts, it marks the idea done and keeps the reply's link. You can also paste the link yourself on the reply's page. The idea then shows what the reply got so far, and the reply is listed under [Results](/docs/guides/social-results/), **Replies to others**.
+
+### Post a reply through your own browser
+
+Under someone else's post, X takes a reply from an app only when that post's author mentioned or quoted your account. Every other reply has to come from a person in a browser. So an X account can have a browser of its own, which you sign in once and which then posts the replies you approve.
+
+It runs on your own connection: the Geonode connector with an Interact key, which keeps browser profiles. Until that is connected under **Connectors**, the card says which connection to add and nothing else happens.
+
+1. Above **Reply to these**, the **Browser for replies** card has **Connect a browser**. Press it and a browser starts at your connection on X's sign-in page.
+2. **Open the browser** shows it live in a new tab. Sign in there as the account, as you would at home, with your two-step code if you use one. Outflare never sees, asks for or stores the password or the cookies. They stay with your connection.
+3. Back on Today, press **I signed in, check it**. Outflare looks whether the browser shows the account, then closes it so your connection keeps the sign-in.
+
+Once the browser is signed in, a reply's page has **Approve and post for me**. It approves that draft as you and hands it to the browser, which opens the post, types the reply at a person's pace and presses Reply. The page then shows the link to your reply and the idea is done. Each reply needs its own approval from a signed-in person, passes your brand's rules for social writing, and is text alone. API tokens and agents cannot connect, sign in or approve.
+
+- **Limits.** Each browser posts at most 5 replies a day and waits at least 20 minutes between two, until you change them with **Change** (at most 20 a day). A reply approved sooner waits its turn. One post gets one reply from an account, and one author gets one reply a day this way.
+- **It stops rather than push on.** If the browser meets X's sign-in page, a check that you are human, an account notice or a page that does not look as expected, or your reply does not show after it was sent, the visit ends. The reply is marked **Not posted for you** with the reason, and the browser is stopped until you press **Sign in again**. Outflare never answers a challenge and never tries another way round one.
+- **Recording.** Each posting visit is recorded at your connection. **Watch the recording** on the reply opens it for as long as the connection keeps it.
+- **Costs.** The browser runs on your own connection and counts against the usage limit you set on it.
+
+**Remove** on the card forgets the browser and its sign-in at your connection.
 
 ## Quote a teammate's post
 
@@ -192,6 +211,7 @@ All of this runs on your own AI model, connected under **AI model**. Until you c
 - `GET` and `POST /v1/brands/{brand}/social/ideas`, `GET` and `PATCH /v1/brands/{brand}/social/ideas/{id}`
 - `GET /v1/brands/{brand}/social/reply-candidates?account_id=`
 - `POST /v1/brands/{brand}/social/posts/{post_id}/thread/read`
+- `GET` and `POST /v1/brands/{brand}/browser-profiles`, `GET`, `PATCH` and `DELETE .../browser-profiles/{id}`, `POST .../{id}/sign-in`, `GET .../{id}/view`, `POST .../{id}/check` (a person only, except reading), then `POST /v1/brands/{brand}/social/publications` with `reply_to_post_id` and `POST .../publications/{id}/approve` by a person; `GET .../publications/{id}/recording`
 - `GET /v1/brands/{brand}/social/quote-candidates?account_id=`
 - `GET /v1/brands/{brand}/social/conversations?account_id=` and `POST /v1/brands/{brand}/social/conversations/read`
 - `GET /v1/brands/{brand}/social/growth-plans/{account_id}/progress`
@@ -200,4 +220,4 @@ All of this runs on your own AI model, connected under **AI model**. Until you c
 - `GET /v1/brands/{brand}/social/message-candidates?account_id=`, `GET` and `POST /v1/brands/{brand}/social/messages`, `PATCH .../messages/{id}`
 - `GET` and `POST /v1/brands/{brand}/social/launch-sets`, `GET` and `PATCH /v1/brands/{brand}/social/launch-sets/{id}`, `POST .../launch-sets/{id}/approve` (a person only), `PUT` and `DELETE .../launch-sets/{id}/pieces/{account_id}`
 
-Reading needs the scope `social.read`; changes need `social.manage`. Agents use `list_social_ideas`, `get_social_idea`, `add_social_ideas`, `update_social_idea`, `list_social_reply_candidates`, `list_social_quote_candidates`, `list_social_conversations`, `read_social_conversations`, `read_social_post_thread`, `get_social_growth_progress`, `list_social_follow_suggestions`, `list_social_follow_marks`, `mark_social_follow`, `unmark_social_follow`, `list_social_message_candidates`, `list_social_messages`, `draft_social_message` and `update_social_message`. For launches they use `list_social_launch_sets`, `get_social_launch_set`, `create_social_launch_set`, `update_social_launch_set`, `save_social_launch_piece` and `remove_social_launch_piece`. An agent can add ideas and draft pieces and messages; only a person approves one or marks a message sent. An idea's text is checked against the brand's rules for writing, and `list_social_ideas` with `edited` gives the drafts a person rewrote, each with the text as drafted. What to read is `conversations` in the brand's growth settings. In SQL the tables are `social_ideas`, `social_conversations`, `social_follow_marks`, `social_messages`, `social_launch_sets` and `social_launch_pieces`.
+Reading needs the scope `social.read`; changes need `social.manage`. Agents use `list_social_ideas`, `get_social_idea`, `add_social_ideas`, `update_social_idea`, `list_social_reply_candidates`, `list_social_quote_candidates`, `list_social_conversations`, `read_social_conversations`, `read_social_post_thread`, `get_social_growth_progress`, `list_social_follow_suggestions`, `list_social_follow_marks`, `mark_social_follow`, `unmark_social_follow`, `list_social_message_candidates`, `list_social_messages`, `draft_social_message` and `update_social_message`. `list_browser_profiles` lists the browsers for replies and whether each is signed in (scope `integrations.read`). For launches they use `list_social_launch_sets`, `get_social_launch_set`, `create_social_launch_set`, `update_social_launch_set`, `save_social_launch_piece` and `remove_social_launch_piece`. An agent can add ideas and draft pieces and messages; only a person approves one or marks a message sent. An idea's text is checked against the brand's rules for writing, and `list_social_ideas` with `edited` gives the drafts a person rewrote, each with the text as drafted. What to read is `conversations` in the brand's growth settings. In SQL the tables are `social_ideas`, `social_conversations`, `social_follow_marks`, `social_messages`, `social_launch_sets`, `social_launch_pieces` and `browser_profiles`.
