@@ -19236,6 +19236,206 @@ paths:
         "409": { $ref: "#/components/responses/Error" }
         "202": { $ref: "#/components/responses/MissionHeld" }
         default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/browser-profiles:
+    parameters: [{ $ref: "#/components/parameters/BrandID" }]
+    get:
+      operationId: listBrandBrowserProfiles
+      x-outflare-access: { scope: integrations.read, brand: true }
+      summary: List the brand's signed-in browsers
+      description: |
+        Scope: integrations.read. A browser profile is a browser at one of
+        the workspace's own connections that a person signed in to a site
+        by hand, kept signed in between visits. No password, cookie or
+        browser address is ever returned. account_id keeps one account's.
+      tags: [connectors]
+      parameters:
+        - { name: account_id, in: query, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: The profiles.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/BrowserProfile" } }
+        "400": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createBrandBrowserProfile
+      x-outflare-access: { scope: integrations.manage, brand: true }
+      summary: Open a browser to sign one of the brand's accounts in
+      description: |
+        Scope: integrations.manage, and only a signed-in person: API tokens
+        and agents get 403. Starts a browser at the workspace's own
+        connection that keeps browser profiles (409 `connector_needed`
+        without one), on the site's sign-in page. The profile is `opening`,
+        then `waiting`: the person opens its live view, signs in by hand,
+        and asks for the check. An account has one profile; asking again
+        while its browser is open returns it with 200.
+      tags: [connectors]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [account_id]
+              properties:
+                account_id: { type: string, format: uuid, description: "One of the brand's own social accounts, on a site a browser can be signed in to." }
+      responses:
+        "200":
+          description: The profile, whose browser is already open.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BrowserProfile" }
+        "201":
+          description: The profile, opening.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BrowserProfile" }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/browser-profiles/{id}:
+    parameters:
+      - { $ref: "#/components/parameters/BrandID" }
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getBrandBrowserProfile
+      x-outflare-access: { scope: integrations.read, brand: true }
+      summary: Get a signed-in browser
+      description: "Scope: integrations.read."
+      tags: [connectors]
+      responses:
+        "200":
+          description: The profile.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BrowserProfile" }
+        "404": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+    patch:
+      operationId: updateBrandBrowserProfile
+      x-outflare-access: { scope: integrations.manage, brand: true }
+      summary: Change how much a signed-in browser may post
+      description: "Scope: integrations.manage. The most posts a day through it, and the least time between two."
+      tags: [connectors]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                daily_limit: { type: integer, minimum: 1, maximum: 20 }
+                min_gap_seconds: { type: integer, minimum: 60, maximum: 86400 }
+      responses:
+        "200":
+          description: The profile.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BrowserProfile" }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deleteBrandBrowserProfile
+      x-outflare-access: { scope: integrations.manage, brand: true }
+      summary: Remove a signed-in browser
+      description: |
+        Scope: integrations.manage. The profile goes, and the connection is
+        asked to forget its sign-in. Replies still waiting to go out
+        through it fail instead of posting.
+      tags: [connectors]
+      responses:
+        "204": { description: Removed. }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        "404": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/browser-profiles/{id}/sign-in:
+    parameters:
+      - { $ref: "#/components/parameters/BrandID" }
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: openBrandBrowserProfile
+      x-outflare-access: { scope: integrations.manage, brand: true }
+      summary: Open a profile's browser again to sign in
+      description: |
+        Scope: integrations.manage, and only a signed-in person. For a
+        profile that is signed out, stopped or failed: its browser opens on
+        the sign-in page again, with what it kept from before.
+      tags: [connectors]
+      responses:
+        "200":
+          description: The profile, opening.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BrowserProfile" }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/browser-profiles/{id}/view:
+    parameters:
+      - { $ref: "#/components/parameters/BrandID" }
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: viewBrandBrowserProfile
+      x-outflare-access: { scope: integrations.manage, brand: true }
+      summary: Get the address where a person works in the open browser
+      description: |
+        Scope: integrations.manage, and only a signed-in person: whoever
+        holds the address controls the browser. It is read from the
+        connection each time and never stored, and works only while the
+        profile is `waiting`. Open it in a new tab and sign in there.
+      tags: [connectors]
+      responses:
+        "200":
+          description: The live view.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [url, ends_at]
+                properties:
+                  url: { type: string }
+                  ends_at: { type: string, format: date-time, description: "When the browser closes at the latest." }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/browser-profiles/{id}/check:
+    parameters:
+      - { $ref: "#/components/parameters/BrandID" }
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: checkBrandBrowserProfile
+      x-outflare-access: { scope: integrations.manage, brand: true }
+      summary: Say the sign-in is done, so it is checked and kept
+      description: |
+        Scope: integrations.manage, and only a signed-in person. The
+        profile is `checking` while Outflare looks whether the browser
+        shows the account. When it does, the browser closes so the
+        connection keeps the sign-in, and the profile is `signed_in`. When
+        it does not, it is `waiting` again with the reason, and the
+        browser stays open.
+      tags: [connectors]
+      responses:
+        "200":
+          description: The profile.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BrowserProfile" }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
   /v1/brands/{brand}/browser-tasks:
     parameters:
       - { $ref: "#/components/parameters/BrandID" }
@@ -32984,6 +33184,7 @@ paths:
                 slideshow_id: { type: string, format: uuid, description: "A slideshow of the account's brand: its slides are the post's pictures, and its caption and hashtags the text when body and prompt are left out." }
                 asset_ids: { type: array, maxItems: 50, items: { type: string, format: uuid }, description: "PNG or JPEG pictures among the brand's files, in the order shown. Not together with slideshow_id." }
                 conversation_id: { type: string, format: uuid, description: "A reply or mention the account received: the post becomes an answer under it." }
+                reply_to_post_id: { type: string, format: uuid, description: "Someone else's post the brand keeps (GET .../social/reply-candidates): the publication becomes a reply under it, typed by the account's signed-in browser once a person approves it. Text alone. 409 `connector_needed` while the account has no signed-in browser profile. Not together with conversation_id." }
       responses:
         "201":
           description: The draft.
@@ -33090,6 +33291,35 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/SocialPublication" }
         "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/social/publications/{id}/recording:
+    parameters:
+      - { $ref: "#/components/parameters/BrandID" }
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getBrandSocialPublicationRecording
+      x-outflare-access: { scope: social.read, brand: true }
+      summary: Get the recording of the browser visit that posted a reply
+      description: |
+        Scope: social.read, and only a signed-in person. For a publication
+        whose `recording` is true: the video of the visit that posted it
+        through the account's browser, or stopped before it could. The
+        address is read from the connection each time; 404 once the
+        connection no longer keeps it.
+      tags: [social]
+      responses:
+        "200":
+          description: Where to watch it.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [url]
+                properties:
+                  url: { type: string }
         "403": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
@@ -95826,12 +96056,50 @@ components:
       type: string
       enum: [x, linkedin]
       description: The channels Outflare posts on.
+    BrowserProfile:
+      type: object
+      description: |
+        A browser at one of the workspace's own connections, signed in to
+        a site by a person and kept signed in between visits. Outflare
+        never sees or stores the password.
+      required: [id, brand_id, integration_id, site, account_id, handle, status, status_reason, message, session_ends_at, signed_in_at, last_used_at,
+        daily_limit, min_gap_seconds, used_today, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        brand_id: { type: string, format: uuid }
+        integration_id: { type: [string, "null"], format: uuid, description: "The connection that runs the browser." }
+        site: { type: string, description: "The site it is signed in to, as a host name: x.com." }
+        account_id: { type: [string, "null"], format: uuid, description: "The brand's social account it is signed in as." }
+        handle: { type: [string, "null"] }
+        status:
+          type: string
+          enum: [opening, waiting, checking, signed_in, signed_out, stopped, failed]
+          description: |
+            opening: the browser is starting. waiting: it is open for a
+            person to sign in. checking: Outflare looks whether it shows
+            the account. signed_in: ready. signed_out: the site showed its
+            sign-in page, or the browser closed before the check. stopped:
+            a visit met something it never gets past (a challenge, a page
+            it did not know, a reply that did not show), and nothing uses
+            the profile until a person signs in again. failed: the browser
+            could not be started.
+        status_reason: { type: [string, "null"], description: "Why, as a code: not_signed_in, other_account, browser_ended, signed_out, challenge, page_changed, not_visible, profile_not_saved, connector_needed or browser_failed." }
+        message: { type: string, description: "The reason in words a person can act on; empty without one." }
+        session_ends_at: { type: [string, "null"], format: date-time, description: "While a person signs in: when the open browser closes at the latest." }
+        signed_in_at: { type: [string, "null"], format: date-time }
+        last_used_at: { type: [string, "null"], format: date-time }
+        daily_limit: { type: integer, description: "The most posts a day through this browser." }
+        min_gap_seconds: { type: integer, description: "The least time between two posts through it." }
+        used_today: { type: integer, description: "Posts that went out or wait through it today." }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
     SocialPublication:
       type: object
       description: "An original post on the brand's own X account or LinkedIn page or profile. It goes out only after a person approves it, or its approved series."
       required: [id, account_id, channel, brand_id, integration_id, body, link_url, utm_content, text, length, max_length, prompt, scheduled_for, status,
         status_reason, drafted_via, series_id, mission_id, created_by, approved_by, approved_at, external_id, url, post_id, published_at, created_at, updated_at,
-        slideshow_id, asset_ids, pictures, max_pictures, conversation_id, reply_to_url, reply_to_handle]
+        slideshow_id, asset_ids, pictures, max_pictures, conversation_id, reply_to_url, reply_to_handle,
+        reply_to_post_id, browser_profile_id, recording]
       properties:
         id: { type: string, format: uuid }
         account_id: { type: string, format: uuid }
@@ -95876,7 +96144,10 @@ components:
         max_pictures: { type: integer, description: "The most pictures the account's channel takes on one post; 0 when it takes none." }
         conversation_id: { type: [string, "null"], format: uuid, description: "Set when the post is an answer: the reply or mention from GET .../social/conversations it goes under." }
         reply_to_url: { type: [string, "null"], description: "An answer only: the post it answers." }
-        reply_to_handle: { type: [string, "null"], description: "An answer only: who wrote the post it answers." }
+        reply_to_handle: { type: [string, "null"], description: "An answer or a reply through a browser: who wrote the post it goes under." }
+        reply_to_post_id: { type: [string, "null"], format: uuid, description: "Set when it is a reply under someone else's post, typed by the account's signed-in browser." }
+        browser_profile_id: { type: [string, "null"], format: uuid, description: "The browser profile that posts a reply through a browser; null once that profile was removed." }
+        recording: { type: boolean, description: "True when the browser visit that posted it, or stopped, left a recording: GET .../recording." }
     RedditSettings:
       type: object
       description: A brand's Reddit campaign settings. Limits are checked before any action spends Engain credits.
