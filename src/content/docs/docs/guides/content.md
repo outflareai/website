@@ -141,6 +141,21 @@ A page that is already live on your site can become a draft, so you edit, score 
 
 Only pages on your brand's own domains can be brought in, and a page has one working draft: bringing it in again opens the draft it has. When a read fails, the draft says why (the site does not let OutflareBot read it, the page did not answer, or no article was found) and you can try again. Over the API: `POST /v1/brands/{brand}/content/imports` with the page's `url`; MCP tool `import_content`.
 
+## What your site already has
+
+Two pages that go after the same search split it between them, and a page nobody links to is hard to find. So a draft shows **On your site already**, read from your [site pages](/docs/guides/site-pages/) and their [target keywords](/docs/guides/keywords/):
+
+- **Pages after the same keyword**: your live pages and other drafts whose main or secondary keyword is this draft's, so you can change the keyword, merge the two or carry on knowingly. Singular and plural count as one keyword.
+- **Pages you could link to**: your pages the text already names, by their keyword or their title, and whether the text links to them yet. **Add link** puts the link on those words; nothing is saved until you save the draft.
+
+No AI model and no paid connection is used for this, so it costs nothing. Pages that are gone or kept out of search are left out. Over the API: `GET /v1/brands/{brand}/content/site-context?content_id=`; MCP tool `get_content_site_context`.
+
+## Writing styles
+
+A docs page and a landing page are not written the same way. In the content settings, **How each page type is written** holds a style for each of your page types, in your own words: who reads it, how technical it is, what to leave out. Each type shows a suggestion you can take with one click and then edit. One page can carry a style of its own in its brief, which wins over its type's.
+
+Whoever writes the page, a person or an agent, reads the style from there. <span class="pill cloud">Outflare Cloud</span> On Outflare Cloud the content writer follows it when it writes a draft, fixes one and writes its changes. Over the API: `page_types.<type>.writing_style` in the content settings and `brief.writing_style` on a page.
+
 ## Content rules
 
 **Content**, **Rules** is the one list of on-page rules your pages are checked against, so whatever writes a page and whatever checks it never disagree. Each rule shows:
