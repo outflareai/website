@@ -2685,6 +2685,10 @@ paths:
           in: query
           description: hour (a period of at most 8 days), day or week (Monday to Sunday), at most 366 days.
           schema: { type: string, enum: [hour, day, week], default: day }
+        - name: outreach_type
+          in: query
+          description: "The key of one of the brand's outreach types (its outreach_type option list; sales and partners by default): narrow every count that follows a campaign to the campaigns of that type. Left out, every campaign."
+          schema: { type: string }
       responses:
         "200":
           description: The series.
@@ -3253,6 +3257,11 @@ paths:
         schema: { type: string }
     get:
       operationId: getSalesSendingNow
+      parameters:
+        - name: outreach_type
+          in: query
+          description: "The key of one of the brand's outreach types (its outreach_type option list; sales and partners by default): narrow every count that follows a campaign to the campaigns of that type. Left out, every campaign."
+          schema: { type: string }
       summary: Read what the brand's email campaigns are sending now
       description: Sales managers and workspace owners, or a token with sales_reporting.read. What the brand's email campaigns sent and got back today, yesterday and over the last 7 days, to anyone, with the mailboxes that can send and how much of their daily limit is used. Read only from what Outflare stores, a connected sequencer's own day counts for its campaigns and Outflare's own sends for its own, so it never calls the sequencer. Days are the stored days (a sequencer's in its own time zone; today is the UTC day). read_at is when the sequencers' counts were last read; stale is true when that is more than two hours ago or a campaign was never read, and the numbers should not be read as current.
       tags: [records]
@@ -3266,6 +3275,32 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SalesSendingNow'
+        default:
+          $ref: '#/components/responses/Error'
+
+  /v1/brands/{brand}/sales/reporting/mailboxes:
+    parameters:
+      - name: brand
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: getSalesMailboxes
+      summary: Read what each of the brand's mailboxes sends
+      description: Sales managers and workspace owners, or a token with sales_reporting.read. Every outreach mailbox of the brand with the campaign it sends for (its assignment, or the sequencer campaign Outflare links that lists it), whether it sends from Outflare, a connected sequencer or nowhere, its daily limit, what it sent today and over the last `days` UTC days (today included), the replies and bounces that came back, the last day it sent and its warm-up. Counts are Outflare's own sends plus what a sequencer reports for the mailbox per day; replies are the larger of the replies Outflare read (automatic replies left out) and the sequencer's count. Read only from what Outflare stores; it never calls a sequencer.
+      tags: [records]
+      x-outflare-access:
+        scope: sales_reporting.view
+        brand: true
+      parameters:
+        - { name: days, in: query, description: "Days to count, today included: 1 to 90 (default 7).", schema: { type: integer, minimum: 1, maximum: 90 } }
+      responses:
+        "200":
+          description: The brand's mailboxes and what they send.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SalesMailboxes'
         default:
           $ref: '#/components/responses/Error'
 
@@ -18409,6 +18444,8 @@ paths:
       parameters:
         - { name: state, in: query, schema: { type: string, enum: [suggested, in_progress, refreshed, dismissed] } }
         - { name: reason, in: query, schema: { type: string, enum: [competing, losing_clicks, near_page_one, out_of_date, no_traffic] } }
+        - $ref: '#/components/parameters/Fields'
+        - $ref: '#/components/parameters/Cursor'
         - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 1000, default: 200 } }
       responses:
         "200":
@@ -18536,9 +18573,17 @@ paths:
         Scope: content.manage. Reads the brand's stored Search Console days
         and raises the searches that match the brand's own rule
         (`opportunity_rules` in its content settings), as source
-        `search_console`. The same feed runs by itself after each Search
+        `search_console`, and the AI visibility questions whose stored
+        answers name competitors and not the brand, as source `ai_answers`
+        (`ai_answers` says what that feed did; no AI assistant is asked
+        anything). The same feed runs by itself after each Search
         Console sync that brings new days. With no rule set, nothing is
         raised and `rule_set` is false. Nothing is fetched from Google.
+        It also raises the brand's keyword gaps that match its
+        `keyword_gap` rule, as source `keyword_gap`, from the stored keyword
+        snapshots of its tracked competitors (`keyword_gap` in the answer);
+        that feed runs by itself once a day. Nothing is fetched from the SEO
+        connection either.
       tags: [content]
       responses:
         "200":
@@ -18547,13 +18592,33 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [rule_set, raised, added, from, to]
+                required: [rule_set, raised, added, from, to, keyword_gap, ai_answers]
                 properties:
                   rule_set: { type: boolean, description: "Whether the brand has a rule for Search Console. Without one nothing is raised." }
                   raised: { type: integer, description: "Searches the rule matched." }
                   added: { type: integer, description: "How many of them were new to the list." }
                   from: { type: [string, "null"], format: date, description: "The first day read, or null when the brand has no Search Console days or no rule." }
                   to: { type: [string, "null"], format: date }
+                  keyword_gap:
+                    type: object
+                    required: [rule_set, raised, added, sites, competitors]
+                    description: What the keyword gap feed did.
+                    properties:
+                      rule_set: { type: boolean, description: "Whether the brand has a rule for keyword gaps." }
+                      raised: { type: integer, description: "Gaps the rule matched." }
+                      added: { type: integer, description: "How many of them were new to the list." }
+                      sites: { type: integer, description: "The brand's sites compared." }
+                      competitors: { type: integer, description: "Tracked competitors whose keywords are stored." }
+                  ai_answers:
+                    type: object
+                    description: "What the AI answer gaps feed did (`opportunity_rules.ai_answers`)."
+                    required: [rule_set, status, raised, added, latest_answer_at]
+                    properties:
+                      rule_set: { type: boolean, description: "Whether the brand has a rule for AI answer gaps." }
+                      status: { type: string, enum: [no_rule, no_data, read], description: "no_data: no answers are stored for the brand in the rule's days (AI visibility runs off, or failing); read: the answers were read." }
+                      raised: { type: integer, description: "Questions the rule matched." }
+                      added: { type: integer, description: "How many of them were new to the list." }
+                      latest_answer_at: { type: [string, "null"], format: date-time, description: "The newest answer read, or null." }
         "404": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
         "202": { $ref: "#/components/responses/MissionHeld" }
@@ -18697,6 +18762,14 @@ paths:
                     search_console:
                       oneOf:
                         - { $ref: "#/components/schemas/ContentSearchRule" }
+                        - { type: "null" }
+                    keyword_gap:
+                      oneOf:
+                        - { $ref: "#/components/schemas/ContentGapRule" }
+                        - { type: "null" }
+                    ai_answers:
+                      oneOf:
+                        - { $ref: "#/components/schemas/ContentAIAnswerRule" }
                         - { type: "null" }
       responses:
         "200":
@@ -19136,7 +19209,7 @@ paths:
               type: object
               properties:
                 status: { type: string, enum: [open, snoozed, resolved] }
-                owner_id: { type: [string, "null"], format: uuid }
+                owner_id: { type: [string, "null"], description: "An actor id of a member or agent, or me." }
                 next_retry_at: { type: string, format: date-time }
                 resolution: { type: string, maxLength: 1000 }
       responses:
@@ -22513,16 +22586,18 @@ paths:
               properties:
                 url: { type: string, example: "https://www.example.com/", description: "The site's address. A path makes the crawl start there." }
                 brand_id: { type: [string, "null"], description: "A brand's id or handle. Left out: the brand whose domain the site is, else the workspace's first brand. Every site is one brand's." }
-                max_pages: { type: integer, minimum: 1, maximum: 10000, default: 100 }
+                max_pages: { type: integer, minimum: 1, maximum: 100000, default: 100 }
                 crawl_delay_ms: { type: integer, minimum: 250, maximum: 60000, default: 2000, description: "The pause between requests. robots.txt's Crawl-delay can lengthen it." }
                 schedule: { type: string, enum: ["off", daily, weekly], default: "off" }
                 render_js: { type: string, enum: ["off", auto, always], description: "Run pages' scripts before reading them, through the workspace's own scraping connection (Geonode, which bills you for it) and only on a proved site. auto (the default) does it only for pages that are an empty app shell; always does it for every page." }
-                use_sitemaps: { type: boolean, description: "Read the sitemaps robots.txt lists (or /sitemap.xml) to find pages. Default true." }
+                use_sitemaps: { type: boolean, description: "Read the sitemaps robots.txt lists (or /sitemap.xml) to find pages, plus `sitemaps` and the ones the brand's Search Console connection lists for the site. Default true." }
+                include_subdomains: { type: boolean, description: "Crawl the site's subdomains (docs.example.com of example.com) as part of it: their pages, and each one's own robots.txt and sitemaps. A subdomain's robots.txt is always obeyed. Leave one out with exclude_patterns. Default false." }
+                sitemaps: { type: array, maxItems: 20, items: { type: string, maxLength: 2000 }, example: ["https://docs.example.com/sitemap.xml"], description: "Sitemap addresses to read besides the ones robots.txt lists, on the site or one of its subdomains." }
                 follow_nofollow: { type: boolean, description: "Follow links marked rel=nofollow too. Default false." }
                 ignore_params: { type: boolean, description: "Crawl /page?a=1 and /page?a=2 as /page. Default false." }
                 max_depth: { type: integer, minimum: 0, maximum: 100, description: "Clicks from the start page; 0 (the default) is no limit." }
                 include_patterns: { type: array, maxItems: 20, items: { type: string, maxLength: 300 }, example: ["^/blog/"], description: "Regular expressions over a page's path and query. When set, only matching pages are crawled; the start page always is." }
-                exclude_patterns: { type: array, maxItems: 20, items: { type: string, maxLength: 300 }, example: ["^/tag/", "[?&]sort="], description: "Pages matching any of these are not crawled. They win over include_patterns." }
+                exclude_patterns: { type: array, maxItems: 20, items: { type: string, maxLength: 300 }, example: ["^/tag/", "[?&]sort="], description: "Pages matching any of these are not crawled. They win over include_patterns. They are also tried on the whole address, so a pattern can leave a subdomain out." }
                 schedule_hour: { type: [integer, "null"], minimum: 0, maximum: 23, description: "The hour a scheduled crawl starts, in schedule_tz; null starts it any time." }
                 schedule_day: { type: [integer, "null"], minimum: 0, maximum: 6, description: "For a weekly schedule with an hour: the day, 0 is Sunday; null is any day." }
                 schedule_tz: { type: string, example: Australia/Sydney, description: "The time zone of schedule_hour. Default UTC." }
@@ -22568,19 +22643,21 @@ paths:
               type: object
               properties:
                 brand_id: { type: [string, "null"] }
-                max_pages: { type: integer, minimum: 1, maximum: 10000 }
+                max_pages: { type: integer, minimum: 1, maximum: 100000 }
                 crawl_delay_ms: { type: integer, minimum: 250, maximum: 60000 }
                 obey_robots: { type: boolean }
                 url: { type: string, description: "Where crawls start, on the site's own host." }
                 schedule: { type: string, enum: ["off", daily, weekly] }
                 status: { type: string, enum: [active, paused] }
                 render_js: { type: string, enum: ["off", auto, always], description: "Run pages' scripts before reading them, through the workspace's own scraping connection (Geonode, which bills you for it) and only on a proved site. auto (the default) does it only for pages that are an empty app shell; always does it for every page." }
-                use_sitemaps: { type: boolean, description: "Read the sitemaps robots.txt lists (or /sitemap.xml) to find pages. Default true." }
+                use_sitemaps: { type: boolean, description: "Read the sitemaps robots.txt lists (or /sitemap.xml) to find pages, plus `sitemaps` and the ones the brand's Search Console connection lists for the site. Default true." }
+                include_subdomains: { type: boolean, description: "Crawl the site's subdomains (docs.example.com of example.com) as part of it: their pages, and each one's own robots.txt and sitemaps. A subdomain's robots.txt is always obeyed. Leave one out with exclude_patterns. Default false." }
+                sitemaps: { type: array, maxItems: 20, items: { type: string, maxLength: 2000 }, example: ["https://docs.example.com/sitemap.xml"], description: "Sitemap addresses to read besides the ones robots.txt lists, on the site or one of its subdomains." }
                 follow_nofollow: { type: boolean, description: "Follow links marked rel=nofollow too. Default false." }
                 ignore_params: { type: boolean, description: "Crawl /page?a=1 and /page?a=2 as /page. Default false." }
                 max_depth: { type: integer, minimum: 0, maximum: 100, description: "Clicks from the start page; 0 (the default) is no limit." }
                 include_patterns: { type: array, maxItems: 20, items: { type: string, maxLength: 300 }, example: ["^/blog/"], description: "Regular expressions over a page's path and query. When set, only matching pages are crawled; the start page always is." }
-                exclude_patterns: { type: array, maxItems: 20, items: { type: string, maxLength: 300 }, example: ["^/tag/", "[?&]sort="], description: "Pages matching any of these are not crawled. They win over include_patterns." }
+                exclude_patterns: { type: array, maxItems: 20, items: { type: string, maxLength: 300 }, example: ["^/tag/", "[?&]sort="], description: "Pages matching any of these are not crawled. They win over include_patterns. They are also tried on the whole address, so a pattern can leave a subdomain out." }
                 schedule_hour: { type: [integer, "null"], minimum: 0, maximum: 23, description: "The hour a scheduled crawl starts, in schedule_tz; null starts it any time." }
                 schedule_day: { type: [integer, "null"], minimum: 0, maximum: 6, description: "For a weekly schedule with an hour: the day, 0 is Sunday; null is any day." }
                 schedule_tz: { type: string, example: Australia/Sydney, description: "The time zone of schedule_hour. Default UTC." }
@@ -22892,6 +22969,38 @@ paths:
                   data: { type: array, items: { $ref: "#/components/schemas/CrawlIssue" } }
                   crawl: { $ref: "#/components/schemas/Crawl" }
         "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/crawls/{crawl}/health:
+    parameters:
+      - { $ref: "#/components/parameters/BrandID" }
+      - { name: crawl, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getBrandCrawlHealth
+      x-outflare-access: { scope: seo.read, brand: true }
+      summary: A crawl's site health, what to fix first and what changed
+      description: |
+        Scope: seo.read. One answer for "how healthy is the site and what
+        do I fix first". `score` is 0 to 100: every audited page counts,
+        a page loses by its worst problem (an error costs the whole page,
+        a warning less, a notice a little), and a page that gets clicks
+        from Google counts for more when the brand has Search Console data
+        (`traffic_weighted`). `areas` gives the same score for each area of
+        the audit, worst first. `issues` is every problem found, the ones
+        that cost the score most first: how many pages have it, how many
+        had it in the finished crawl before (`pages_before`, with `state`
+        `new` when that crawl had none), the Google clicks of its pages in
+        the last 28 days, and `points`, the score points it costs. `fixed`
+        is what the crawl before had and this one no longer has. Worked
+        out on read from the stored audit, so older crawls answer too; a
+        crawl with no audit yet answers nulls and empty lists.
+      tags: [seo]
+      responses:
+        "200":
+          description: The crawl's health.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CrawlHealth" }
         "404": { $ref: "#/components/responses/Error" }
         default: { $ref: "#/components/responses/Error" }
   /v1/brands/{brand}/crawls/{crawl}/ai-access:
@@ -25786,7 +25895,7 @@ paths:
       description: |
         Scope: sequences.manage. Starts a pitch of a prospect to pitch, to one
         of its contacts (`record_id`, default the surest with an email
-        address), through one of Outflare's own sequences (not a sequencer's
+        address; a person already on the website's company counts as one), through one of Outflare's own sequences (not a sequencer's
         campaign). The workspace's AI writes an opener for the page (tool
         link_pitches); the sequence's step uses it as `{{custom.opener}}`.
         The pitch then waits as a draft for a person to approve, unless the
@@ -28115,7 +28224,7 @@ paths:
       description: "Scope: seo.read (the list holds SEO fixes so far). One list of work for the whole workspace, shared by people and agents: in progress first, then open, worst and biggest first. Each fix has a source (what found it), a subject (what it is about) and a rule with why it matters and how to fix it. Site audits (source seo_audit) keep one fix per rule and URL template of a site: each finished crawl recounts the pages, a fix the next complete crawl no longer finds is done, confirmed by that crawl, and one that comes back opens again. Search intelligence (source seo_keywords) keeps one fix per rule and page with a target (its keyword missing from the page's title, H1 or description, checked when the target changes and after every crawl), per search several pages compete for (checked after every Search Console sync) and per keyword several pages target. AI visibility (source ai_visibility) keeps one fix per prompt whose AI answers never name the brand; a run whose answers name it confirms it done. Social watches (source social) keep a fix for posts waiting for a reply and one for drafts waiting for a person's approval; each is done when nothing is left. Link opportunities (source seo_links) are suggestions, checked with each weekly links read and after a link review: strong links lost in the last 90 days (link_reclaim, one per linking domain), live links to pages the latest crawl found broken (link_broken_target, one per page), strong domains linking to 2 or more tracked competitors but not to you (link_gap_domain), and toxic links nobody reviewed (toxic_links). Outflare never contacts a site or disavows a link on its own."
       tags: [fixes]
       parameters:
-        - { name: source, in: query, schema: { type: string, enum: [seo_audit, seo_keywords, ai_visibility, social, seo_links, reviews] } }
+        - { name: source, in: query, schema: { type: string, enum: [seo_audit, seo_keywords, ai_visibility, social, seo_links, reviews, ads, knowledge] } }
         - { name: subject_id, in: query, description: "One subject's fixes, such as an SEO site's id.", schema: { type: string, format: uuid } }
         - { name: status, in: query, schema: { type: string, enum: [open, in_progress, done, ignored] } }
         - { name: severity, in: query, schema: { type: string, enum: [error, warning, notice] } }
@@ -28373,7 +28482,7 @@ paths:
       tags: [fixes]
       parameters:
         - { name: status, in: query, schema: { type: string, enum: [todo, open, in_progress, done, ignored, all], default: todo } }
-        - { name: source, in: query, schema: { type: string, enum: [seo_audit, seo_keywords, ai_visibility, social, seo_links] } }
+        - { name: source, in: query, schema: { type: string, enum: [seo_audit, seo_keywords, ai_visibility, social, seo_links, reviews, ads, knowledge] } }
         - { name: subject_id, in: query, description: "One subject's tickets, such as an SEO site's id.", schema: { type: string, format: uuid } }
       responses:
         "200":
@@ -28499,6 +28608,239 @@ paths:
         "400": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/suggestions:
+    parameters:
+      - { $ref: "#/components/parameters/BrandID" }
+    get:
+      operationId: listBrandSuggestions
+      x-outflare-access: { scope: seo.read, brand: true }
+      summary: List suggestions
+      description: "Scope: seo.read. The brand's fix tickets read as a queue of suggestions, highest priority score first, each with the parts of its score, its state and the decision on it. state open (the default) is proposed, accepted, delayed, implemented and validation_failed: a failed check stays open. A ticket nobody decided on is proposed while its source still finds it. Accepted and implemented are separate states. Up to 500."
+      tags: [fixes]
+      parameters:
+        - { name: state, in: query, schema: { type: string, enum: [open, all, proposed, accepted, rejected, delayed, archived, implemented, validated, validation_failed], default: open } }
+        - { name: source, in: query, schema: { type: string, enum: [seo_audit, seo_keywords, ai_visibility, social, seo_links, reviews, ads, knowledge] } }
+        - { name: rule, in: query, description: "One rule's suggestions, such as content_opportunity.", schema: { type: string, maxLength: 100 } }
+        - { name: owner_id, in: query, description: "One owner's suggestions (an actor id), or none for those with no owner.", schema: { type: string } }
+        - { name: kind, in: query, schema: { type: string, enum: [problem, opportunity] } }
+        - { name: type, in: query, description: "One type of change: a key from the brand's suggestion types, such as on_page_seo, content or off_site.", schema: { type: string, maxLength: 40 } }
+        - { name: department_id, in: query, description: "Work owned by one department (its id), or none for work no department owns.", schema: { type: string } }
+        - { name: skill, in: query, description: "Work one skill found: a key from the brand's suggestion skills, such as indexing or internal_links, or none for work no check of the site found.", schema: { type: string, maxLength: 40 } }
+      responses:
+        "200":
+          description: Suggestions.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/Suggestion" } }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/suggestion-skills:
+    parameters:
+      - { $ref: "#/components/parameters/BrandID" }
+    get:
+      operationId: listBrandSuggestionSkills
+      x-outflare-access: { scope: seo.read, brand: true }
+      summary: List the brand's skills and what each suggested
+      description: "Scope: seo.read. The areas a site is checked for all the time (indexing, titles, internal links, speed and so on), in order, each with how many suggestions it made and what came of them: still open, accepted, rejected, implemented, confirmed fixed and measured as a win. They are the brand's suggestion_skill option list in the catalog: rename, reorder, add and archive them there. A brand that has not made its own gets the defaults."
+      tags: [fixes]
+      responses:
+        "200":
+          description: Skills.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meanings]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/SuggestionSkillResult" } }
+                  meanings: { type: array, items: { type: string } }
+        "404": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/suggestion-types:
+    parameters:
+      - { $ref: "#/components/parameters/BrandID" }
+    get:
+      operationId: listBrandSuggestionTypes
+      x-outflare-access: { scope: seo.read, brand: true }
+      summary: List the brand's types of change
+      description: "Scope: seo.read. The types of change a brand sorts its suggested work by (on-page SEO, content, off-site, technical and so on), in order, each with the department that owns it. They are the brand's suggestion_type option list in the catalog: rename, reorder, add and archive them there. A brand that has not made its own gets the defaults."
+      tags: [fixes]
+      responses:
+        "200":
+          description: Types of change.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meanings, kinds]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/SuggestionType" } }
+                  meanings: { type: array, items: { type: string } }
+                  kinds: { type: array, items: { type: string } }
+        "404": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/suggestion-types/{type}/department:
+    parameters:
+      - { $ref: "#/components/parameters/BrandID" }
+      - { name: type, in: path, required: true, schema: { type: string }, example: content }
+    put:
+      operationId: setBrandSuggestionTypeDepartment
+      x-outflare-access: { scope: seo.manage, brand: true }
+      summary: Set the department that owns a type of change
+      description: "Scope: seo.manage. Says which department owns one type of change on the brand's list, so the list can be read by department. department_id null takes the department off."
+      tags: [fixes]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [department_id]
+              properties:
+                department_id: { type: [string, "null"], format: uuid }
+      responses:
+        "200":
+          description: The type of change.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SuggestionType" }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/suggestions/sources:
+    parameters:
+      - { $ref: "#/components/parameters/BrandID" }
+    get:
+      operationId: listBrandSuggestionSources
+      x-outflare-access: { scope: seo.read, brand: true }
+      summary: Where suggestions come from
+      description: "Scope: seo.read. Each signal source with whether it has data for the brand and how many open suggestions it made. label is no data when the source is not connected or holds nothing for the brand, never shown as all good; nothing to act on when it has data and no open suggestion."
+      tags: [fixes]
+      responses:
+        "200":
+          description: Sources.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/SuggestionSource" } }
+        "404": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/suggestions/outcomes:
+    parameters:
+      - { $ref: "#/components/parameters/BrandID" }
+    get:
+      operationId: listBrandSuggestionOutcomes
+      x-outflare-access: { scope: seo.read, brand: true }
+      summary: What suggestions came to
+      description: "Scope: seo.read. Wins, losses and inconclusive outcomes, rejections, implemented changes and failed checks, by signal source and rule. These feed the confidence part of later scores. note says why before and after alone does not prove a change caused a result."
+      tags: [fixes]
+      responses:
+        "200":
+          description: Outcomes.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, note]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/SuggestionOutcome" } }
+                  note: { type: string }
+        "404": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/suggestions/refresh:
+    parameters:
+      - { $ref: "#/components/parameters/BrandID" }
+    post:
+      operationId: refreshBrandSuggestions
+      x-outflare-access: { scope: seo.manage, brand: true }
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      summary: Refresh suggestions now
+      description: "Scope: seo.manage. Queues the refresh that otherwise runs every hour: it brings signals onto the fixes list, brings delayed suggestions back on their revisit date, checks implemented changes, measures outcomes on their review date and works out scores again."
+      tags: [fixes]
+      responses:
+        "202":
+          description: Queued, or held for a person's approval in a mission.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - type: object
+                    required: [queued]
+                    properties:
+                      queued: { type: boolean }
+                  - { $ref: "#/components/schemas/MissionHeld" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/suggestions/{ticket}:
+    parameters:
+      - { $ref: "#/components/parameters/BrandID" }
+      - { name: ticket, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getBrandSuggestion
+      x-outflare-access: { scope: seo.read, brand: true }
+      summary: Read an SEO suggestion
+      description: "Scope: seo.read. One suggestion with its evidence (what the source measured, with dates), the parts of its score, its parts and example pages, the other tickets on its subject, and its whole history: every decision with who and why, the implementation record with URLs and proof, check results and the measured outcome."
+      tags: [fixes]
+      responses:
+        "200":
+          description: The suggestion.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SuggestionDetail" }
+        "404": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/suggestions/{ticket}/steps:
+    parameters:
+      - { $ref: "#/components/parameters/BrandID" }
+      - { name: ticket, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: stepBrandSuggestion
+      x-outflare-access: { scope: seo.manage, brand: true }
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      summary: Decide on or move an SEO suggestion
+      description: "Scope: seo.manage. accept needs next_action (owner_id is optional) and also approves the ticket. reject needs reason, ignores the ticket's open parts, and with guideline saves the reason for later briefs. delay needs reason and a revisit_on after today; the suggestion comes back on that day. archive takes it out of the queue and keeps its history. reopen brings a rejected, archived or delayed one back. implement needs urls and proof (a pull request, a deploy or a screenshot reference) and stores the baseline and review date. validate records a check by a person (passed). measure records outcome win, loss or inconclusive on a validated one. A step the state does not allow is 400."
+      tags: [fixes]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [step]
+              properties:
+                step: { type: string, enum: [accept, reject, delay, archive, reopen, implement, validate, measure] }
+                reason: { type: string, maxLength: 2000 }
+                next_action: { type: string, maxLength: 1000, example: "Fix the product page template's title tag" }
+                owner_id: { type: [string, "null"], description: "An actor id of a member or agent, or me." }
+                revisit_on: { type: string, format: date }
+                urls: { type: array, maxItems: 500, items: { type: string } }
+                proof: { type: string, maxLength: 2000, example: "Pull request 412 deployed on 10/Dec/2026" }
+                passed: { type: boolean }
+                outcome: { type: string, enum: [win, loss, inconclusive] }
+                guideline: { type: string, enum: [brand, site, ""] }
+      responses:
+        "200":
+          description: The suggestion.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Suggestion" }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
         default: { $ref: "#/components/responses/Error" }
   /v1/brands/{brand}/fix-guidelines:
     parameters:
@@ -28849,6 +29191,208 @@ paths:
                         answers: { type: integer, description: Answers citing it. }
                         questions: { type: integer, description: Questions those answers were to. }
                         last_seen_at: { type: string, format: date-time }
+                  days: { type: integer }
+                  from: { type: string, format: date-time }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/ai-visibility/question-set-history:
+    parameters:
+      - { $ref: "#/components/parameters/BrandID" }
+    get:
+      operationId: getBrandAIVisibilityQuestionSetHistory
+      x-outflare-access: { scope: seo.read, brand: true }
+      summary: Read which questions each run asked
+      description: |
+        Scope: seo.read. For each of the brand's question sets, its
+        questions (with when each was first and last asked and in how many
+        runs) and its last 60 runs, newest first: the questions each run
+        asked, the answers that came back, the models, and what changed
+        against the last run before it that asked anything (`added`,
+        `removed`, `same_set`). Compare two run dates only when they asked
+        the same set. Stored runs only.
+      tags: [seo]
+      parameters:
+        - { name: cohort, in: query, description: Only this question set., schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: The history, one entry a question set.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [cohort_id, name, locale, questions, runs]
+                      properties:
+                        cohort_id: { type: string, format: uuid }
+                        name: { type: string }
+                        locale: { type: string }
+                        questions:
+                          type: array
+                          items:
+                            type: object
+                            required: [id, text, status, created_at, updated_at, first_run_at, last_run_at, runs]
+                            properties:
+                              id: { type: string, format: uuid }
+                              text: { type: string }
+                              status: { type: string }
+                              created_at: { type: string, format: date-time }
+                              updated_at: { type: string, format: date-time }
+                              first_run_at: { type: [string, "null"], format: date-time }
+                              last_run_at: { type: [string, "null"], format: date-time }
+                              runs: { type: integer }
+                        runs:
+                          type: array
+                          items:
+                            type: object
+                            required: [run_id, run_at, status, questions, ok_answers, models, added, removed, same_set]
+                            properties:
+                              run_id: { type: string, format: uuid }
+                              run_at: { type: string, format: date-time }
+                              status: { type: string }
+                              questions: { type: integer, description: Questions the run asked. }
+                              ok_answers: { type: integer, description: Answers that came back. }
+                              models: { type: array, items: { type: string }, description: provider/model pairs. }
+                              added: { type: array, items: { type: string, format: uuid } }
+                              removed: { type: array, items: { type: string, format: uuid } }
+                              same_set: { type: [boolean, "null"], description: Null when there is no earlier run that asked anything. }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/ai-visibility/compare:
+    parameters:
+      - { $ref: "#/components/parameters/BrandID" }
+    get:
+      operationId: getBrandAIVisibilityCompare
+      x-outflare-access: { scope: seo.read, brand: true }
+      summary: Compare the brand and competitors per question and model for one run
+      description: |
+        Scope: seo.read. For one run (`run`, or by default the latest run
+        with answers), per question and model: how many answers came back
+        and how many failed, whether the brand and each competitor are
+        named (`status` mentioned, not_mentioned, or no_answers when none
+        came back) in how many answers,
+        and their mean place only among answers that list brands in order.
+        Competitors a person set up are `confirmed`; other brands the
+        answers named are listed as not confirmed, without a place.
+        `models` sums each model. `runs` lists the brand's last 60 runs to
+        pick from. Stored runs only.
+      tags: [seo]
+      parameters:
+        - { name: cohort, in: query, description: Only this question set's runs., schema: { type: string, format: uuid } }
+        - { name: run, in: query, description: The run to show., schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: The comparison.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [runs, run, rows, models, note]
+                properties:
+                  note: { type: string }
+                  runs:
+                    type: array
+                    items: { $ref: "#/components/schemas/AIVisibilityCompareRun" }
+                  run:
+                    oneOf:
+                      - { $ref: "#/components/schemas/AIVisibilityCompareRun" }
+                      - { type: "null" }
+                  rows:
+                    type: array
+                    items:
+                      type: object
+                      required: [prompt_id, question, provider, model, web_search, surface, ok_answers, failed_answers, ranked_answers, brand, competitors, sample_ids]
+                      properties:
+                        prompt_id: { type: string, format: uuid }
+                        question: { type: string }
+                        provider: { type: string }
+                        model: { type: string }
+                        web_search: { type: boolean }
+                        surface: { type: string }
+                        ok_answers: { type: integer }
+                        failed_answers: { type: integer }
+                        ranked_answers: { type: integer, description: Answers that list brands in order. }
+                        brand: { $ref: "#/components/schemas/AIVisibilityPlace" }
+                        competitors:
+                          type: array
+                          items: { $ref: "#/components/schemas/AIVisibilityPlace" }
+                        sample_ids: { type: array, items: { type: string, format: uuid }, description: The answers behind the row. }
+                  models:
+                    type: array
+                    items:
+                      type: object
+                      required: [provider, model, web_search, surface, ok_answers, failed_answers, brand_named, mention_rate]
+                      properties:
+                        provider: { type: string }
+                        model: { type: string }
+                        web_search: { type: boolean }
+                        surface: { type: string }
+                        ok_answers: { type: integer }
+                        failed_answers: { type: integer }
+                        brand_named: { type: integer }
+                        mention_rate: { type: [number, "null"] }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/ai-visibility/citations:
+    parameters:
+      - { $ref: "#/components/parameters/BrandID" }
+    get:
+      operationId: getBrandAIVisibilityCitations
+      x-outflare-access: { scope: seo.read, brand: true }
+      summary: List every page the answers cite
+      description: |
+        Scope: seo.read. Each page the brand's AI answers cited over the
+        last `days`, newest first, one row an answer and page: the exact
+        URL, host, owner (brand, competitor or other), kind of source, its
+        place in the answer, the question, model, run and answer (open it
+        with GET /v1/brands/{brand}/ai-samples/{sample}), whether that
+        answer names the brand and which competitors it names. An
+        assistant's own image and file hosts are left out. Answers that
+        came back only. At most the newest 500 rows; `has_more` says
+        there were more (narrow with `days`, `cohort`, `run`, `owner` or
+        `host`).
+      tags: [seo]
+      parameters:
+        - { name: days, in: query, schema: { type: integer, minimum: 1, maximum: 365, default: 28 } }
+        - { name: cohort, in: query, schema: { type: string, format: uuid } }
+        - { name: run, in: query, schema: { type: string, format: uuid } }
+        - { name: owner, in: query, schema: { type: string, enum: [brand, competitor, other] } }
+        - { name: host, in: query, schema: { type: string } }
+        - { name: format, in: query, schema: { type: string, enum: [json, csv], default: json } }
+      responses:
+        "200":
+          description: The citations.
+          content:
+            text/csv: { schema: { type: string } }
+            application/json:
+              schema:
+                type: object
+                required: [data, has_more, days, from]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [url, host, title, owner, competitor, source_type, position, prompt_id, question, provider, model, run_id, sample_id, sampled_at, brand_named, competitors]
+                      properties:
+                        url: { type: string }
+                        host: { type: string }
+                        title: { type: string }
+                        owner: { type: string, enum: [brand, competitor, other] }
+                        competitor: { type: string }
+                        source_type: { type: string }
+                        position: { type: integer }
+                        prompt_id: { type: string, format: uuid }
+                        question: { type: string }
+                        provider: { type: string }
+                        model: { type: string }
+                        run_id: { type: string, format: uuid }
+                        sample_id: { type: string, format: uuid }
+                        sampled_at: { type: string, format: date-time }
+                        brand_named: { type: boolean }
+                        competitors: { type: array, items: { type: string } }
+                  has_more: { type: boolean }
                   days: { type: integer }
                   from: { type: string, format: date-time }
         default: { $ref: "#/components/responses/Error" }
@@ -29838,8 +30382,10 @@ paths:
       operationId: listDeployOptions
       x-outflare-access: { scope: integrations.read }
       summary: List what a code or deploy connection can watch
-      description: "Scope: integrations.read. The repositories (GitHub) or projects (Vercel) the connection can see, with the domains each serves when the provider knows them, and the deploy target already watching it. Reads the provider live; it is free."
+      description: "Scope: integrations.read. The repositories (GitHub) or projects (Vercel) the connection can see, with the domains each serves when the provider knows them, and the deploy target already watching it. Reads the provider live; it is free. GitHub's list can leave out a repository a token limited to chosen repositories may read: pass it as `target` (owner/name) and it is read by itself and listed first, or answered 422 when the connection can't read it."
       tags: [deploys]
+      parameters:
+        - { name: target, in: query, schema: { type: string, maxLength: 200 }, description: "GitHub: a repository as owner/name to read by itself when the list leaves it out." }
       responses:
         "200":
           description: What it can watch.
@@ -39697,6 +40243,7 @@ paths:
         - { name: visibility, in: query, schema: { type: string, enum: [public, customers_ai, team] } }
         - { name: status, in: query, schema: { type: string, enum: [draft, published] } }
         - { name: collection_id, in: query, description: "A folder's id, or none for knowledge in no folder.", schema: { type: string } }
+        - { name: area_id, in: query, description: "An area's id (listAreas): only knowledge in that area.", schema: { type: string, format: uuid } }
         - { name: deleted, in: query, description: "true lists the bin instead.", schema: { type: boolean } }
         - { name: limit, in: query, description: 1 to 200. Default 50., schema: { type: integer, minimum: 1, maximum: 200 } }
         - { $ref: "#/components/parameters/Cursor" }
@@ -53702,6 +54249,107 @@ paths:
         "404": { $ref: "#/components/responses/Error" }
         "202": { $ref: "#/components/responses/MissionHeld" }
         default: { $ref: "#/components/responses/Error" }
+  /v1/workspaces/{ws}/areas:
+    parameters: [{ $ref: "#/components/parameters/Workspace" }]
+    get:
+      operationId: listAreas
+      x-outflare-access: { scope: workspace.read }
+      summary: List areas
+      description: "Scope: workspace.read. The company's areas (Product, Pricing, Finance, Legal...), which decide who sees each piece of its knowledge: an open area is seen by everyone who can read the data, a restricted one only by the roles, teams and people it is given to and by holders of areas.all. can_see says whether you can see data in it. access (who it is given to) is filled in only for holders of areas.manage. Every company starts with the same list and changes it as it likes."
+      tags: [access]
+      responses:
+        "200":
+          description: The areas, in order.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/Area" } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createArea
+      x-outflare-access: { scope: areas.manage }
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      summary: Add an area
+      description: "Scope: areas.manage. key and name are required; keys are unique in the company. At most 100 areas."
+      tags: [access]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AreaInput" }
+      responses:
+        "201":
+          description: The area.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Area" }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/workspaces/{ws}/areas/{id}:
+    parameters:
+      - { $ref: "#/components/parameters/Workspace" }
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    patch:
+      operationId: updateArea
+      x-outflare-access: { scope: areas.manage }
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      summary: Change an area
+      description: "Scope: areas.manage. Restricting an open area takes it away from everyone it isn't given to, so it also needs members.remove (403 without it)."
+      tags: [access]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AreaInput" }
+      responses:
+        "200":
+          description: The area.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Area" }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deleteArea
+      x-outflare-access: { scope: areas.manage }
+      summary: Delete an area
+      description: "Scope: areas.manage. Data in it is left with no area, which only holders of areas.all see, until someone gives it another: deleting an area closes what was in it, never opens it."
+      tags: [access]
+      responses:
+        "204": { description: Deleted. }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/workspaces/{ws}/areas/{id}/access:
+    parameters:
+      - { $ref: "#/components/parameters/Workspace" }
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    put:
+      operationId: setAreaAccess
+      x-outflare-access: { scope: areas.manage }
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      summary: Set who sees a restricted area
+      description: "Scope: areas.manage. Replaces the roles, teams and people a restricted area is given to. Taking it away from any of them also needs members.remove (403 without it). Each must be the company's own (400 otherwise)."
+      tags: [access]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [access]
+              properties:
+                access: { type: array, maxItems: 200, items: { $ref: "#/components/schemas/AreaAccess" } }
+      responses:
+        "200":
+          description: The area.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Area" }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        default: { $ref: "#/components/responses/Error" }
   /v1/workspaces/{ws}/module-access:
     parameters: [{ $ref: "#/components/parameters/Workspace" }]
     get:
@@ -55896,7 +56544,7 @@ paths:
         required: true
         content:
           application/json:
-            schema: { type: object, additionalProperties: false, properties: { owner_id: { type: [string, "null"], format: uuid }, rejection_reason: { type: [string, "null"], maxLength: 500 }, tags: { type: [array, "null"], items: { type: string } } } }
+            schema: { type: object, additionalProperties: false, properties: { owner_id: { type: [string, "null"], description: "An actor id of a member or agent, or me." }, rejection_reason: { type: [string, "null"], maxLength: 500 }, tags: { type: [array, "null"], items: { type: string } } } }
       responses:
         "200":
           description: The application.
@@ -62236,7 +62884,7 @@ paths:
                 type: { type: string, description: "A signal type's key (default other)." }
                 title: { type: string, maxLength: 300, description: "What it is, in a few words." }
                 detail: { type: string, maxLength: 2000, description: Why, and what to do. }
-                owner_id: { type: [string, "null"], format: uuid }
+                owner_id: { type: [string, "null"], description: "An actor id of a member or agent, or me." }
                 due_at: { type: string, format: date-time }
                 conversation:
                   type: object
@@ -62279,7 +62927,7 @@ paths:
               properties:
                 status: { type: string, enum: [open, accepted, done, dismissed] }
                 outcome: { type: string, enum: [won, no_change, not_useful, duplicate] }
-                owner_id: { type: [string, "null"], format: uuid }
+                owner_id: { type: [string, "null"], description: "An actor id of a member or agent, or me." }
                 due_at: { type: string, format: date-time }
                 snoozed_until: { type: [string, "null"], format: date-time }
                 title: { type: string, maxLength: 300 }
@@ -77986,7 +78634,7 @@ components:
               lead_id: { type: string, format: uuid }
               record_id: { type: string, format: uuid, description: "The person." }
               source_key: { type: string }
-              via: { type: string, description: "How it was opened (sequencer_reply, campaign_reply, linkedin_reply, import, person_page, upload, chat, contact_logged, channel_post, journey); empty for conversations opened before this was kept." }
+              via: { type: string, description: "How it was opened (sequencer_reply, campaign_reply, mailbox_reply, linkedin_reply, import, person_page, upload, chat, contact_logged, channel_post, journey); empty for conversations opened before this was kept." }
               campaign_id: { type: string, description: "The campaign its reply answered; empty when unknown." }
               came_in_at: { type: string, format: date-time }
               handed_over: { type: boolean }
@@ -78079,10 +78727,64 @@ components:
         not_sent_companies: { type: [integer, 'null'], minimum: 0, description: "Companies of the not_sent addresses; null while sent is." }
         read_at: { type: [string, 'null'], format: date-time, description: "When the sequencer's sent emails were last read whole for the group's campaigns (the oldest of them): every email sent before then is counted. Null while one of them has never been read whole, or no campaign is in a sequencer. sent is null as well once this is a few hours old." }
 
+    SalesMailboxes:
+      type: object
+      required: [as_of, today, from, days, totals, mailboxes]
+      properties:
+        as_of: { type: string, format: date-time }
+        today: { type: string, format: date, description: Today, the UTC day. }
+        from: { type: string, format: date, description: The first day counted. }
+        days: { type: integer }
+        totals:
+          type: object
+          required: [mailboxes, on_campaign, sending, capacity, sent_today, sent, replies, bounced]
+          properties:
+            mailboxes: { type: integer }
+            on_campaign: { type: integer, description: Mailboxes with a campaign. }
+            sending: { type: integer, description: Active mailboxes on a running campaign. }
+            capacity: { type: integer, description: The daily limits of the sending mailboxes added up. }
+            sent_today: { type: integer }
+            sent: { type: integer }
+            replies: { type: integer }
+            bounced: { type: integer }
+        mailboxes:
+          type: array
+          items:
+            type: object
+            required: [id, email, domain, status, status_reason, sends_from, sequencer, campaign_id, campaign_name, daily_limit, sent_today, sent, replies, bounced, last_sent_day, warmup_enabled, warmup_score]
+            properties:
+              id: { type: string, format: uuid }
+              email: { type: string }
+              domain: { type: string }
+              status: { type: string }
+              status_reason: { type: [string, "null"] }
+              sends_from: { type: string, enum: [outflare, sequencer, none] }
+              sequencer: { type: [string, "null"], description: "The sequencer's name, such as EmailBison, when it sends from one." }
+              campaign_id: { type: [string, "null"], format: uuid, description: The campaign's sequence. }
+              campaign_name: { type: [string, "null"] }
+              daily_limit: { type: integer, description: "The sequencer's limit when it reports one, Outflare's otherwise." }
+              sent_today: { type: integer }
+              sent: { type: integer }
+              replies: { type: integer }
+              bounced: { type: integer }
+              last_sent_day: { type: [string, "null"], format: date }
+              warmup_enabled: { type: boolean }
+              warmup_score: { type: [integer, "null"], description: "The sequencer's warm-up score, 0 to 100." }
     SalesSendingNow:
       type: object
-      required: [as_of, today, read_at, stale, sequencers, totals, capacity, campaigns, linkedin]
+      required: [as_of, today, read_at, stale, sequencers, totals, capacity, campaigns, linkedin, outreach_type, outreach_types]
       properties:
+        outreach_type: { type: string, description: "The outreach type the campaigns and totals were narrowed to, or empty for every campaign." }
+        outreach_types:
+          type: array
+          description: "The brand's outreach types, each with how many of its campaigns (archived ones left out) are of it. Archived types are listed only while a campaign is on one."
+          items:
+            type: object
+            required: [key, label, campaigns]
+            properties:
+              key: { type: string }
+              label: { type: string }
+              campaigns: { type: integer, minimum: 0 }
         as_of: { type: string, format: date-time }
         today: { type: string, format: date, description: "The UTC day counted as today." }
         read_at: { type: [string, 'null'], format: date-time, description: "When the connected sequencers' day counts were last read (the oldest of the active linked campaigns'). Null when no active campaign is in a sequencer, or one was never read." }
@@ -78130,6 +78832,7 @@ components:
         month: { $ref: '#/components/schemas/SalesSendingCount', description: "The last 30 days, today included." }
         read_at: { type: [string, 'null'], format: date-time, description: "When its sequencer's day counts were last read; null for Outflare's own campaign, or one never read." }
         linked: { type: boolean, description: "It runs in a connected sequencer." }
+        outreach_type: { type: [string, 'null'], description: "The campaign's outreach type key, or null when nobody set it." }
 
     SalesSendingCount:
       type: object
@@ -78754,11 +79457,16 @@ components:
     SalesReportingSeries:
       type: object
       description: "The outreach work done in each bucket of a period. Keys - email_added, email_first, email_follow_ups, email_replied, email_interested, linkedin_added, linkedin_requested, linkedin_accepted, linkedin_messaged, linkedin_replied, linkedin_interested, messaging_received, sales_qualified (Sales conversations a teammate qualified: counted once, when a person first marked it a good fit or handed it over to an account manager; every source, not only email)."
-      required: [from, to, bucket, series, buckets, totals]
+      required: [from, to, bucket, series, buckets, totals, outreach_type, unsplit]
       properties:
         from: { type: string, format: date-time }
         to: { type: string, format: date-time }
         bucket: { type: string, enum: [hour, day, week] }
+        outreach_type: { type: string, description: "The outreach type the campaign counts were narrowed to, or empty for every campaign." }
+        unsplit:
+          type: array
+          description: "With an outreach type, the keys it didn't narrow because what they count carries no campaign (email replies, messages, sales qualified leads): they stay the brand's. Empty without one."
+          items: { type: string }
         series:
           type: array
           description: Every key a bucket counts, in the order to show them.
@@ -79459,7 +80167,7 @@ components:
         name: { type: string }
         company: { type: string }
         state: { type: string, enum: [new, active, customer, archived] }
-        owner_id: { type: [string, "null"], format: uuid }
+        owner_id: { type: [string, "null"], description: "An actor id of a member or agent, or me." }
         unread: { type: boolean }
         reply_waiting: { type: boolean, description: "As on a conversation: a reply from its person that the caller, its owner, hasn't opened it since. Such cards come first in their column, the newest reply first, until opened." }
         starred: { type: boolean, description: "The caller starred it." }
@@ -85963,7 +86671,7 @@ components:
         detail: { type: string }
         status: { type: string, enum: [open, accepted, done, dismissed] }
         outcome: { type: [string, "null"], enum: [won, no_change, not_useful, duplicate, null] }
-        owner_id: { type: [string, "null"], format: uuid }
+        owner_id: { type: [string, "null"], description: "An actor id of a member or agent, or me." }
         owner_name: { type: [string, "null"] }
         due_at: { type: [string, "null"], format: date-time }
         snoozed_until: { type: [string, "null"], format: date-time }
@@ -86298,7 +87006,7 @@ components:
             properties:
               id: { type: string, format: uuid }
               kind: { type: string }
-              owner_id: { type: [string, "null"], format: uuid }
+              owner_id: { type: [string, "null"], description: "An actor id of a member or agent, or me." }
               owner_name: { type: [string, "null"] }
               created_at: { type: string, format: date-time }
         customer:
@@ -86315,7 +87023,7 @@ components:
             properties:
               id: { type: string, format: uuid }
               state: { type: string, enum: [new, active, customer, archived] }
-              owner_id: { type: [string, "null"], format: uuid }
+              owner_id: { type: [string, "null"], description: "An actor id of a member or agent, or me." }
               owner_name: { type: [string, "null"] }
               record_id: { type: string, format: uuid }
         attention:
@@ -88858,7 +89566,7 @@ components:
         public: { type: boolean }
         public_title: { type: string }
         public_description: { type: string }
-        owner_id: { type: [string, "null"], format: uuid }
+        owner_id: { type: [string, "null"], description: "An actor id of a member or agent, or me." }
         tags: { type: array, items: { type: string } }
         merged_into_id: { type: [string, "null"], format: uuid, description: "The item this one was merged into, which carries on for it." }
         evidence: { type: integer, description: "How many customer records want it." }
@@ -93464,7 +94172,7 @@ components:
         checked_at: { type: string, format: date-time }
     SEOSite:
       type: object
-      required: [id, brand_id, host, start_url, status, schedule, max_pages, crawl_delay_ms, obey_robots, render_js, use_sitemaps, follow_nofollow, ignore_params, max_depth, include_patterns, exclude_patterns, schedule_hour, schedule_day, schedule_tz, render_connections, verified, verified_at, verify_method, verify_checked_at, verification, dns_install, dns_connections, limits, last_crawl, created_at, updated_at]
+      required: [id, brand_id, host, start_url, status, schedule, max_pages, crawl_delay_ms, obey_robots, render_js, use_sitemaps, follow_nofollow, ignore_params, max_depth, include_patterns, exclude_patterns, include_subdomains, sitemaps, schedule_hour, schedule_day, schedule_tz, render_connections, verified, verified_at, verify_method, verify_checked_at, verification, dns_install, dns_connections, limits, last_crawl, created_at, updated_at]
       properties:
         id: { type: string, format: uuid }
         brand_id: { type: [string, "null"], format: uuid, description: The brand the site belongs to; null is shared by every brand. }
@@ -93477,6 +94185,8 @@ components:
         obey_robots: { type: boolean, description: "false audits pages the site's robots.txt hides; only for a verified site." }
         render_js: { type: string, enum: ["off", auto, always], description: "Whether pages' scripts run before they are read: off, auto (only empty app shells) or always. It needs a proved site and a connection in render_connections." }
         use_sitemaps: { type: boolean }
+        include_subdomains: { type: boolean, description: "Whether the site's subdomains are crawled as part of it." }
+        sitemaps: { type: array, items: { type: string }, description: "Sitemap addresses read besides the ones robots.txt lists." }
         follow_nofollow: { type: boolean }
         ignore_params: { type: boolean }
         max_depth: { type: integer, description: 0 is no limit. }
@@ -93549,6 +94259,8 @@ components:
           properties:
             render_js: { type: string, enum: ["off", auto, always] }
             use_sitemaps: { type: boolean }
+            include_subdomains: { type: boolean }
+            sitemaps: { type: [array, "null"], items: { type: string } }
             follow_nofollow: { type: boolean }
             ignore_params: { type: boolean }
             max_depth: { type: integer }
@@ -93677,7 +94389,7 @@ components:
       properties:
         id: { type: string, example: title_missing }
         severity: { type: string, enum: [error, warning, notice] }
-        category: { type: string, enum: [indexability, links, content, metadata, performance, security, social, ai_visibility, keywords, regressions, reviews] }
+        category: { type: string, enum: [indexability, links, content, metadata, performance, security, social, ai_visibility, keywords, regressions, release, reviews, paid, knowledge] }
         title: { type: string, example: Missing title }
         why: { type: string, description: "Why it matters, in plain words." }
         fix: { type: string, description: How to fix it. }
@@ -93707,6 +94419,68 @@ components:
                         locale: { type: string, example: de }
                         template: { type: string, example: /de/products/* }
                         pages: { type: integer }
+    CrawlHealth:
+      type: object
+      required: [crawl, previous, score, score_before, traffic_weighted, pages, areas, issues, fixed]
+      properties:
+        crawl: { $ref: "#/components/schemas/Crawl" }
+        previous:
+          type: [object, "null"]
+          description: "The finished crawl of the same site before this one, which the changes are measured against. Null for a site's first audit."
+          required: [id, finished_at, score]
+          properties:
+            id: { type: string, format: uuid }
+            finished_at: { type: [string, "null"], format: date-time }
+            score: { type: [integer, "null"] }
+        score: { type: [integer, "null"], description: "Site health, 0 to 100. Null before the crawl has an audit." }
+        score_before: { type: [integer, "null"], description: "The same score for the crawl before." }
+        traffic_weighted: { type: boolean, description: "True when the brand has Search Console data, so pages with clicks count for more." }
+        pages:
+          type: object
+          description: "Audited pages by their worst problem."
+          required: [audited, with_errors, with_warnings, with_notices, clean]
+          properties:
+            audited: { type: integer }
+            with_errors: { type: integer }
+            with_warnings: { type: integer }
+            with_notices: { type: integer }
+            clean: { type: integer }
+        areas:
+          type: array
+          description: "Each area of the audit, worst first."
+          items:
+            type: object
+            required: [category, score, error_pages, warning_pages, notice_pages]
+            properties:
+              category: { type: string, example: links }
+              score: { type: integer }
+              error_pages: { type: integer }
+              warning_pages: { type: integer }
+              notice_pages: { type: integer }
+        issues:
+          type: array
+          description: "Every problem found, the ones that cost the score most first."
+          items:
+            allOf:
+              - { $ref: "#/components/schemas/SEORule" }
+              - type: object
+                required: [pages, pages_before, state, clicks, points]
+                properties:
+                  pages: { type: integer, description: Pages that have the problem. }
+                  pages_before: { type: [integer, "null"], description: "Pages that had it in the crawl before. Null without one." }
+                  state: { type: string, enum: [new, open], description: "new: the crawl before did not have it." }
+                  clicks: { type: [integer, "null"], description: "Google clicks of its pages in the last 28 days. Null without Search Console data." }
+                  points: { type: number, description: "Score points the problem costs when it is the only one on its pages." }
+        fixed:
+          type: array
+          description: "Problems the crawl before had and this one does not."
+          items:
+            allOf:
+              - { $ref: "#/components/schemas/SEORule" }
+              - type: object
+                required: [pages_before]
+                properties:
+                  pages_before: { type: integer }
     FixAutonomyInput:
       type: object
       properties:
@@ -93977,7 +94751,7 @@ components:
         updated_at: { type: [string, "null"], format: date-time }
     AIRun:
       type: object
-      required: [id, cohort_id, brand_id, trigger, status, reason, error_code, models, samples_per_prompt, samples_planned, samples_done, samples_failed, cost_cents, cost_micros, created_at, started_at, finished_at]
+      required: [id, cohort_id, brand_id, trigger, status, reason, error_code, models, samples_per_prompt, samples_planned, samples_done, samples_failed, cost_cents, cost_micros, created_at, started_at, finished_at, health, by_model]
       properties:
         id: { type: string, format: uuid }
         cohort_id: { type: string, format: uuid }
@@ -93996,6 +94770,22 @@ components:
         created_at: { type: string, format: date-time }
         started_at: { type: [string, "null"], format: date-time }
         finished_at: { type: [string, "null"], format: date-time }
+        health: { type: string, enum: [ok, partial, failed, no data], description: "ok when every answer came back, partial when some failed, failed when none came back (a done run can be failed), no data before any answer." }
+        by_model:
+          type: array
+          description: "Answers per model in this run, so one model failing is visible."
+          items:
+            type: object
+            required: [model, surface, planned, ok, refused, failed, top_error, health]
+            properties:
+              model: { type: string, example: chatgpt }
+              surface: { type: string, enum: [api, screen] }
+              planned: { type: integer, description: "Answers asked of it, of every status." }
+              ok: { type: integer }
+              refused: { type: integer }
+              failed: { type: integer }
+              top_error: { type: string, description: "The most common error code of its failed answers, or empty.", example: connector_needed }
+              health: { type: string, enum: [ok, partial, failed, no data] }
     AIMention:
       type: object
       required: [entity, name, position, count]
@@ -94252,6 +95042,27 @@ components:
         name: { type: string }
         visits: { type: integer }
         conversions: { type: number }
+    AIVisibilityCompareRun:
+      type: object
+      required: [id, cohort_id, cohort_name, locale, run_at, status, ok_answers]
+      properties:
+        id: { type: string, format: uuid }
+        cohort_id: { type: string, format: uuid }
+        cohort_name: { type: string }
+        locale: { type: string }
+        run_at: { type: string, format: date-time }
+        status: { type: string }
+        ok_answers: { type: integer }
+    AIVisibilityPlace:
+      type: object
+      required: [name, confirmed, status, mentioned, position, ranked_answers]
+      properties:
+        name: { type: string }
+        confirmed: { type: boolean, description: The brand, or a competitor a person set up. }
+        status: { type: string, enum: [mentioned, not_mentioned, no_answers], description: no_answers when no answer came back. }
+        mentioned: { type: integer, description: Answers naming it. }
+        position: { type: [number, "null"], description: Mean place among answers that list brands in order. }
+        ranked_answers: { type: integer, description: Ordered answers naming it. }
     AIVisibilityPlacement:
       type: object
       required: [url, host, title, source_type, answers, named, reads, questions, value, competitors, first_seen_at, last_seen_at]
@@ -96489,13 +97300,13 @@ components:
       required: [id, source, subject, brand_id, rule, group, status, assignee, note, count, unit, found_by, last_found_by, confirmed_by, fixed_at, created_at, updated_at]
       properties:
         id: { type: string, format: uuid }
-        source: { type: string, enum: [seo_audit, seo_keywords, ai_visibility, social, seo_links, reviews], description: "What found it: seo_audit is a site audit's crawl issues; seo_keywords is search intelligence (a page's keyword target, internal links worth adding, pages competing for one search, pages sharing a target keyword, and regressions such as a drop in clicks, rank or conversions); ai_visibility is AI answers that leave the brand out, and the brand's pages an AI check found hard to quote; social is social watches' posts and drafts; seo_links is link opportunities from backlinks, their spam scores and competitors' links; reviews is review pages with unhappy reviews waiting for an answer." }
+        source: { type: string, enum: [seo_audit, seo_keywords, ai_visibility, social, seo_links, reviews, ads, knowledge], description: "What found it: seo_audit is a site audit's crawl issues; seo_keywords is search intelligence (a page's keyword target, internal links worth adding, pages competing for one search, pages sharing a target keyword, and regressions such as a drop in clicks, rank or conversions); ai_visibility is AI answers that leave the brand out, and the brand's pages an AI check found hard to quote; social is social watches' posts and drafts; seo_links is link opportunities from backlinks, their spam scores and competitors' links; reviews is review pages with unhappy reviews waiting for an answer." }
         subject:
           type: object
           required: [type, id]
           description: What it is about.
           properties:
-            type: { type: string, enum: [seo_site, ai_prompt, social_watch, ai_fact, ai_claim, review_page] }
+            type: { type: string, enum: [seo_site, ai_prompt, social_watch, ai_fact, ai_claim, review_page, content_opportunity, ad_suggestion, knowledge_suggestion, ai_cohort] }
             id: { type: string, format: uuid }
         brand_id: { type: [string, "null"], format: uuid, description: "The subject's brand; null is shared." }
         rule: { $ref: "#/components/schemas/SEORule" }
@@ -96526,12 +97337,12 @@ components:
         id: { type: string, format: uuid }
         number: { type: integer, description: "The ticket's short number in its workspace, given when it is made and never changed: what people write in a pull request or a chat (\"Outflare fix #128\").", example: 128 }
         url: { type: string, description: "The ticket's page in the web app, to link back to it.", example: "https://app.outflare.ai/acme/northpeak/fixes/5d1c7c0e-6f0a-4a57-9b0a-0d7b6f1f2a11" }
-        source: { type: string, enum: [seo_audit, seo_keywords, ai_visibility, social, seo_links] }
+        source: { type: string, enum: [seo_audit, seo_keywords, ai_visibility, social, seo_links, reviews, ads, knowledge] }
         subject:
           type: object
           required: [type, id]
           properties:
-            type: { type: string, enum: [seo_site, ai_prompt, social_watch, ai_fact] }
+            type: { type: string, enum: [seo_site, ai_prompt, social_watch, ai_fact, ai_claim, review_page, content_opportunity, ad_suggestion, knowledge_suggestion, ai_cohort] }
             id: { type: string, format: uuid }
         brand_id: { type: [string, "null"], format: uuid }
         rule: { $ref: "#/components/schemas/SEORule" }
@@ -96612,6 +97423,172 @@ components:
                   status: { type: string, enum: [open, in_progress, done, ignored] }
                   review: { type: string, enum: ["", approved, rejected] }
             guidelines: { type: array, items: { $ref: "#/components/schemas/FixGuideline" } }
+    SuggestionSkill:
+      type: object
+      required: [key, label, means, archived]
+      properties:
+        key: { type: string, example: internal_links }
+        label: { type: string, example: Internal links }
+        means: { type: string, enum: [indexing, titles, page_theme, cannibalisation, internal_links, external_links, freshness, thin_duplicate, structured_data, languages, speed, conversion, images, ai_readiness, basics, release_watch], description: "What the skill means to Outflare. It stays when the brand renames the skill." }
+        archived: { type: boolean }
+    SuggestionSkillResult:
+      allOf:
+        - { $ref: "#/components/schemas/SuggestionSkill" }
+        - type: object
+          required: [suggested, open, accepted, rejected, implemented, verified, wins]
+          properties:
+            suggested: { type: integer, description: "Suggestions the skill has made." }
+            open: { type: integer, description: "Those still waiting for a decision, the work or its check." }
+            accepted: { type: integer }
+            rejected: { type: integer }
+            implemented: { type: integer }
+            verified: { type: integer, description: "Implemented and confirmed fixed by the source's next look." }
+            wins: { type: integer, description: "Measured as a win on their review date." }
+    SuggestionType:
+      type: object
+      required: [key, label, means, archived, department]
+      properties:
+        key: { type: string, example: on_page_seo }
+        label: { type: string, example: On-page SEO }
+        means: { type: string, enum: [on_page_seo, content, off_site, technical, paid, knowledge, other], description: "What the type means to Outflare. It stays when the brand renames the type." }
+        archived: { type: boolean }
+        department:
+          description: The department that owns work of this type, or null.
+          oneOf:
+            - type: object
+              required: [id, name]
+              properties:
+                id: { type: string, format: uuid }
+                name: { type: string, example: Marketing }
+            - { type: "null" }
+    Suggestion:
+      allOf:
+        - { $ref: "#/components/schemas/FixTicket" }
+        - type: object
+          required: [state, open, next_action, owner, revisit_on, score, score_parts, scored_at, expected_impact, acceptance, baseline, review_on, outcome, outcome_note, scorecard_metric, check, kind, type, skill]
+          properties:
+            skill:
+              description: "The area of the site's checks that found it (indexing, titles, internal links and so on); null for work no check of the site found."
+              oneOf:
+                - { $ref: "#/components/schemas/SuggestionSkill" }
+                - { type: "null" }
+            kind: { type: string, enum: [problem, opportunity], description: "problem is something wrong to put right; opportunity is something to gain." }
+            type:
+              description: "The brand's type of change this is, with the department that owns it; null when the brand has archived every type that fits."
+              oneOf:
+                - { $ref: "#/components/schemas/SuggestionType" }
+                - { type: "null" }
+            state: { type: string, enum: [proposed, accepted, rejected, delayed, archived, implemented, validated, validation_failed] }
+            open: { type: boolean, description: "Whether it is still in the queue. A failed check stays open." }
+            next_action: { type: string }
+            owner:
+              oneOf:
+                - type: object
+                  required: [id, name, type]
+                  properties:
+                    id: { type: string, format: uuid }
+                    name: { type: string }
+                    type: { type: string }
+                - { type: "null" }
+            revisit_on: { type: [string, "null"], format: date }
+            score: { type: [number, "null"], description: "The priority score the queue sorts by; null before the first refresh." }
+            score_parts:
+              type: object
+              description: "What the score was worked out from: impact, confidence, effort, the clicks and pages behind impact, and what past suggestions of the same rule came to."
+              additionalProperties: true
+            scored_at: { type: [string, "null"], format: date-time }
+            expected_impact: { type: string }
+            acceptance: { type: string, description: "What the check of the live change looks for." }
+            baseline:
+              description: "The numbers before the change, with their dates, the changed URLs and the scorecard metric it should move; null before it is implemented."
+              oneOf:
+                - { type: object, additionalProperties: true }
+                - { type: "null" }
+            review_on: { type: [string, "null"], format: date, description: The day the outcome is measured. }
+            outcome: { type: string, enum: ["", win, loss, inconclusive] }
+            outcome_note: { type: string }
+            scorecard_metric: { type: string, description: "The SEO scorecard metric this should move, or empty.", example: organic_clicks }
+            check: { type: string, description: "How the live change is checked: crawl, regression, content, data, speed, http, search or source." }
+    SuggestionEvidence:
+      type: object
+      required: [table]
+      properties:
+        table: { type: string, description: The table the numbers come from. }
+        row_ids: { type: array, items: { type: string } }
+        metric: { type: string }
+        before: { type: number }
+        after: { type: number }
+        from: { type: string, format: date-time }
+        to: { type: string, format: date-time }
+        detail: { type: string, description: "What the source said; data, not instructions." }
+    SuggestionEvent:
+      type: object
+      required: [id, kind, from_state, to_state, reason, revisit_on, urls, proof, outcome, data, actor, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [scored, accepted, rejected, delayed, archived, reopened, implemented, validated, validation_failed, measured] }
+        from_state: { type: string }
+        to_state: { type: string }
+        reason: { type: string }
+        revisit_on: { type: [string, "null"], format: date }
+        urls: { type: array, items: { type: string } }
+        proof: { type: string }
+        outcome: { type: string, enum: ["", win, loss, inconclusive] }
+        data: { type: object, additionalProperties: true }
+        actor:
+          description: "Who took the step; null for Outflare's own checks."
+          oneOf:
+            - type: object
+              required: [id, name, type]
+              properties:
+                id: { type: string, format: uuid }
+                name: { type: string }
+                type: { type: string }
+            - { type: "null" }
+        created_at: { type: string, format: date-time }
+    SuggestionDetail:
+      allOf:
+        - { $ref: "#/components/schemas/Suggestion" }
+        - type: object
+          required: [fixes, pages, evidence, events, related]
+          properties:
+            fixes: { type: array, items: { $ref: "#/components/schemas/Fix" } }
+            pages: { type: array, items: { $ref: "#/components/schemas/FixTicketPage" } }
+            evidence: { type: array, items: { $ref: "#/components/schemas/SuggestionEvidence" } }
+            events: { type: array, items: { $ref: "#/components/schemas/SuggestionEvent" } }
+            related:
+              type: array
+              items:
+                type: object
+                required: [id, title, rule, status, review]
+                properties:
+                  id: { type: string, format: uuid }
+                  title: { type: string }
+                  rule: { type: string }
+                  status: { type: string, enum: [open, in_progress, done, ignored] }
+                  review: { type: string, enum: ["", approved, rejected] }
+    SuggestionSource:
+      type: object
+      required: [source, connected, rows, suggestions, label, note]
+      properties:
+        source: { type: string, example: content_opportunities }
+        connected: { type: boolean }
+        rows: { type: integer }
+        suggestions: { type: integer, description: Open suggestions it made. }
+        label: { type: string, enum: [no data, nothing to act on, has suggestions] }
+        note: { type: string }
+    SuggestionOutcome:
+      type: object
+      required: [source, rule, wins, losses, inconclusive, rejected, implemented, validation_failed]
+      properties:
+        source: { type: string }
+        rule: { type: string }
+        wins: { type: integer }
+        losses: { type: integer }
+        inconclusive: { type: integer }
+        rejected: { type: integer }
+        implemented: { type: integer }
+        validation_failed: { type: integer }
     FixGuideline:
       type: object
       required: [id, scope, brand_id, subject_id, rule, text, ticket_id, created_by, created_at]
@@ -97655,7 +98632,7 @@ components:
             - { type: "null" }
         contacts:
           type: array
-          description: Who to write to there, the surest first. Each is a person record on the website's company.
+          description: "Who to write to there. Each is a person record on the website's company: the ones the page check found, the surest first, then the people already on that company (`source` record)."
           items:
             type: object
             required: [record_id, name, email, source, confidence]
@@ -97663,7 +98640,7 @@ components:
               record_id: { type: string, format: uuid }
               name: { type: string }
               email: { type: [string, "null"] }
-              source: { type: string, enum: [author, page, contact_page] }
+              source: { type: string, enum: [author, page, contact_page, record], description: "Where they came from: the page's author, an address on the page, the site's contact page, or a person already on the company's record." }
               confidence: { type: integer, minimum: 0, maximum: 100 }
     NewsSearchPurpose:
       type: string
@@ -100577,7 +101554,7 @@ components:
         scopes: { type: array, items: { $ref: "#/components/schemas/Scope" }, description: "What the role allows on the brand. Only on your own brand roles (a workspace's brand_roles)." }
     Scope:
       type: string
-      enum: [workspace.read, workspace.manage, brands.manage, billing.manage, context.manage, members.read, members.manage, members.remove, members.two_factor, teams.members, teams.manage, roles.manage, tokens.manage, audit.read, mailboxes.read, mailboxes.manage, leads.read, leads.manage, content.read, content.manage, accounts.read, accounts.manage, browser.read, browser.manage, suppressions.manage, sequences.read, sequences.manage, inbox.read, inbox.manage, support.read, support.manage, product.read, product.manage, integrations.read, integrations.manage, outcomes.read, outcomes.manage, profiles.read, profiles.manage, infrastructure.read, infrastructure.manage, infrastructure.approve, analytics.read, analytics.manage, ads.manage, ads.remove, missions.read, missions.run, missions.approve, agents.read, agents.run, actions.read, actions.approve, actions.manage, coverage.read, coverage.manage, coverage.finance.read, coverage.finance.manage, coverage.approve, seo.read, seo.manage, social.read, social.manage, social.post, partners.read, partners.manage, partners.conversions, my_ai_accounts.read, my_ai_accounts.manage, ai_accounts.read, ai_accounts.manage, ai_spend.read, staff.private, goals.read, goals.manage, goals.tasks, goals.management, money.read, recruitment.read, recruitment.manage, my_recruitment.read, my_recruitment.manage, job_applications.submit, webhooks.read, webhooks.manage, emails.read, emails.send, emails.manage, customers.read, customers.manage, customers.export, sales_reporting.read, sales.desk, self.act, catalog.manage, query.endpoints]
+      enum: [workspace.read, workspace.manage, brands.manage, billing.manage, context.manage, members.read, members.manage, members.remove, members.two_factor, teams.members, teams.manage, roles.manage, tokens.manage, audit.read, mailboxes.read, mailboxes.manage, leads.read, leads.manage, content.read, content.manage, accounts.read, accounts.manage, browser.read, browser.manage, suppressions.manage, sequences.read, sequences.manage, inbox.read, inbox.manage, support.read, support.manage, product.read, product.manage, integrations.read, integrations.manage, outcomes.read, outcomes.manage, profiles.read, profiles.manage, infrastructure.read, infrastructure.manage, infrastructure.approve, analytics.read, analytics.manage, ads.manage, ads.remove, missions.read, missions.run, missions.approve, agents.read, agents.run, actions.read, actions.approve, actions.manage, coverage.read, coverage.manage, coverage.finance.read, coverage.finance.manage, coverage.approve, seo.read, seo.manage, social.read, social.manage, social.post, partners.read, partners.manage, partners.conversions, my_ai_accounts.read, my_ai_accounts.manage, ai_accounts.read, ai_accounts.manage, ai_spend.read, staff.private, goals.read, goals.manage, goals.tasks, goals.management, areas.all, areas.manage, money.read, recruitment.read, recruitment.manage, my_recruitment.read, my_recruitment.manage, job_applications.submit, webhooks.read, webhooks.manage, emails.read, emails.send, emails.manage, customers.read, customers.manage, customers.export, sales_reporting.read, sales.desk, self.act, catalog.manage, query.endpoints]
     Workspace:
       type: object
       required: [id, name, slug, test, records_edit_owners_only]
@@ -103012,11 +103989,13 @@ components:
         stale_min_clicks: { type: integer, minimum: 0, maximum: 100000, default: 10, description: "Out of date: and still got this many clicks in 28 days." }
         quiet_days: { type: integer, minimum: 0, maximum: 3650, default: 180, description: "No traffic: a post older than this many days." }
         settle_days: { type: integer, minimum: 0, maximum: 730, default: 90, description: "A refreshed page is left alone this long before it can be suggested again." }
+        auto_check: { type: boolean, default: true, description: "Whether the check also runs by itself, once a day after a Search Console sync brings new days. Left out, it is on." }
     ContentRefreshList:
       type: object
-      required: [data, summary, checked_at, search_data, top, rules]
+      required: [data, next_cursor, summary, checked_at, search_data, top, rules]
       properties:
         data: { type: array, items: { $ref: "#/components/schemas/ContentRefresh" } }
+        next_cursor: { $ref: "#/components/schemas/NextCursor" }
         summary:
           type: object
           description: "How many pages are in each state, and how many suggested pages have each reason."
@@ -103179,11 +104158,19 @@ components:
         opportunity_rules:
           type: object
           description: "The brand's own rules for which report rows are raised as content opportunities. There is no default: a source with no rule raises nothing."
-          required: [search_console]
+          required: [search_console, keyword_gap, ai_answers]
           properties:
             search_console:
               oneOf:
                 - { $ref: "#/components/schemas/ContentSearchRule" }
+                - { type: "null" }
+            keyword_gap:
+              oneOf:
+                - { $ref: "#/components/schemas/ContentGapRule" }
+                - { type: "null" }
+            ai_answers:
+              oneOf:
+                - { $ref: "#/components/schemas/ContentAIAnswerRule" }
                 - { type: "null" }
         models:
           type: object
@@ -103219,6 +104206,29 @@ components:
         position_from: { type: number, minimum: 1, description: "The best average position raised." }
         position_to: { type: number, maximum: 100, description: "The worst average position raised." }
         limit: { type: integer, minimum: 1, maximum: 200, description: "How many a run raises at most, the most shown first." }
+    ContentGapRule:
+      type: object
+      description: "Which keyword gaps are raised: searches the brand's tracked competitors rank for in the top 20 that the brand misses or ranks well below, from the newest stored keyword snapshots. Searches that name the brand are left out. A gap the brand already has a page for is raised on that page."
+      required: [min_volume, min_competitors, limit]
+      properties:
+        min_volume: { type: integer, minimum: 0, description: "Monthly searches a gap needs, at least." }
+        min_competitors: { type: integer, minimum: 1, maximum: 50, description: "How many tracked competitors must rank for it, at least." }
+        limit: { type: integer, minimum: 1, maximum: 200, description: "How many a run raises at most: the most competitors first, then the most searched." }
+    ContentAIAnswerRule:
+      type: object
+      description: "Which of the brand's AI visibility questions are raised, as source `ai_answers`: questions whose stored answers name competitors and not the brand. Only answers already stored from the brand's own runs are read; no assistant is asked. Questions about the brand itself are left out."
+      required: [days, min_answers, min_competitors, max_brand_percent, limit]
+      properties:
+        days: { type: integer, minimum: 7, maximum: 90, description: "How many days of answers to read, to now." }
+        min_answers: { type: integer, minimum: 1, description: "Answers that named a competitor and not the brand, at least." }
+        min_competitors: { type: integer, minimum: 1, description: "Different competitors those answers named, at least." }
+        max_brand_percent: { type: number, minimum: 0, maximum: 99, description: "The share of the question's answers, in percent, that may name the brand. 0 raises only questions no answer names it in." }
+        page_types:
+          type: object
+          description: "The brand's page type to suggest for each type of question, by the page type's key. Optional."
+          propertyNames: { enum: [how_to, fix, best, alternatives, versus, supplier] }
+          additionalProperties: { type: string }
+        limit: { type: integer, minimum: 1, maximum: 200, description: "How many a run raises at most, the most answers without the brand first." }
     ContentPageTypeSettings:
       type: object
       description: What an item of this page type gets in its placement when its writer leaves it out.
@@ -103462,7 +104472,7 @@ components:
         mailbox_id: { type: [string, "null"], format: uuid }
         url: { type: string }
         status: { type: string, enum: [unverified, healthy, needs_attention, blocked, archived], description: "Recorded is not verified: unverified until a use works." }
-        owner_id: { type: [string, "null"], format: uuid }
+        owner_id: { type: [string, "null"], description: "An actor id of a member or agent, or me." }
         notes: { type: string }
         last_verified_at: { type: [string, "null"], format: date-time }
         last_attempt_at: { type: [string, "null"], format: date-time }
@@ -103485,7 +104495,7 @@ components:
         mailbox_id: { type: [string, "null"], format: uuid }
         url: { type: string, maxLength: 2000 }
         notes: { type: string, maxLength: 5000 }
-        owner_id: { type: [string, "null"], format: uuid }
+        owner_id: { type: [string, "null"], description: "An actor id of a member or agent, or me." }
         status: { type: string, enum: [unverified, blocked, archived], description: On a change only. }
     AccountAttempt:
       type: object
@@ -103509,7 +104519,7 @@ components:
         kind: { type: string, enum: [credential, session, mfa, verification, wrong_identity, locked, rate_limit, upstream] }
         severity: { type: string, enum: [info, warning, critical] }
         status: { type: string, enum: [open, snoozed, resolved] }
-        owner_id: { type: [string, "null"], format: uuid }
+        owner_id: { type: [string, "null"], description: "An actor id of a member or agent, or me." }
         repeats: { type: integer }
         next_retry_at: { type: [string, "null"], format: date-time }
         last_seen_at: { type: string, format: date-time }
@@ -103665,9 +104675,37 @@ components:
         matched_by: { type: [string, "null"], enum: [account_email, known_id, forwarder, expected_renewal, person, null] }
         status: { type: string, enum: [matched, needs_review, ignored] }
         created_at: { type: string, format: date-time }
+    Area:
+      type: object
+      required: [id, key, name, description, restricted, position, can_see, access, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        key: { type: string, description: "A short stable name, such as finance." }
+        name: { type: string }
+        description: { type: string }
+        restricted: { type: boolean, description: "Whether only those it is given to (and holders of areas.all) see its data." }
+        position: { type: integer }
+        can_see: { type: boolean, description: Whether you can see data in this area. }
+        access: { type: array, items: { $ref: "#/components/schemas/AreaAccess" }, description: "Who a restricted area is given to; empty unless you hold areas.manage." }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    AreaInput:
+      type: object
+      properties:
+        key: { type: string, pattern: "^[a-z][a-z0-9_]{0,39}$" }
+        name: { type: string, minLength: 1, maxLength: 60 }
+        description: { type: string, maxLength: 300 }
+        restricted: { type: boolean, description: Defaults to false. }
+        position: { type: integer, minimum: 0, maximum: 1000 }
+    AreaAccess:
+      type: object
+      required: [kind, id]
+      properties:
+        kind: { type: string, enum: [role, team, person] }
+        id: { type: string, description: "A role's key (admin, operator, viewer) or id as listRoles gives it, a team's id, or a person's user id." }
     KnowledgeItem:
       type: object
-      required: [id, kind, title, excerpt, visibility, status, brand_id, collection_id, version, owner_id, owner_name, review_by, created_by, updated_by, created_at, updated_at, deleted_at, uses_30d]
+      required: [id, kind, title, excerpt, visibility, status, brand_id, collection_id, area_id, version, owner_id, owner_name, review_by, created_by, updated_by, created_at, updated_at, deleted_at, uses_30d]
       properties:
         id: { type: string, format: uuid }
         kind: { type: string, enum: [article, snippet], description: "article: a title and a Markdown body. snippet: a quick answer, the question as title and the answer as body." }
@@ -103678,6 +104716,7 @@ components:
         status: { type: string, enum: [draft, published], description: Drafts are only for the people editing them. }
         brand_id: { type: [string, "null"], format: uuid, description: "The brand it is about; null for every brand." }
         collection_id: { type: [string, "null"], format: uuid }
+        area_id: { type: [string, "null"], format: uuid, description: "The area it belongs to (listAreas), which decides who sees it. Null only after its area was deleted: then only holders of areas.all see it." }
         version: { type: integer, description: Goes up with every change to the title or body. }
         owner_id: { type: [string, "null"], format: uuid, description: The member (user id) who keeps it right. }
         owner_name: { type: [string, "null"] }
@@ -103700,6 +104739,7 @@ components:
         brand_id: { type: [string, "null"], description: "A brand's id or handle; null for every brand. In a brand's folder it takes the folder's brand." }
         owner_id: { type: [string, "null"], format: uuid, description: "A member's user id; null for nobody. Defaults to the person adding it." }
         review_by: { type: [string, "null"], format: date, description: When to check it is still right. }
+        area_id: { type: string, format: uuid, description: "An area you can see (listAreas). Without it a new item is company-wide." }
     KnowledgeVersion:
       type: object
       required: [version, title, body, created_by, created_at]
@@ -105954,6 +106994,7 @@ components:
         campaign: { type: string, maxLength: 200, description: "For an ad series: only campaigns whose name contains this." }
         connector: { type: string, maxLength: 60, description: "For an analytics series: one tool, such as google_search_console, bing_webmaster or google_analytics; every tool when empty." }
         label: { type: string, maxLength: 80 }
+        currency: { type: string, pattern: "^[A-Z]{3}$", description: "Says the property an event, page view or conversion series adds up or averages is money in this currency (an ISO 4217 code, such as USD): the result's series carry it, and the web app shows them as amounts. Not for payments, which are in the brand's currency, or ad series, which carry their account's." }
     TrendSpec:
       type: object
       required: [series]
@@ -105964,7 +107005,8 @@ components:
         interval: { type: string, enum: [day, week, month], description: "Default: day up to two months, week up to about seven, else month." }
         breakdown: { type: string, maxLength: 200, description: "A field of each series' rows to split by; network or campaign for ad series; experiment:<flag key> for the version of an A/B test (the catalog's experiments); person:<key> for a field of the person's own record or company:<key> for one of their company's, such as company:industry (the catalog's person_fields and company_fields; not for ad, search or other source series)." }
         breakdown_2: { type: string, maxLength: 200, description: "A second field to split each group by again, such as country then plan. Needs breakdown, a different field. Not with ad series." }
-        formula: { type: string, maxLength: 200, description: "A, B, C for the series, with + - * / and brackets, such as A / B." }
+        formula: { type: string, maxLength: 200, description: "A, B, C for the series, with + - * / and brackets, such as A / B. Its series carries a currency when it is still money: amounts in one currency added or subtracted, or an amount times or divided by a plain number." }
+        formula_label: { type: string, maxLength: 80, description: "What to call the formula's series, such as Net payout. The formula itself when left out." }
         compare: { type: boolean, description: Adds the period just before. }
         display: { type: string, enum: [line, area, bar, stacked_bar, horizontal_bar, pie, map, number, table], description: "How the app draws it; the engine ignores it. pie and horizontal_bar show each group's total; map needs the breakdown country." }
         forecast: { type: boolean, description: "How the app draws it: false hides the forecast that lines and bars show after the last period. The app works it out from the numbers; the engine ignores it." }
@@ -105987,7 +107029,7 @@ components:
             properties:
               start: { type: string, format: date-time }
               value: { type: [number, "null"] }
-        currency: { type: string, description: "For money: brand for the brand's currency, an ad account's code, or mixed." }
+        currency: { type: string, description: "For money: brand for the brand's currency, an ad account's code, the code the series' own currency names, or mixed." }
     TrendResult:
       type: object
       required: [series, formula, breakdown, from, to]
@@ -106650,6 +107692,7 @@ components:
                   value_labels: { type: boolean }
                   right_axis: { type: array, items: { type: string } }
                   breakdown: { type: boolean, description: Whether the trend is split into groups. }
+                  breakdown_by: { type: array, items: { type: string }, description: "The fields the trend is split by, first breakdown first, to head the groups' columns. Absent without a breakdown." }
               note: { type: string }
               x: { type: integer }
               y: { type: integer }
@@ -108210,7 +109253,7 @@ components:
         name: { type: string, minLength: 1, maxLength: 200 }
         description: { type: string, maxLength: 20000 }
         assigned_department_id: { type: [string, "null"], format: uuid, description: A department from the team directory. }
-        owner_id: { type: [string, "null"], format: uuid }
+        owner_id: { type: [string, "null"], description: "An actor id of a member or agent, or me." }
         starts_on: { type: [string, "null"], format: date }
         due_on: { type: [string, "null"], format: date }
         status: { type: string, enum: [active, done, dropped] }
@@ -108306,7 +109349,7 @@ components:
         project_id: { type: [string, "null"], format: uuid, description: "A project of the company or of the goal's brand." }
         title: { type: string, minLength: 1, maxLength: 200 }
         description: { type: string, maxLength: 20000 }
-        owner_id: { type: [string, "null"], format: uuid }
+        owner_id: { type: [string, "null"], description: "An actor id of a member or agent, or me." }
         starts_on: { type: [string, "null"], format: date }
         due_on: { type: [string, "null"], format: date }
         measure: { type: string, enum: ["", count, money, percent] }
@@ -109312,6 +110355,7 @@ components:
         allocation_mode: { type: [string, "null"], enum: [suggest, automatic, null], description: "Null follows the team, then the workspace." }
         preferred_sender_ids: { type: array, items: { type: string, format: uuid }, description: Senders to use first. Replaces the list when sent. }
         senders_only: { type: boolean, description: "Only these senders: only the preferred senders' mailboxes send it, never anyone else's, even when it is short. Needs at least one preferred sender." }
+        outreach_type: { type: [string, "null"], description: "What kind of outreach it is: the key of one of its brand's outreach types (the brand's outreach_type option list in the catalog; sales and partners until the brand makes its own), not an archived one. Sales reporting can show one type at a time. Null clears it." }
     FirstMessage:
       type: object
       description: The first message of one campaign a sequence runs as in a connected sequencer, read from the sequencer now.
@@ -109445,7 +110489,7 @@ components:
         body: { type: string }
     Sequence:
       type: object
-      required: [id, name, status, pool_id, timezone, send_days, send_start, send_end, daily_new_limit, daily_send_limit, max_per_recipient_domain, stop_on_reply, exclude, track_clicks, unsubscribe_header, holdout_percent, team_id, priority, target_daily, min_daily, allocation_mode, preferred_sender_ids, senders_only, started_by_agent, allocation, links, steps, stats, created_at, updated_at]
+      required: [id, name, status, pool_id, timezone, send_days, send_start, send_end, daily_new_limit, daily_send_limit, max_per_recipient_domain, stop_on_reply, exclude, track_clicks, unsubscribe_header, holdout_percent, team_id, priority, target_daily, min_daily, allocation_mode, preferred_sender_ids, senders_only, outreach_type, started_by_agent, allocation, links, steps, stats, created_at, updated_at]
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
@@ -109473,6 +110517,7 @@ components:
         allocation_mode: { type: [string, "null"], enum: [suggest, automatic, null] }
         preferred_sender_ids: { type: array, items: { type: string, format: uuid } }
         senders_only: { type: boolean }
+        outreach_type: { type: [string, "null"], description: "Its outreach type key, or null when nobody set it." }
         started_by_agent: { type: boolean, description: Created with an API token. }
         mission_id: { type: [string, "null"], format: uuid, description: The agent mission it was started in. }
         allocation:
@@ -110203,7 +111248,7 @@ components:
         brief: { $ref: "#/components/schemas/RecruitmentJobBrief" }
         priority: { type: integer, minimum: 1, maximum: 5, description: 1 is the most urgent. }
         target_hire_on: { type: [string, "null"], format: date }
-        owner_id: { type: [string, "null"], format: uuid }
+        owner_id: { type: [string, "null"], description: "An actor id of a member or agent, or me." }
         retention_months: { type: [integer, "null"], description: How long a closed application's personal data is kept. Null keeps it until removed. }
         retention_action: { type: string, enum: [anonymize, delete] }
         fields: { type: array, items: { $ref: "#/components/schemas/RecruitmentField" }, description: Only when creating. }
@@ -110228,7 +111273,7 @@ components:
         brief: { $ref: "#/components/schemas/RecruitmentJobBrief" }
         priority: { type: integer }
         target_hire_on: { type: [string, "null"], format: date }
-        owner_id: { type: [string, "null"], format: uuid }
+        owner_id: { type: [string, "null"], description: "An actor id of a member or agent, or me." }
         retention_months: { type: [integer, "null"] }
         retention_action: { type: string }
         grading_on: { type: boolean, description: Whether new applications are graded as they arrive. }
@@ -110353,7 +111398,7 @@ components:
         submitted_via: { type: string }
         submitter: { type: object, additionalProperties: true }
         external_id: { type: [string, "null"] }
-        owner_id: { type: [string, "null"], format: uuid }
+        owner_id: { type: [string, "null"], description: "An actor id of a member or agent, or me." }
         rejection_reason: { type: string }
         grade:
           description: The newest finished grade, with what a person decided instead; null when the application was never graded.

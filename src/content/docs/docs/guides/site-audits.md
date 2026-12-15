@@ -21,7 +21,7 @@ Any site can be crawled lightly. Proving that you own a site lets you crawl it f
 
 | | Not proved | Proved |
 | --- | --- | --- |
-| Pages per crawl | Up to 100 | Up to 10,000 |
+| Pages per crawl | Up to 100 | Up to 100,000 (10,000 until you raise it) |
 | Pause between requests | At least 2 seconds | As little as 250 ms |
 | robots.txt | Always obeyed | You may audit pages your own robots.txt hides |
 
@@ -50,13 +50,15 @@ For each HTML page, Outflare also keeps what an audit checks: the title, meta de
 
 ### Crawl settings
 
-Every setting starts on a default that reads your site the way a search engine does, so most sites need none of them. Change them under the site's **Crawl settings** in the app, or with `PATCH .../seo-sites/{site}`. A crawl keeps the settings it started with.
+Every setting starts on a default that reads your site the way a search engine does, so most sites need none of them. Change them on the site's **Crawl settings** tab in the app, then press Save, or with `PATCH .../seo-sites/{site}`. A crawl keeps the settings it started with.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| Pages per crawl (`max_pages`) | 100, or 10,000 once proved | How many pages one crawl reads. |
+| Pages per crawl (`max_pages`) | 100, or 10,000 once proved | How many pages one crawl reads. A proved site can raise it to 100,000; a bigger crawl takes longer. |
 | How deep (`max_depth`) | No limit | How many clicks from the start page. |
-| Find pages in sitemaps (`use_sitemaps`) | On | Read the sitemaps robots.txt lists, or `/sitemap.xml`. |
+| Find pages in sitemaps (`use_sitemaps`) | On | Read the sitemaps robots.txt lists, or `/sitemap.xml`, the ones you list yourself, and the ones your Search Console connection knows for the site. Up to 50 sitemap files per crawl. |
+| Include subdomains (`include_subdomains`) | Off | Crawl the site's subdomains, such as `docs.example.com` of `example.com`, as part of it. Each subdomain's own robots.txt is read and always obeyed, and the sitemaps it lists are read too. |
+| More sitemaps (`sitemaps`) | None | Up to 20 sitemap addresses to read besides the ones robots.txt lists, on the site or one of its subdomains. |
 | Follow nofollow links (`follow_nofollow`) | Off | Follow links marked `rel="nofollow"` too. |
 | Ignore URL parameters (`ignore_params`) | Off | Crawl `/shoes?color=red` as `/shoes`. |
 | Only crawl / never crawl (`include_patterns`, `exclude_patterns`) | None | Patterns on a page's path, such as `^/blog/`. Leaving a page out wins over letting it in, and the start page is always crawled. |
@@ -68,7 +70,11 @@ Each crawl says how many links its patterns and depth left out (`pages_excluded`
 
 ## The audit
 
-When a crawl ends, Outflare checks every page against 61 rules and gives the crawl a **health score** from 0 to 100: the share of its pages with no error. Each issue says why it matters and how to fix it.
+When a crawl ends, Outflare checks every page against its audit rules. Each issue says why it matters and how to fix it.
+
+The site's **Audit** tab opens as a health check. One **health score** from 0 to 100 weighs how serious each problem is, and, when the brand has Search Console data, how many clicks from Google its pages get, so a problem on pages people land on counts for more. Below it: what to fix first, with the fix on each row, what is new or fixed since the crawl before, and the score for each area. While a new crawl runs, the tab keeps showing the last finished crawl's audit. Agents read the same with `GET .../crawls/{crawl}/health`.
+
+**Indexing** has a tab of its own, and **Crawl history** lists every crawl of the site; each crawl, problem and page has its own address.
 
 Issues are grouped by **URL template**, the path with the parts that change between sibling pages replaced by `*`, such as `/blog/*`. So 38 blog posts with no meta description show as one fix to one template, not 38 problems.
 
