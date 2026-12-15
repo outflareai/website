@@ -45006,6 +45006,33 @@ paths:
               schema: { $ref: "#/components/schemas/ABTest" }
         "202": { $ref: "#/components/responses/MissionHeld" }
         default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/ab-tests/{test}/versions/{version}/stop:
+    parameters:
+      - { $ref: "#/components/parameters/BrandID" }
+      - { name: test, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: version, in: path, required: true, schema: { type: string }, description: The version's key. }
+    post:
+      operationId: stopBrandABTestVersion
+      x-outflare-access: { scope: analytics.manage, brand: true }
+      summary: Stop showing one version of a running A/B test
+      description: |
+        Scope: analytics.manage. Stops showing a version that is clearly behind, for good, so the others get its
+        visitors and the test finishes sooner. The visitors it would have got are shared between the versions still
+        shown in proportion to their weights, and nobody who already has one of those moves, so the comparison
+        between them stays fair. The stopped version's results stay as they were at the stop (the results list it
+        under `stopped`): people who saw it see another version from then on and still count for it only. It can't
+        be the winner and can't be shown again in this test. 400 for the control, 404 for a key the flag doesn't
+        have, 409 unless the test is running or when it is the last version compared with the control (end the test
+        instead). Stopping a stopped version changes nothing.
+      tags: [ab-tests]
+      responses:
+        "200":
+          description: The test.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ABTest" }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        default: { $ref: "#/components/responses/Error" }
   /v1/brands/{brand}/ab-tests/{test}/learning:
     parameters:
       - { $ref: "#/components/parameters/BrandID" }
@@ -45242,6 +45269,399 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ABTest" }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/ab-tests/program:
+    parameters: [{ $ref: "#/components/parameters/BrandID" }]
+    get:
+      operationId: getBrandABProgram
+      x-outflare-access: { scope: analytics.read, brand: true }
+      summary: Read how the brand's experimentation program runs
+      description: |
+        Scope: analytics.read. The brand's program settings (docs/ab-test-program.md, "Settings"), with every value it
+        hasn't changed at its default, the defaults beside them, the settings that differ from them (`changed`, as
+        group.field), and the brand's stages. The defaults are an overlapping, high-velocity program: every test gets
+        all its eligible traffic, only tests that change the same element are kept apart, and pairs of running tests
+        are checked for interactions.
+      tags: [ab-tests]
+      responses:
+        "200":
+          description: The settings.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ABProgram" }
+        default: { $ref: "#/components/responses/Error" }
+    patch:
+      operationId: updateBrandABProgram
+      x-outflare-access: { scope: analytics.manage, brand: true }
+      summary: Change how the brand's experimentation program runs
+      description: |
+        Scope: analytics.manage. Send the settings to change, in whole or in part: a group or field left out keeps
+        its value. Tests already running keep the values they started with. The interaction check stays on while
+        traffic is shared by overlapping. Records `ab_test_program.settings_changed` with the keys that changed.
+      tags: [ab-tests]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true, description: "Any part of ABProgramSettings." }
+      responses:
+        "200":
+          description: The settings.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ABProgram" }
+        "400": { $ref: "#/components/responses/Error" }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/ab-test-ideas:
+    parameters: [{ $ref: "#/components/parameters/BrandID" }]
+    get:
+      operationId: listBrandABTestIdeas
+      x-outflare-access: { scope: analytics.read, brand: true }
+      summary: List the brand's A/B test ideas
+      description: |
+        Scope: analytics.read. Every idea, from the backlog to live, best RICE score first and finished ones after,
+        with its id (`code`), name, score, stage and what its test found. The board is this list by `stage`. Filters
+        narrow it: `stage` (a key), `means` (what the stage means), `theme`, `period`, `outcome`, `low_hanging` and
+        `q` (words in the id, title, hypothesis or page). `stages` are the brand's stages in order.
+      tags: [ab-tests]
+      parameters:
+        - { name: stage, in: query, required: false, schema: { type: string } }
+        - { name: means, in: query, required: false, schema: { type: string, enum: [backlog, ready, building, running, concluded, shipping, shipped, discarded] } }
+        - { name: theme, in: query, required: false, schema: { type: string, format: uuid } }
+        - { name: period, in: query, required: false, schema: { type: string, format: uuid } }
+        - { name: outcome, in: query, required: false, schema: { type: string, enum: [won, lost, inconclusive] } }
+        - { name: low_hanging, in: query, required: false, schema: { type: boolean } }
+        - { name: q, in: query, required: false, schema: { type: string, maxLength: 200 } }
+      responses:
+        "200":
+          description: Ideas.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, stages]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/ABTestIdea" } }
+                  stages: { type: array, items: { $ref: "#/components/schemas/CatalogOption" } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createBrandABTestIdea
+      x-outflare-access: { scope: analytics.manage, brand: true }
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      summary: Add an A/B test idea
+      description: |
+        Scope: analytics.manage. Keeps an idea in the backlog with the brand's next number. The title is put in
+        sentence case. Without `reach`, an idea with a page gets the page's visitors over the last 28 days, scaled to
+        the brand's reach period. Confidence is worked out from `evidence`: every idea starts at 20, and each kind of
+        evidence adds its points once. Keep an AI suggestion with `source: suggestion` and its `ai_run_id`.
+      tags: [ab-tests]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ABTestIdeaInput" }
+      responses:
+        "201":
+          description: The idea.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ABTestIdea" }
+        "400": { $ref: "#/components/responses/Error" }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/ab-test-ideas/summary:
+    parameters: [{ $ref: "#/components/parameters/BrandID" }]
+    get:
+      operationId: getBrandABTestIdeasSummary
+      x-outflare-access: { scope: analytics.read, brand: true }
+      summary: The experimentation program at a glance
+      description: |
+        Scope: analytics.read. Ideas by what their stage means, outcomes so far, and velocity: ideas added and thrown
+        away and tests started in the last 30 days, tests a week over the last 4, tests running against the brand's
+        target, cards building against its limit, cards building for over 7 days, winners not handed over after a
+        day, low-hanging fruit, and the median days from an idea to its test starting.
+      tags: [ab-tests]
+      responses:
+        "200":
+          description: The summary.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ABTestIdeasSummary" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/ab-test-ideas/{idea}:
+    parameters:
+      - { $ref: "#/components/parameters/BrandID" }
+      - { name: idea, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getBrandABTestIdea
+      x-outflare-access: { scope: analytics.read, brand: true }
+      summary: Get an A/B test idea
+      tags: [ab-tests]
+      responses:
+        "200":
+          description: The idea.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ABTestIdea" }
+        "404": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+    patch:
+      operationId: updateBrandABTestIdea
+      x-outflare-access: { scope: analytics.manage, brand: true }
+      summary: Change or move an A/B test idea
+      description: |
+        Scope: analytics.manage. Changes what is sent. Moving to a stage that means discarded needs a
+        `discard_reason`. Setting an outcome other than the one the idea's finished test found needs an
+        `outcome_reason`, which is kept and shown. Its test moves it forward by itself (made, started, ended,
+        deploying, live); a card a person moved further on stays where they put it.
+      tags: [ab-tests]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ABTestIdeaInput" }
+      responses:
+        "200":
+          description: The idea.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ABTestIdea" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deleteBrandABTestIdea
+      x-outflare-access: { scope: analytics.manage, brand: true }
+      summary: Delete an A/B test idea
+      description: Scope analytics.manage. Removes an idea written down by mistake; its number is not given out again. To keep an idea from coming back, throw it away with a reason instead. Its test, if any, stays.
+      tags: [ab-tests]
+      responses:
+        "204": { description: Deleted. }
+        "404": { $ref: "#/components/responses/Error" }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/ab-test-ideas/{idea}/test:
+    parameters:
+      - { $ref: "#/components/parameters/BrandID" }
+      - { name: idea, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: testBrandABTestIdea
+      x-outflare-access: { scope: analytics.manage, brand: true }
+      summary: Make the A/B test of an idea
+      description: |
+        Scope: analytics.manage. Makes a draft page test of the idea's page, named after the idea, whose flag takes
+        the idea's name as its key, so the id is the same in the test, the flag and the events. It takes the test's
+        goals like any new test. The idea moves to
+        the brand's building stage. 400 without a page; 409 when the idea has a test or was thrown away.
+      tags: [ab-tests]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                versions: { type: integer, minimum: 1, maximum: 4, description: "New versions to compare with today's page; 1 by default." }
+                goals: { type: array, items: { $ref: "#/components/schemas/ABTestGoal" }, description: "The test's goals, 1 to 5; the first is the one the test is judged on." }
+      responses:
+        "201":
+          description: The idea, with its test.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ABTestIdea" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/ab-test-ideas/{idea}/rounds:
+    parameters:
+      - { $ref: "#/components/parameters/BrandID" }
+      - { name: idea, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      operationId: addBrandABTestIdeaRound
+      x-outflare-access: { scope: analytics.manage, brand: true }
+      summary: Start a new round of an idea
+      description: |
+        Scope: analytics.manage. For an idea whose test ended: `retest` tests the same versions again, to confirm a
+        result or try other targeting; `next_version` builds on what it found (a bolder version, or the winner as the
+        new control). The round keeps the idea's number (EXP-42-r2), links to the round before, and lands in the
+        brand's ready stage. 409 before the test ends.
+      tags: [ab-tests]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kind]
+              properties:
+                kind: { type: string, enum: [retest, next_version] }
+                title: { type: string, maxLength: 60 }
+                hypothesis: { type: string, maxLength: 2000 }
+                change: { type: string, maxLength: 2000 }
+      responses:
+        "201":
+          description: The new round.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ABTestIdea" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/ab-test-themes:
+    parameters: [{ $ref: "#/components/parameters/BrandID" }]
+    get:
+      operationId: listBrandABTestThemes
+      x-outflare-access: { scope: analytics.read, brand: true }
+      summary: List the brand's roadmap themes
+      description: |
+        Scope: analytics.read. What the brand's A/B tests are trying to improve, in order. The first time someone who
+        can change the brand reads them, four defaults are added along the path from a visit to a sign-up: Landing
+        pages, Pricing, Trust and proof, Sign-up form.
+      tags: [ab-tests]
+      responses:
+        "200":
+          description: Themes.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/ABTestTheme" } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createBrandABTestTheme
+      x-outflare-access: { scope: analytics.manage, brand: true }
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      summary: Add a roadmap theme
+      tags: [ab-tests]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ABTestThemeInput" }
+      responses:
+        "201":
+          description: The theme.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ABTestTheme" }
+        "400": { $ref: "#/components/responses/Error" }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/ab-test-themes/{theme}:
+    parameters:
+      - { $ref: "#/components/parameters/BrandID" }
+      - { name: theme, in: path, required: true, schema: { type: string, format: uuid } }
+    patch:
+      operationId: updateBrandABTestTheme
+      x-outflare-access: { scope: analytics.manage, brand: true }
+      summary: Change a roadmap theme
+      tags: [ab-tests]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ABTestThemeInput" }
+      responses:
+        "200":
+          description: The theme.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ABTestTheme" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deleteBrandABTestTheme
+      x-outflare-access: { scope: analytics.manage, brand: true }
+      summary: Delete a roadmap theme
+      description: Scope analytics.manage. Its ideas stay, with no theme. Archive it instead to keep it on past ideas.
+      tags: [ab-tests]
+      responses:
+        "204": { description: Deleted. }
+        "404": { $ref: "#/components/responses/Error" }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/ab-test-periods:
+    parameters: [{ $ref: "#/components/parameters/BrandID" }]
+    get:
+      operationId: listBrandABTestPeriods
+      x-outflare-access: { scope: analytics.read, brand: true }
+      summary: List the brand's roadmap periods
+      tags: [ab-tests]
+      responses:
+        "200":
+          description: Periods, earliest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/ABTestPeriod" } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createBrandABTestPeriod
+      x-outflare-access: { scope: analytics.manage, brand: true }
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      summary: Add a roadmap period
+      tags: [ab-tests]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ABTestPeriodInput" }
+      responses:
+        "201":
+          description: The period.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ABTestPeriod" }
+        "400": { $ref: "#/components/responses/Error" }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/ab-test-periods/{period}:
+    parameters:
+      - { $ref: "#/components/parameters/BrandID" }
+      - { name: period, in: path, required: true, schema: { type: string, format: uuid } }
+    patch:
+      operationId: updateBrandABTestPeriod
+      x-outflare-access: { scope: analytics.manage, brand: true }
+      summary: Change a roadmap period
+      tags: [ab-tests]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ABTestPeriodInput" }
+      responses:
+        "200":
+          description: The period.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ABTestPeriod" }
+        "400": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deleteBrandABTestPeriod
+      x-outflare-access: { scope: analytics.manage, brand: true }
+      summary: Delete a roadmap period
+      description: Scope analytics.manage. Its ideas stay, with no period.
+      tags: [ab-tests]
+      responses:
+        "204": { description: Deleted. }
+        "404": { $ref: "#/components/responses/Error" }
         "202": { $ref: "#/components/responses/MissionHeld" }
         default: { $ref: "#/components/responses/Error" }
   /v1/brands/{brand}/ab-tests/{test}/previews:
@@ -88705,6 +89125,7 @@ components:
         key: { type: string, pattern: "^[a-z0-9][a-z0-9_-]{0,63}$", example: control }
         weight: { type: integer, minimum: 0, maximum: 100, description: "Its share is its weight over the total of all weights." }
         payload: { description: "Any JSON the page or server reads with the variant, such as a headline; null for none. At most 16 KB. An object payload's `changes` are the version's visual changes (FlagChange), made in the visual editor and applied by the website script." }
+        stopped_at: { type: string, format: date-time, readOnly: true, description: "When the variant stopped being shown, by stopping it in a running A/B test; absent while it is shown. The visitors it would get are shared between the variants still shown in proportion to their weights, and nobody who has one of those moves. Set only by stopping a test's version: sending it changes nothing. It is cleared when a test starts on the flag or a version ships." }
     FlagRule:
       type: object
       required: [attribute, op]
@@ -89322,6 +89743,15 @@ components:
               type: [array, "null"]
               items: { type: string }
               description: "How the flag changed since the test started, in sentences (its split, content, rollout or versions, or it was turned off). Results that mix before and after need care. Null for tests started before registration."
+            stopped:
+              type: array
+              description: "Versions no longer shown, and when each stopped. Their arms are as they were then; they are left out of the split check and are never the winner."
+              items:
+                type: object
+                required: [variant, at]
+                properties:
+                  variant: { type: string }
+                  at: { type: string, format: date-time }
             computed_at: { type: string, format: date-time }
     ABTestBreakdown:
       type: object
@@ -103501,6 +103931,236 @@ components:
           type: [array, "null"]
           items: { $ref: "#/components/schemas/LabelDestination" }
           description: "Label only: where its data may be sent, each at most once; null for every destination."
+    ABTestEvidence:
+      type: object
+      required: [kind, note, link, points]
+      properties:
+        kind: { type: string, enum: [funnel, element, replay, broken, past_tests, voice, hunch] }
+        note: { type: string, maxLength: 500 }
+        link: { type: string, maxLength: 2000 }
+        points: { type: integer, description: "What it adds to confidence, set by Outflare from the brand's settings." }
+        win_rate: { type: number, minimum: 0, maximum: 1, description: "For past_tests: the share of similar past tests that won." }
+    ABTestTargeting:
+      type: object
+      required: [devices, countries, channels]
+      properties:
+        devices: { type: array, items: { type: string, enum: [desktop, mobile, tablet] }, description: "Empty for all." }
+        countries: { type: array, items: { type: string, minLength: 2, maxLength: 2 }, description: "Two-letter codes; empty for all." }
+        channels: { type: array, items: { type: string }, description: "Channel ids; empty for all." }
+    ABTestIdea:
+      type: object
+      required: [id, brand_id, number, round, code, name, flag_key, parent_id, round_kind, title, title_note, hypothesis, change, page_url,
+        stage, stage_label, stage_means, theme_id, period_id, reach, reach_auto, impact, confidence, evidence, effort, effort_set_by,
+        effort_reasons, score, low_hanging, targeting, precise, source, ai_run_id, test_id, test_status, outcome, outcome_reason,
+        discard_reason, lane, lane_reasons, ticket_url, pr_url, created_by, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        brand_id: { type: string, format: uuid }
+        number: { type: integer, description: "The idea's number in the brand, never given twice." }
+        round: { type: integer, description: "1 for a new idea; a retest or next version is a later round with the same number." }
+        code: { type: string, example: EXP-42, description: "The id people say: the brand's prefix and the number, with -r2 for round 2." }
+        name: { type: string, example: EXP-42-ab-pricing-button-says-start-free-trial-instead-of-buy, description: "The code, ab and the title as a slug: the name the test, ticket, branch and pull request carry." }
+        flag_key: { type: string, description: "The name in lower case, cut at a word boundary to fit a flag key, never cutting the id." }
+        parent_id: { type: [string, "null"], format: uuid }
+        round_kind: { type: string, enum: ["", retest, next_version] }
+        title: { type: string, maxLength: 60 }
+        title_note: { type: string, description: "How the title falls short of 50 to 60 characters, or empty." }
+        hypothesis: { type: string }
+        change: { type: string }
+        page_url: { type: string }
+        stage: { type: string, description: "A key of the brand's option list ab_test_stage." }
+        stage_label: { type: string }
+        stage_means: { type: string, enum: ["", backlog, ready, building, running, concluded, shipping, shipped, discarded] }
+        theme_id: { type: [string, "null"], format: uuid }
+        period_id: { type: [string, "null"], format: uuid }
+        reach: { type: integer, description: "Visitors a period who would see the change." }
+        reach_auto: { type: boolean, description: "True when Outflare counted reach from the page's visitors." }
+        impact: { type: number, enum: [0.25, 0.5, 1, 2, 3] }
+        confidence: { type: integer, minimum: 0, maximum: 100 }
+        evidence: { type: array, items: { $ref: "#/components/schemas/ABTestEvidence" } }
+        effort: { type: number, description: "Person-days to build the test and ship the winner." }
+        effort_set_by: { type: string, enum: [rules, ai, person] }
+        effort_reasons: { type: string }
+        score: { type: number, description: "RICE: reach × impact × confidence ÷ effort to the brand's effort weight." }
+        low_hanging: { type: boolean, description: "Little effort and a score in the backlog's top half." }
+        targeting: { $ref: "#/components/schemas/ABTestTargeting" }
+        precise: { type: boolean }
+        source: { type: string, enum: [person, agent, suggestion] }
+        ai_run_id: { type: [string, "null"], format: uuid }
+        test_id: { type: [string, "null"], format: uuid }
+        test_status: { type: string, enum: ["", draft, running, done] }
+        outcome: { type: string, enum: ["", won, lost, inconclusive] }
+        outcome_reason: { type: string }
+        discard_reason: { type: string }
+        lane: { type: string, enum: ["", fast, normal] }
+        lane_reasons: { type: string }
+        ticket_url: { type: string }
+        pr_url: { type: string }
+        created_by: { type: [string, "null"] }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    ABTestIdeaInput:
+      type: object
+      properties:
+        title: { type: string, maxLength: 60, example: Pricing button says start free trial instead of buy now }
+        hypothesis: { type: string, maxLength: 2000 }
+        change: { type: string, maxLength: 2000 }
+        page_url: { type: string, maxLength: 2000, example: "https://northpeak.example/pricing" }
+        stage: { type: string, description: "A key of the brand's stages." }
+        theme_id: { type: string, description: "A theme's id, or empty for none." }
+        period_id: { type: string, description: "A period's id, or empty for none." }
+        reach: { type: integer, minimum: 0 }
+        impact: { type: number, enum: [0.25, 0.5, 1, 2, 3] }
+        evidence:
+          type: array
+          maxItems: 30
+          items:
+            type: object
+            required: [kind]
+            properties:
+              kind: { type: string, enum: [funnel, element, replay, broken, past_tests, voice, hunch] }
+              note: { type: string, maxLength: 500 }
+              link: { type: string, maxLength: 2000 }
+              win_rate: { type: number, minimum: 0, maximum: 1 }
+        effort: { type: number, minimum: 0.25, maximum: 365 }
+        effort_reasons: { type: string, maxLength: 2000 }
+        targeting:
+          type: object
+          properties:
+            devices: { type: array, items: { type: string, enum: [desktop, mobile, tablet] } }
+            countries: { type: array, items: { type: string } }
+            channels: { type: array, items: { type: string } }
+        precise: { type: boolean }
+        source: { type: string, enum: [person, agent, suggestion] }
+        ai_run_id: { type: string, description: "The AI suggestion run it came from." }
+        outcome: { type: string, enum: ["", won, lost, inconclusive], description: "Only on an idea whose test ended; with outcome_reason when it differs from the test's own result." }
+        outcome_reason: { type: string, maxLength: 1000 }
+        discard_reason: { type: string, maxLength: 1000 }
+        ticket_url: { type: string, maxLength: 2000 }
+        pr_url: { type: string, maxLength: 2000 }
+    ABTestIdeasSummary:
+      type: object
+      required: [by_stage, outcomes, added_30d, discarded_30d, started_30d, tests_per_week, running, running_target, building, building_limit,
+        stale_building, waiting_handoff, low_hanging, median_days_to_running]
+      properties:
+        by_stage: { type: object, additionalProperties: { type: integer }, description: "Ideas by what their stage means." }
+        outcomes: { type: object, additionalProperties: { type: integer } }
+        added_30d: { type: integer }
+        discarded_30d: { type: integer }
+        started_30d: { type: integer }
+        tests_per_week: { type: number }
+        running: { type: integer }
+        running_target: { type: integer }
+        building: { type: integer }
+        building_limit: { type: integer }
+        stale_building: { type: integer }
+        waiting_handoff: { type: integer }
+        low_hanging: { type: integer }
+        median_days_to_running: { type: [number, "null"] }
+    ABTestTheme:
+      type: object
+      required: [id, name, funnel_step, target_lift, position, archived, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        funnel_step: { type: string }
+        target_lift: { type: number, description: "As a fraction: 0.1 is +10%." }
+        position: { type: integer }
+        archived: { type: boolean }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    ABTestThemeInput:
+      type: object
+      properties:
+        name: { type: string, maxLength: 80, example: Pricing }
+        funnel_step: { type: string, maxLength: 300 }
+        target_lift: { type: number, minimum: 0, maximum: 10 }
+        position: { type: integer }
+        archived: { type: boolean }
+    ABTestPeriod:
+      type: object
+      required: [id, name, starts_on, ends_on, target_tests, target_revenue, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        starts_on: { type: string, format: date }
+        ends_on: { type: string, format: date }
+        target_tests: { type: integer }
+        target_revenue: { type: integer, description: "In minor units of the brand's currency." }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    ABTestPeriodInput:
+      type: object
+      properties:
+        name: { type: string, maxLength: 80, example: Q1 2027 }
+        starts_on: { type: string, format: date }
+        ends_on: { type: string, format: date }
+        target_tests: { type: integer, minimum: 0 }
+        target_revenue: { type: integer, minimum: 0 }
+    ABProgramSettings:
+      type: object
+      required: [id_prefix, scope_note, traffic, test_defaults, targeting_defaults, scoring, lane, handoff, holdout_share]
+      properties:
+        id_prefix: { type: string, example: EXP }
+        scope_note: { type: string }
+        traffic:
+          type: object
+          required: [sharing, on_conflict, precise_at_once, per_page, interaction_check, on_interaction]
+          properties:
+            sharing: { type: string, enum: [overlapping, isolated] }
+            on_conflict: { type: string, enum: [isolate, wait, ask] }
+            precise_at_once: { type: integer }
+            per_page: { type: integer }
+            interaction_check: { type: boolean }
+            on_interaction: { type: string, enum: [hold, end_newer] }
+        test_defaults:
+          type: object
+          required: [confidence, min_effect, min_days, min_conversions, max_weeks, early_stop, futility_stop, running_target, building_limit, review_cadence]
+          properties:
+            confidence: { type: integer, enum: [90, 95, 99] }
+            min_effect: { type: number, description: "0 for auto." }
+            min_days: { type: integer }
+            min_conversions: { type: integer }
+            max_weeks: { type: integer }
+            early_stop: { type: boolean }
+            futility_stop: { type: boolean }
+            running_target: { type: integer }
+            building_limit: { type: integer }
+            review_cadence: { type: string, enum: [daily, weekly, fortnightly] }
+        targeting_defaults: { $ref: "#/components/schemas/ABTestTargeting" }
+        scoring:
+          type: object
+          required: [reach_period, low_hanging_effort, effort_weight, evidence]
+          properties:
+            reach_period: { type: string, enum: [month, week] }
+            low_hanging_effort: { type: number }
+            effort_weight: { type: number }
+            evidence: { type: object, additionalProperties: { type: integer } }
+        lane:
+          type: object
+          required: [change_kinds, blocked_paths, rules]
+          properties:
+            change_kinds: { type: array, items: { type: string } }
+            blocked_paths: { type: array, items: { type: string } }
+            rules: { type: array, items: { type: string } }
+        handoff:
+          type: object
+          required: [ticket, branch, pr_checklist, review]
+          properties:
+            ticket: { type: string }
+            branch: { type: string }
+            pr_checklist: { type: array, items: { type: string } }
+            review: { type: string }
+        holdout_share: { type: number }
+    ABProgram:
+      type: object
+      required: [settings, defaults, changed, stages, updated_at]
+      properties:
+        settings: { $ref: "#/components/schemas/ABProgramSettings" }
+        defaults: { $ref: "#/components/schemas/ABProgramSettings" }
+        changed: { type: array, items: { type: string }, description: "The settings that differ from their defaults, as group.field." }
+        stages: { type: array, items: { $ref: "#/components/schemas/CatalogOption" } }
+        updated_at: { type: [string, "null"], format: date-time }
     CatalogOption:
       type: object
       required: [key, label, archived]
@@ -103509,7 +104169,7 @@ components:
         label: { type: string, example: Won }
         archived: { type: boolean }
         source: { type: string, description: "A sub-source's Source (option set sub_source only)." }
-        means: { type: string, example: live, description: "What the option means to Outflare, in the lists whose options do something, such as a deal stage (`deal_stage`: `won` or `lost` closes the deal, whatever its key), a creator deal stage (`creator_deal_stage`: `agreed`, `live`, `stopped`) or a content page type (`content_page_type`: a placement type such as `post` or `landing`). It stays when the option is renamed; an edit that leaves it out keeps it. Absent for an option that only names something." }
+        means: { type: string, example: live, description: "What the option means to Outflare, in the lists whose options do something, such as a deal stage (`deal_stage`: `won` or `lost` closes the deal, whatever its key), a creator deal stage (`creator_deal_stage`: `agreed`, `live`, `stopped`), an A/B test idea stage (`ab_test_stage`: `backlog`, `ready`, `building`, `running`, `concluded`, `shipping`, `shipped`, `discarded`) or a content page type (`content_page_type`: a placement type such as `post` or `landing`). It stays when the option is renamed; an edit that leaves it out keeps it. Absent for an option that only names something." }
     SubSource:
       type: object
       required: [key, label, source, archived, people]
