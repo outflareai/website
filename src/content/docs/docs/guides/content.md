@@ -182,7 +182,7 @@ A topic is a group of searches about one subject, with the pages you have for th
 
 **Build my topics** reads the searches your brand already knows (your target keywords, what Search Console shows your pages for, and searches competitors rank for), measures each from your Search Console data and, when you have one, your own keyword data connection, then groups them with your own AI model and suggests each topic's main page: the page the others should link to. It runs on your own accounts and says what it costs. Without an AI model chosen it says which connection to add.
 
-Open a topic to see its searches, the suggestions first: a page to write, two of your pages competing for the same search, or a page that does not link to the main page yet. A page and its translation (`/es/blog/x` beside `/blog/x`) never count as two pages competing, and neither do the pages a search for one of your brands shows. Main pages are the ones in your site's own language, and a translated page counts a link to the main page in its own language. Each suggestion is only that:
+Open a topic to see its searches, the suggestions first: a page to write, two of your pages competing for the same search, or a page that does not link to the main page yet. A page and its translation (`/es/blog/x` beside `/blog/x`) never count as two pages competing, and neither do the pages a search for one of your brands shows. When a guide, such as a blog post, and a product page both show for the same search, the suggestion is a link from the guide to the product page rather than a merge, since they answer different needs. Main pages are the ones in your site's own language, and a translated page counts a link to the main page in its own language. A search in another language than most of its topic's carries a small language tag. Each topic is one subject: after grouping, Outflare checks the topics once more and joins two that cover the same subject under different names. Searches for another of your company's brands stay with that brand. Each suggestion is only that:
 
 - **Add to the plan** turns the searches you tick into planned pages, with the suggested title and page type or your own. Nothing is written or published.
 - **Not for us** sets a search aside, and a search can move to another topic.
@@ -205,7 +205,8 @@ Over the API: `GET /v1/brands/{brand}/content/opportunities` (with `?kind=`) and
 Before you approve a draft, **Check for copying** on its score screen looks for its words elsewhere:
 
 - on your own site's pages and your other drafts;
-- on the web, where a few of its sentences are searched word for word on your own search results connection, within its budget. It says what the searches cost before it runs.
+- on the web, where a few of its sentences are searched word for word on your own search results connection, within its budget, in the results of the country the draft was written for (or one you choose). It says what the searches cost before it runs.
+- on the whole web, when you have connected [Copyscape](/docs/integrations/seo/) with your own account: the whole draft is compared with the web, within that connection's monthly budget, leaving out your own domains.
 
 It shows the largest share of the draft found in one place and where, with the passages. A brand can require the check before approval and choose the share it fails at. There is no AI writing detector. Over the API: `POST` and `GET /v1/brands/{brand}/content/copy-checks`. MCP tools: `check_content_copying` and `list_content_copy_checks`.
 
@@ -266,6 +267,6 @@ Routes are under `/v1/brands/{brand}/content`. `content.read` lists and reads pa
 
 A page that is live has a **Results** tab: one report for the last 7 to 90 days against the same number of days before. It shows the page's clicks, impressions and rank from Search Console, the visits your website tracking saw land on it (and how many came from AI answers), the [AI visibility](/docs/guides/ai-visibility/) answers that cite it, and the sign-ups and revenue [attributed](/docs/guides/attribution/) to those visits.
 
-Under it, every change to the page (published, a refresh finished, or new words found by a crawl) gets its own check: clicks before and after, set against your site's other pages whose words did not change over the same days, so a rise the whole site had is not read as the change's doing. Each check says whether the page went up, down or stayed flat, or why it cannot tell yet (too early, too few clicks). The other pages are a comparison, not an experiment: they were not picked at random.
+Under it, every change to the page (published, a refresh finished, or new words found by a crawl) gets its own check: clicks before and after, set against your site's other pages whose words did not change over the same days (those of about the page's size when there are enough of them), so a rise the whole site had is not read as the change's doing. Each check says whether the page went up, down or stayed flat, or why it cannot tell yet (too early, too few clicks). The other pages are a comparison, not an experiment: they were not picked at random.
 
 Over the API: `GET /v1/brands/{brand}/content/results?content_id=&days=`; MCP tool `get_content_results`.
