@@ -134,6 +134,8 @@ Over the API: `POST /v1/brands/{brand}/content/scores` with a `content_id` and, 
 
 Nothing is published by any of this: the page is still a draft, and approving it works as before. Once every change is decided, the draft is scored again.
 
+Before it writes, the agent reads what your company already knows: the passages of your knowledge base written for customers, and your own live pages on the same subject. It uses them for facts and links to your own pages where they fit, and the page shows what it drew on.
+
 **New page** on Outflare Cloud takes one sentence about the page. The agent picks the search to aim for, which you can change, then reads the ranking pages, writes the brief and a first draft, scores it and writes its changes. Keep the page open while it works.
 
 ## Bring a live page in
@@ -160,9 +162,33 @@ Every row shows what was measured at the last check. Nothing is an estimate: a r
 
 Each row has a suggested action: refresh, merge, or retire and redirect. It is a suggestion you confirm, change or dismiss. **Start** [brings the live page in](#bring-a-live-page-in) as a draft for a refresh or a merge, so you score, rewrite and approve it like any page; for a page to retire, no draft is made. **Start the top 5** does it for the strongest suggestions at once. A page being worked on moves to **Being refreshed**, and the next check marks it **Refreshed** once the live page has changed or gone. A refreshed page is left alone for a while before it can be suggested again, and what you dismiss stays dismissed.
 
+Open a row to see the searches the page is shown for, with their clicks now and before, impressions and rank. <span class="pill cloud">Outflare Cloud</span> On Outflare Cloud, opening a row has your own AI model write a short plan for that page from those numbers (**Write it again** asks for a new one): what to do and why, the steps, the searches to aim for and the questions only you can answer. It is a suggestion; nothing changes until you act on it.
+
 The limits are your brand's own, under `refresh` in the content settings, each with a default: `decline_percent` (30) and `decline_min_clicks` (50) for losing clicks, `near_from` (8), `near_to` (20) and `near_min_impressions` (100) for just off page one, `stale_days` (365) and `stale_min_clicks` (10) for out of date, `quiet_days` (180) for no traffic, and `settle_days` (90) before a refreshed page can come back.
 
 Over the API: `GET /v1/brands/{brand}/content/refreshes`, `POST .../content/refreshes/checks`, `GET` and `PATCH .../content/refreshes/{id}` (with `action`, `state` or `note`) and `POST .../content/refreshes/{id}/start`. MCP tools: `list_content_refreshes`, `get_content_refresh`, `check_content_refreshes`, `update_content_refresh` and `start_content_refresh`.
+
+## Change a live page
+
+A page you [brought in](#bring-a-live-page-in) keeps the words it had when it was read. Once you edit the draft, the card **The live page** shows exactly what your draft changes on the page that is live: the heading as it was and as it is now, and the text line by line with what is added and taken out. It also says where the page lives: the file in your site's repository when a repository is tied to the site.
+
+Outflare never writes to your repository. For a page that lives in a file, the card gives the change written out for whoever applies it, a person or a coding agent, with the instruction to change nothing else. For a page in a connected CMS, publishing the draft updates that page's own entry as a draft, found by its address: a second entry is never made, and a person reviews and publishes it in the CMS. Today Strapi works this way. When the CMS has no entry with that address, the publication fails and says so.
+
+When the change is live, the next check of [Pages to refresh](#pages-to-refresh) sees the new words and marks the page **Refreshed**. Over the API: `GET /v1/brands/{brand}/content/source-change?content_id=`; MCP tool `get_content_source_change`.
+
+## Topics
+
+A topic is a group of searches about one subject, with the pages you have for them. **Content**, **Topics** groups your searches for you and shows the one thing to do next in each topic, starting with the topic that has the most searches without a page.
+
+**Build my topics** reads the searches your brand already knows (your target keywords, what Search Console shows your pages for, and searches competitors rank for), measures each from your Search Console data and, when you have one, your own keyword data connection, then groups them with your own AI model and suggests each topic's main page: the page the others should link to. It runs on your own accounts and says what it costs. Without an AI model chosen it says which connection to add.
+
+Open a topic to see its searches, the suggestions first: a page to write, two of your pages competing for the same search, or a page that does not link to the main page yet. Each suggestion is only that:
+
+- **Add to the plan** turns the searches you tick into planned pages, with the suggested title and page type or your own. Nothing is written or published.
+- **Not for us** sets a search aside, and a search can move to another topic.
+- Confirm the suggested main page, or pick another.
+
+A later build keeps what you decided, and the numbers are read again after each Search Console sync with no AI. Over the API: `GET` and `POST /v1/brands/{brand}/content/topics`, `POST .../content/topics/builds`, `GET`, `PATCH` and `DELETE .../content/topics/{id}`, `POST .../content/topics/{id}/planned-pages` and `PATCH .../content/topics/{id}/searches/{search}`. MCP tools: `list_content_topics`, `build_content_topics`, `get_content_topic`, `update_content_topic`, `plan_content_topic_pages`, `update_content_topic_search`, `create_content_topic` and `delete_content_topic`.
 
 ## What your site already has
 
@@ -205,9 +231,13 @@ You start with rules Google documents itself: a title that says what the page is
 
 Switch a rule off, hold it more or less firmly, or add a rule of your own with the question that says whether a page keeps it. Changes are saved together. Over the API: `GET` and `PUT /v1/brands/{brand}/content/rules`, and `GET /v1/brands/{brand}/content/rules/findings?content_id=` to read a draft against every rule. MCP tools: `list_content_rules`, `check_content_rules`, `set_content_rule` and `remove_content_rule`.
 
+**Say a rule in your own words**: write one sentence, such as "Every guide names the plan it needs", and your own AI model drafts the rule: its title, how firm it is, the question a page is checked with and who checks it. The draft is switched off until you confirm it, as it is or edited; discard it if it is wrong. Over the API: `POST /v1/brands/{brand}/content/rules/drafts` with `sentence`; MCP tool `draft_content_rule`.
+
 ### Researched rules, kept current
 
 <span class="pill cloud">Outflare Cloud</span> On Outflare Cloud the list also carries rules from our own research into what search engines document and what controlled tests show, each with its source and how well it is backed. Outflare reads those sources again every day. When one changes, the rule is marked **Source changed** so you know it is being reviewed; a rule is never rewritten on its own.
+
+<span class="pill cloud">Outflare Cloud</span> When a Google ranking update is rolling out, the top of **Rules** says so, with the recent updates behind a link, so you can wait for it to finish before reading a change in traffic.
 
 ## Over the API and MCP
 
@@ -215,4 +245,8 @@ Routes are under `/v1/brands/{brand}/content`. `content.read` lists and reads pa
 
 ## Measuring
 
-Once a page is live, its results come from Search Console clicks per page, [AI visibility](/docs/guides/ai-visibility/) citations and sign-ups [attributed](/docs/guides/attribution/) to it.
+A page that is live has a **Results** tab: one report for the last 7 to 90 days against the same number of days before. It shows the page's clicks, impressions and rank from Search Console, the visits your website tracking saw land on it (and how many came from AI answers), the [AI visibility](/docs/guides/ai-visibility/) answers that cite it, and the sign-ups and revenue [attributed](/docs/guides/attribution/) to those visits.
+
+Under it, every change to the page (published, a refresh finished, or new words found by a crawl) gets its own check: clicks before and after, set against your site's other pages whose words did not change over the same days, so a rise the whole site had is not read as the change's doing. Each check says whether the page went up, down or stayed flat, or why it cannot tell yet (too early, too few clicks). The other pages are a comparison, not an experiment: they were not picked at random.
+
+Over the API: `GET /v1/brands/{brand}/content/results?content_id=&days=`; MCP tool `get_content_results`.
