@@ -182,13 +182,32 @@ A topic is a group of searches about one subject, with the pages you have for th
 
 **Build my topics** reads the searches your brand already knows (your target keywords, what Search Console shows your pages for, and searches competitors rank for), measures each from your Search Console data and, when you have one, your own keyword data connection, then groups them with your own AI model and suggests each topic's main page: the page the others should link to. It runs on your own accounts and says what it costs. Without an AI model chosen it says which connection to add.
 
-Open a topic to see its searches, the suggestions first: a page to write, two of your pages competing for the same search, or a page that does not link to the main page yet. Each suggestion is only that:
+Open a topic to see its searches, the suggestions first: a page to write, two of your pages competing for the same search, or a page that does not link to the main page yet. A page and its translation (`/es/blog/x` beside `/blog/x`) never count as two pages competing, and neither do the pages a search for one of your brands shows. Main pages are the ones in your site's own language, and a translated page counts a link to the main page in its own language. Each suggestion is only that:
 
 - **Add to the plan** turns the searches you tick into planned pages, with the suggested title and page type or your own. Nothing is written or published.
 - **Not for us** sets a search aside, and a search can move to another topic.
 - Confirm the suggested main page, or pick another.
 
 A later build keeps what you decided, and the numbers are read again after each Search Console sync with no AI. Over the API: `GET` and `POST /v1/brands/{brand}/content/topics`, `POST .../content/topics/builds`, `GET`, `PATCH` and `DELETE .../content/topics/{id}`, `POST .../content/topics/{id}/planned-pages` and `PATCH .../content/topics/{id}/searches/{search}`. MCP tools: `list_content_topics`, `build_content_topics`, `get_content_topic`, `update_content_topic`, `plan_content_topic_pages`, `update_content_topic_search`, `create_content_topic` and `delete_content_topic`.
+
+## Opportunities
+
+**Content**, **Opportunities** lists the pages worth writing or improving, with tabs for new pages, pages to improve, in progress, done and dismissed. Each opportunity has a page of its own that says:
+
+- whether it is a **new page** or an **update** to one you have, and why it was suggested;
+- how often it is searched each month and where you rank today;
+- your pages that already show for the search, and the results ranking above you, with what they cover that you don't.
+
+Over the API: `GET /v1/brands/{brand}/content/opportunities` (with `?kind=`) and `GET .../content/opportunities/{id}/evidence`. MCP tool: `get_content_opportunity_evidence`.
+
+## Copy check
+
+Before you approve a draft, **Check for copying** on its score screen looks for its words elsewhere:
+
+- on your own site's pages and your other drafts;
+- on the web, where a few of its sentences are searched word for word on your own search results connection, within its budget. It says what the searches cost before it runs.
+
+It shows the largest share of the draft found in one place and where, with the passages. A brand can require the check before approval and choose the share it fails at. There is no AI writing detector. Over the API: `POST` and `GET /v1/brands/{brand}/content/copy-checks`. MCP tools: `check_content_copying` and `list_content_copy_checks`.
 
 ## What your site already has
 
