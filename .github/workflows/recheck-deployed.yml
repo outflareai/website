@@ -8,7 +8,8 @@
 #   marking a draft ready first.
 # After re-running any checks it waits for them (up to 10 minutes) and looks
 # again, so a pull request goes green and merges in the same run.
-# A pull request labelled `unfinished` or `hold` is left alone. It runs no
+# A pull request labelled `unfinished` or `hold` is left alone, and so is one
+# whose branch is not in this repository: a person merges those. It runs no
 # pull request code.
 #
 # GitHub runs schedules late or skips them when busy, so Cloud's Deploy also
@@ -46,6 +47,7 @@ jobs:
           pass() {
           gh api "repos/$GH_REPO/pulls?state=open&per_page=50" --jq '.[]
             | select([.labels[].name] | index("unfinished") or index("hold") | not)
+            | select(.head.repo != null and .head.repo.full_name == .base.repo.full_name)
             | select((.body // "") | test("\\bNeeds\\b:?[*_]*\\s+[^\\n]*outflareai/"; "i"))
             | "\(.number) \(.head.sha) \(.draft) \(.node_id)"' |
           while read -r pr sha draft node; do
