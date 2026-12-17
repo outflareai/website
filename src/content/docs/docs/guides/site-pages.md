@@ -53,6 +53,15 @@ A crawl sees a page as visitors do. Your repository says where it is written, so
 
 Only file names are read, on the default branch, after each deploy and whenever you change the setting. A page finds its file when the file's path spells its address (`/blog/trails` is `blog/trails.md`). A page built from a template or a database finds none.
 
+## The CMS entry behind each page
+
+A page written in a CMS has an entry there. When your CMS connection can list its entries (Strapi today), each row also names the entry it comes from, with a link that opens it in the CMS.
+
+1. Connect Strapi under [Connectors](/docs/integrations/connectors/) with your own API token. To only read, `find` and `findOne` on each collection are enough.
+2. On the connection's row, press **Collections**. Tick the collections that hold pages of your site (the list comes from your Strapi, with how many entries each holds; if your token can't list them, type each one's API id), choose where new posts go, and press **Save**. Your key is not asked for again.
+
+Outflare reads the published entries of those collections once a day, and right after you save. An entry finds its page by its public address, or by its slug and language. When two could match, it is left unmatched rather than guessed. A change you accept for that page goes back to its entry as a draft: never a second entry, and nothing is published until you publish it in Strapi.
+
 ## Over the API and MCP
 
 | What | API | MCP tool |
@@ -62,5 +71,8 @@ Only file names are read, on the default branch, after each deploy and whenever 
 | Bring a plan in, add rows | `POST /v1/brands/{brand}/content/plans`, `POST .../plans/{id}/rows` | `create_content_plan`, `add_content_plan_rows` |
 | Check a plan | `POST /v1/brands/{brand}/content/plans/{id}/checks` | `check_content_plan` |
 | Read a repository's page files | `POST /v1/brands/{brand}/deploy-targets/{target}/files` | `read_site_page_files` |
+| List a CMS connection's collections | `GET /v1/workspaces/{ws}/integrations/{id}/options?setting=collections` | `list_integration_options` |
+| Pick collections, keeping the key | `PATCH /v1/workspaces/{ws}/integrations/{id}` with `settings` | `update_integration` |
+| Read a CMS's entries now | `POST /v1/workspaces/{ws}/integrations/{id}/entries-read` | `read_integration_entries` |
 
 In SQL the list is `query.site_pages`, described in the data catalog.
