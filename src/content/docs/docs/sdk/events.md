@@ -15,14 +15,14 @@ These libraries send what people do in your product, from your servers, to a bra
 
 ## The token
 
-Make an API token with the `customers.manage` scope, for one brand where you can, and put it in `OUTFLARE_TOKEN`. It can change customer records, so it stays on your servers. In the browser, use the [website script](/docs/guides/website-tracking/) and its public site key instead.
+Make an API token with the `customers.manage` scope, for one brand where you can, and put it in `OUTFLARE_TOKEN`. It can change customer records, so it stays on your servers. The tracker also takes the brand's id (a UUID, shown in the brand's settings and by `GET /v1/workspaces/{ws}/brands`), not its name. In the browser, use the [website script](/docs/guides/website-tracking/) and its public site key instead.
 
 ## Node
 
 ```ts
 import { Tracker } from "@outflare/sdk";
 
-const tracker = new Tracker({ token: process.env.OUTFLARE_TOKEN!, brand: "northpeak" });
+const tracker = new Tracker({ token: process.env.OUTFLARE_TOKEN!, brand: "0b9f6a52-7c1e-4d3a-9e2b-5f8a1c2d3e4f" });
 
 tracker.identify({ userId: "u_123", traits: { email: "ana@acme.example", plan: "pro" } });
 tracker.track({ userId: "u_123", event: "Order Completed", properties: { total: 42, currency: "USD" } });
@@ -37,7 +37,7 @@ It uses only `fetch`, so it also runs on Bun, Deno and workers.
 ```python
 from outflare import Tracker
 
-tracker = Tracker(brand="northpeak")  # reads OUTFLARE_TOKEN
+tracker = Tracker(brand="0b9f6a52-7c1e-4d3a-9e2b-5f8a1c2d3e4f")  # reads OUTFLARE_TOKEN
 
 tracker.identify("u_123", {"email": "ana@acme.example", "plan": "pro"})
 tracker.track("u_123", "Order Completed", {"total": 42, "currency": "USD"})
@@ -50,7 +50,7 @@ tracker.close()  # before the process exits; also runs at exit
 ```go
 import outflare "github.com/outflareai/outflare/sdk/go"
 
-tracker, err := outflare.New(outflare.Config{Token: os.Getenv("OUTFLARE_TOKEN"), Brand: "northpeak"})
+tracker, err := outflare.New(outflare.Config{Token: os.Getenv("OUTFLARE_TOKEN"), Brand: "0b9f6a52-7c1e-4d3a-9e2b-5f8a1c2d3e4f"})
 if err != nil {
 	log.Fatal(err)
 }
@@ -67,7 +67,7 @@ It uses only the standard library and is safe to share between goroutines.
 ```ruby
 require "outflare"
 
-tracker = Outflare::Tracker.new(brand: "northpeak") # reads OUTFLARE_TOKEN
+tracker = Outflare::Tracker.new(brand: "0b9f6a52-7c1e-4d3a-9e2b-5f8a1c2d3e4f") # reads OUTFLARE_TOKEN
 
 tracker.identify(user_id: "u_123", traits: { email: "ana@acme.example", plan: "pro" })
 tracker.track(user_id: "u_123", event: "Order Completed", properties: { total: 42, currency: "USD" })
@@ -80,7 +80,7 @@ In Rails, make one tracker in an initializer and share it.
 ## PHP
 
 ```php
-$tracker = new \Outflare\Tracker(['brand' => 'northpeak']); // reads OUTFLARE_TOKEN
+$tracker = new \Outflare\Tracker(['brand' => '0b9f6a52-7c1e-4d3a-9e2b-5f8a1c2d3e4f']); // reads OUTFLARE_TOKEN
 
 $tracker->identify('u_123', ['email' => 'ana@acme.example', 'plan' => 'pro']);
 $tracker->track('u_123', 'Order Completed', ['total' => 42, 'currency' => 'USD']);
