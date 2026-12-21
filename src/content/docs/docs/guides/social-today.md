@@ -92,6 +92,28 @@ Once the browser is signed in, a reply's page has **Approve and post for me**. I
 
 **Remove** on the card forgets the browser and its sign-in at your connection.
 
+## Show your tool
+
+Some accounts ask their followers, often every week, to share what they are building: "what are you shipping this week? drop it below". A reply there is welcome, and the first half hour is when most people see it. The Reply tab has a **Show your tool** filter for these posts, and they sit at the top of **Everything**. When one is new, the tab says how many are early.
+
+Each row shows who asked, their followers, how long ago it was posted and how busy the thread is, with **Early: reply now** while it is fresh. **Asks every week** marks accounts that do this regularly, with the day they usually post. Under it is your reply as the account, which waits for your yes:
+
+- **Approve** when it reads right, then **Copy and open X**, or **Approve and post for me** when the account has a [browser for replies](#post-a-reply-through-your-own-browser).
+- **Edit** changes the text, with **Save** and **Cancel**. On a post with no draft yet, **Write a reply** does the same.
+- **I posted this** when it is up, or **Reject** to drop it.
+
+Nothing is posted for you.
+
+**What to share** sets, for each account, what it shares in these threads: which brand's product, a line about it, the link (tagged for each reply, so [Results](/docs/guides/social-results/) counts the visits it brings), what is new this week, an optional picture or demo, and how many replies a day (5 unless you change it). The strip above the list shows what you share, today's replies against that number, and the replies and site visits of the last 30 days.
+
+Where Outflare looks:
+
+- **The accounts you learn from.** Their posts are checked for open calls, including odd wording and posts that are only a picture.
+- **A search on X** for words you choose, from accounts with at least 5,000 followers and posts of the last 6 hours, unless you change them. It reads through your own X connection and counts against the same daily read limit as **What to read**. When a post found another way used words you don't search for, the card offers **Add** for them.
+- **Accounts that ask every week**, listed in the form, with **Read now** and **Not one**.
+
+<span class="pill cloud">Outflare Cloud</span> Outflare Cloud finds these posts, learns which accounts ask every week and reads them early on their day, and drafts a reply for each of your accounts from what it shares, worded differently each time. It runs on your own AI model and turns on with the form's **Find open calls and draft replies for me** box. Elsewhere the list shows what you or your agents checked, and you write the replies.
+
 ## Quote a teammate's post
 
 When the company's account or a teammate posts, the page can suggest that you quote it with a line of your own, so your followers see it too. The card shows their post beside the line to write above it. Each post is suggested to you once.
@@ -212,6 +234,7 @@ All of this runs on your own AI model, connected under **AI model**. Until you c
 - `GET /v1/brands/{brand}/social/reply-candidates?account_id=`
 - `POST /v1/brands/{brand}/social/posts/{post_id}/thread/read`
 - `GET` and `POST /v1/brands/{brand}/browser-profiles`, `GET`, `PATCH` and `DELETE .../browser-profiles/{id}`, `POST .../{id}/sign-in`, `GET .../{id}/view`, `POST .../{id}/check` (a person only, except reading), then `POST /v1/brands/{brand}/social/publications` with `reply_to_post_id` and `POST .../publications/{id}/approve` by a person; `GET .../publications/{id}/recording`
+- `GET` and `POST /v1/brands/{brand}/social/open-calls`, `GET /v1/brands/{brand}/social/open-call-candidates`, `POST /v1/brands/{brand}/social/watch-accounts/{id}/read`; what an account shares is `share` on its growth plan
 - `GET /v1/brands/{brand}/social/quote-candidates?account_id=`
 - `GET /v1/brands/{brand}/social/conversations?account_id=` and `POST /v1/brands/{brand}/social/conversations/read`
 - `GET /v1/brands/{brand}/social/growth-plans/{account_id}/progress`
@@ -220,4 +243,4 @@ All of this runs on your own AI model, connected under **AI model**. Until you c
 - `GET /v1/brands/{brand}/social/message-candidates?account_id=`, `GET` and `POST /v1/brands/{brand}/social/messages`, `PATCH .../messages/{id}`
 - `GET` and `POST /v1/brands/{brand}/social/launch-sets`, `GET` and `PATCH /v1/brands/{brand}/social/launch-sets/{id}`, `POST .../launch-sets/{id}/approve` (a person only), `PUT` and `DELETE .../launch-sets/{id}/pieces/{account_id}`
 
-Reading needs the scope `social.read`; changes need `social.manage`. Agents use `list_social_ideas`, `get_social_idea`, `add_social_ideas`, `update_social_idea`, `list_social_reply_candidates`, `list_social_quote_candidates`, `list_social_conversations`, `read_social_conversations`, `read_social_post_thread`, `get_social_growth_progress`, `list_social_follow_suggestions`, `list_social_follow_marks`, `mark_social_follow`, `unmark_social_follow`, `list_social_message_candidates`, `list_social_messages`, `draft_social_message` and `update_social_message`. `list_browser_profiles` lists the browsers for replies and whether each is signed in (scope `integrations.read`). For launches they use `list_social_launch_sets`, `get_social_launch_set`, `create_social_launch_set`, `update_social_launch_set`, `save_social_launch_piece` and `remove_social_launch_piece`. An agent can add ideas and draft pieces and messages; only a person approves one or marks a message sent. An idea's text is checked against the brand's rules for writing, and `list_social_ideas` with `edited` gives the drafts a person rewrote, each with the text as drafted. What to read is `conversations` in the brand's growth settings. In SQL the tables are `social_ideas`, `social_conversations`, `social_follow_marks`, `social_messages`, `social_launch_sets`, `social_launch_pieces` and `browser_profiles`.
+Reading needs the scope `social.read`; changes need `social.manage`. Agents use `list_social_ideas`, `get_social_idea`, `add_social_ideas`, `update_social_idea`, `list_social_reply_candidates`, `list_social_quote_candidates`, `list_social_open_calls`, `list_social_open_call_candidates`, `check_social_open_calls`, `read_social_watch_account`, `list_social_conversations`, `read_social_conversations`, `read_social_post_thread`, `get_social_growth_progress`, `list_social_follow_suggestions`, `list_social_follow_marks`, `mark_social_follow`, `unmark_social_follow`, `list_social_message_candidates`, `list_social_messages`, `draft_social_message` and `update_social_message`. `list_browser_profiles` lists the browsers for replies and whether each is signed in (scope `integrations.read`). For launches they use `list_social_launch_sets`, `get_social_launch_set`, `create_social_launch_set`, `update_social_launch_set`, `save_social_launch_piece` and `remove_social_launch_piece`. An agent can add ideas and draft pieces and messages; only a person approves one or marks a message sent. An idea's text is checked against the brand's rules for writing, and `list_social_ideas` with `edited` gives the drafts a person rewrote, each with the text as drafted. What to read is `conversations` in the brand's growth settings. In SQL the tables are `social_ideas`, `social_conversations`, `social_follow_marks`, `social_messages`, `social_launch_sets`, `social_launch_pieces`, `social_open_calls` and `browser_profiles`.
