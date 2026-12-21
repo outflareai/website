@@ -18,7 +18,9 @@ You stay in control. Every change the agent makes goes through [agent actions](/
 
 1. Connect an [AI model](/docs/agents/ai-models/) with your own key.
 2. Pick the brand, then open **Agents**. The brand's agent opens first.
-3. Give it a first objective, and any standing instructions it should always follow.
+3. Write to it. Your first message sets the agent up: ask a question, or ask for a to-do or a piece of work, and it answers in the chat.
+
+Giving it an objective is optional. Choose **Give it a goal** when you want it to keep working toward something on its own, with any standing instructions it should always follow.
 
 ## Objectives
 
@@ -37,7 +39,7 @@ An objective is what you want more of. Choose one or several:
 - Keep and grow customers: the agent works your [Needs attention](/docs/guides/signals/) queue. It reads each account before it speaks, gives accounts with no owner one through your [routing](/docs/guides/routing/) rules, writes what it found and a suggested next step for the owner, flags what your rules missed, and tells you which signals are noise. It never contacts a customer or closes a signal itself, and it is measured by the signals your team closed as won
 - Anything else, in your own words
 
-Where Outflare can measure an objective, the agent reads the number itself, so you see where it stands. An objective that needs a connection you haven't made says which one to add. An agent with no open objective does nothing until you give it another.
+Where Outflare can measure an objective, the agent reads the number itself, so you see where it stands. An objective that needs a connection you haven't made says which one to add. An agent with no open objective takes no turns of its own: it answers when you write to it, and turns what you ask for into tasks.
 
 ## Talk to it
 
