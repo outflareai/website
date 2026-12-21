@@ -35371,6 +35371,100 @@ paths:
                   next_cursor: { type: [string, "null"] }
         "400": { $ref: "#/components/responses/Error" }
         default: { $ref: "#/components/responses/Error" }
+  /v1/brands/{brand}/social/people:
+    parameters: [{ $ref: "#/components/parameters/BrandID" }]
+    get:
+      operationId: listBrandSocialPeople
+      x-outflare-access: { scope: social.read, brand: true }
+      summary: List the people who wrote to one of the brand's own accounts
+      description: |
+        Scope: social.read. Everyone who replied to or mentioned the
+        account in the period, each with how often they wrote, the last
+        thing they wrote, the kind of person they are (a key of the
+        brand's people_kinds in its growth settings), why, and where they
+        stand: new, talking (someone answered or messaged them) or crm
+        (they have a customer record). Read from the conversations
+        Outflare keeps, so it is empty until the brand reads replies and
+        mentions. Without kind, only people of a kind worth talking to;
+        kind unsorted keeps the people nobody sorted yet, all keeps
+        everyone. People a person left out show only with hidden true.
+        The brand's own accounts are never listed. Nothing here replies
+        to, messages or follows anyone.
+      tags: [social]
+      parameters:
+        - { name: account_id, in: query, required: true, schema: { type: string, format: uuid } }
+        - { name: kind, in: query, schema: { type: string }, description: "A key of the brand's kinds of people, unsorted, or all." }
+        - { name: status, in: query, schema: { type: string, enum: [new, talking, crm] } }
+        - { name: hidden, in: query, schema: { type: boolean, default: false }, description: "True lists the people a person left out, and only them." }
+        - { name: days, in: query, schema: { type: integer, minimum: 1, maximum: 365, default: 90 }, description: "The period." }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+        - { $ref: "#/components/parameters/Cursor" }
+        - { $ref: "#/components/parameters/Fields" }
+      responses:
+        "200":
+          description: The people, and how many there are of each kind.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, next_cursor, total, kinds, worth, unsorted]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/SocialPerson" } }
+                  next_cursor: { type: [string, "null"] }
+                  total: { type: integer, description: How many people match, on every page. }
+                  kinds:
+                    type: array
+                    description: "The brand's kinds of people, each with how many people are of it."
+                    items:
+                      type: object
+                      required: [key, name, worth, count]
+                      properties:
+                        key: { type: string }
+                        name: { type: string }
+                        worth: { type: boolean }
+                        count: { type: integer }
+                  worth: { type: integer, description: How many people are of a kind worth talking to. }
+                  unsorted: { type: integer, description: How many people nobody sorted yet. }
+        "400": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: saveBrandSocialPerson
+      x-outflare-access: { scope: social.manage, brand: true }
+      summary: Say what kind of person someone who wrote to the account is
+      description: |
+        Scope: social.manage. Sets the kind and why for someone who wrote
+        to the account; saying it again changes it. A person's choice
+        stays: an agent that sorts someone a person sorted gets 409. Only
+        a signed-in person leaves someone out (hidden) or links their
+        customer record (record_id; empty takes the link away), 403
+        otherwise. Fields left out stay as they are.
+      tags: [social]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [account_id, handle]
+              properties:
+                account_id: { type: string, format: uuid }
+                handle: { type: string, maxLength: 200 }
+                kind: { type: string, description: "A key of the brand's kinds of people, or empty for not sorted." }
+                why: { type: string, maxLength: 1000 }
+                hidden: { type: boolean }
+                record_id: { type: string, description: "A customer record of the brand, or empty." }
+                drafted: { type: boolean, description: "True when the kind and why were worked out for the person, not picked by them: it reads as sorted by an agent, and never replaces a kind a person picked." }
+      responses:
+        "200":
+          description: The person.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SocialPerson" }
+        "202": { $ref: "#/components/responses/MissionHeld" }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        default: { $ref: "#/components/responses/Error" }
   /v1/brands/{brand}/social/follow-marks:
     parameters: [{ $ref: "#/components/parameters/BrandID" }]
     get:
@@ -36646,6 +36740,7 @@ paths:
                   description: "The brand's rules for social writing. An empty list means no rules; null goes back to the defaults."
                   items: { $ref: "#/components/schemas/SocialWritingRule" }
                 post_types: { type: array, maxItems: 30, description: "The kinds of post the brand writes. An empty list goes back to the defaults.", items: { $ref: "#/components/schemas/SocialPostType" } }
+                people_kinds: { type: array, maxItems: 20, description: "The kinds of people who write to the brand, in the order the People list shows them. An empty list goes back to the defaults.", items: { $ref: "#/components/schemas/SocialPeopleKind" } }
       responses:
         "200":
           description: The settings.
@@ -102553,6 +102648,42 @@ components:
         done_at: { type: [string, "null"], format: date-time }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
+    SocialPeopleKind:
+      type: object
+      description: One of a brand's kinds of people who write to its accounts.
+      required: [key, name]
+      properties:
+        key: { type: string, pattern: "^[a-z][a-z0-9_]{0,39}$" }
+        name: { type: string, maxLength: 80 }
+        description: { type: string, maxLength: 300 }
+        worth: { type: boolean, description: "Whether people of this kind are worth talking to: they come first in the list." }
+    SocialPerson:
+      type: object
+      description: Someone who wrote to one of a brand's own accounts, with what was said about them.
+      required: [account_id, channel, handle, name, url, followers, bio, kind, why, sorted_by, sorted_at, hidden, times, replies, last_conversation_id, last_text, last_url, last_at, status, record_id, followed, message_id]
+      properties:
+        account_id: { type: string, format: uuid }
+        channel: { type: string }
+        handle: { type: string }
+        name: { type: string }
+        url: { type: string, description: Their profile on the channel. }
+        followers: { type: [integer, "null"] }
+        bio: { type: string, description: "Their public profile text, when the brand also keeps their account; empty otherwise." }
+        kind: { type: string, description: "A key of the brand's kinds of people; empty while nobody sorted them." }
+        why: { type: string }
+        sorted_by: { type: string, enum: [person, agent, ""] }
+        sorted_at: { type: [string, "null"], format: date-time }
+        hidden: { type: boolean }
+        times: { type: integer, description: How often they wrote to the account in the period. }
+        replies: { type: integer, description: "How many of those were replies under the account's own posts." }
+        last_conversation_id: { type: string, format: uuid }
+        last_text: { type: string }
+        last_url: { type: string }
+        last_at: { type: string, format: date-time }
+        status: { type: string, enum: [new, talking, crm] }
+        record_id: { type: [string, "null"], format: uuid }
+        followed: { type: boolean, description: Whether a person marked them followed. }
+        message_id: { type: [string, "null"], format: uuid, description: "The private message drafted for them, if any." }
     SocialFollowMark:
       type: object
       description: What a person said about someone suggested to follow.
@@ -103028,7 +103159,7 @@ components:
         idea_id: { type: [string, "null"], format: uuid, description: The idea that answers it, once there is one. }
     SocialGrowthSettings:
       type: object
-      required: [stages, comfort_kinds, account_defaults, conversations, writing_rules, post_types, custom, updated_at]
+      required: [stages, comfort_kinds, account_defaults, conversations, writing_rules, post_types, people_kinds, custom, updated_at]
       properties:
         stages: { type: array, description: Smallest following first., items: { $ref: "#/components/schemas/SocialGrowthStage" } }
         comfort_kinds: { type: array, items: { $ref: "#/components/schemas/SocialComfortKind" } }
@@ -103036,6 +103167,7 @@ components:
         conversations: { $ref: "#/components/schemas/SocialConversationSettings" }
         writing_rules: { type: array, description: "The brand's rules for the text of posts and replies.", items: { $ref: "#/components/schemas/SocialWritingRule" } }
         post_types: { type: array, description: "The kinds of post the brand writes, and how much of each an account of each kind posts.", items: { $ref: "#/components/schemas/SocialPostType" } }
+        people_kinds: { type: array, description: "The kinds of people who write to the brand's accounts, in the order the People list shows them.", items: { $ref: "#/components/schemas/SocialPeopleKind" } }
         custom: { type: boolean, description: False while the brand uses the defaults for all of them. }
         updated_at: { type: [string, "null"], format: date-time }
     SocialWritingRule:
