@@ -93,7 +93,7 @@ Each task's page lists every change the agent made or asked for, and what became
 - **Failed**: it ran and didn't go through; the agent sees why.
 - **Blocked by a rule**: one of your rules stops changes like this.
 
-The rules you've added are under **What agents may do**, **Rules** on the Agents page, where you can remove them.
+The rules you've added are under **What agents may do**, **Approval level** on the Agents page, where you can remove them.
 
 ## What you see
 
