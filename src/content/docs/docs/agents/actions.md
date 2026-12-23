@@ -77,7 +77,7 @@ Each kind starts from the level, and you can switch any one on or off, then **Sa
 - **Approve a task's plan once.** Before a task that needs many changes, an agent can list them with how many and how much they may spend (MCP `propose_action_plan`). Approve the plan once, and those changes run for up to a day within their limits. Anything not in the plan still asks, and a plan can never send, delete or spend money.
 - **Scheduled playbooks.** Approving an agent's request to run a playbook on a schedule turns it on: there is no second approval.
 
-With the API: `GET` and `PATCH /v1/workspaces/{ws}/agent-rules` (`{"level": "trusted", "paid_limit_cents": 2000, "paid_limit_period": "day"}`), `PUT /v1/workspaces/{ws}/agent-rules/agents/{token}` for one agent, `/v1/workspaces/{ws}/action-offers` and `/action-plans`. Agents read the level with the MCP tool `get_company_agent_rules`.
+With the API: `GET` and `PATCH /v1/workspaces/{ws}/agent-rules` (`{"level": "trusted", "paid_limit_cents": 2000, "paid_limit_period": "day"}`), `PUT /v1/workspaces/{ws}/agent-rules/agents/{token_id}` for one agent, `/v1/workspaces/{ws}/action-offers` and `/action-plans`. Agents read the level with the MCP tool `get_company_agent_rules`.
 
 ## Rules for an agent
 
