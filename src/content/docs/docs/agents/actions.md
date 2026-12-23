@@ -18,13 +18,13 @@ Agent actions replace [missions](/docs/agents/missions/), which are retired.
 - **Waiting for you**: changes held until you approve or reject them. Each card leads with the question the agent is asking, then its reason and exactly what will run.
 - **Playbook runs**: the playbooks Outflare's agent is carrying out.
 - **All changes**: every change your agents made, what ran, what failed and what was refused.
-- **Rules**: what each agent may do on its own, which you set.
+- **Approval level**: how much agents may do without asking, and rules for one agent, which you set.
 
 Changes about no brand, such as invites and connections, are under **Settings → Team activity**.
 
 ## Turn it on for an agent
 
-- **An app you connect** ([Connect Claude, ChatGPT or Cursor](/docs/agents/connect/)) starts with **Every change waits for you** switched on.
+- **An app you connect** ([Connect Claude, ChatGPT or Cursor](/docs/agents/connect/)) asks you on the connect screen how much it may do without asking: the company's [approval level](#approval-levels), or a level of its own.
 - **An API token**: tick **It's an agent: its changes follow your rules** when you create or edit it, or set `action_gate`:
 
 ```sh
@@ -40,17 +40,23 @@ From then on the token reads as before, and each change it makes is an action. O
 | Your rules say | The agent gets | What happens |
 | --- | --- | --- |
 | **Run** | The normal answer | It runs, and is kept as a change that ran (or failed) |
-| Nothing for this agent, and the change is a [low-risk kind](#low-risk-changes-run-on-their-own) | The normal answer | It runs, and is kept as a change a company rule ran |
+| Nothing for this agent, and the [approval level](#approval-levels) lets it run | The normal answer | It runs, and is kept as a change a company rule ran |
 | **Hold**, or nothing matches | `202` with the held `action` | Nothing changes until a person approves it |
 | **Refuse** | `403 action_refused` | Nothing changes |
 
-A new agent has no rules of its own: everyday, low-risk changes run under the company's rules, and everything else waits for you.
+A new agent has no rules of its own: what the approval level lets through runs, and everything else waits for you. Look-ups that change nothing (insights such as funnels and trends, previews and checks) never wait.
 
 **Always a person.** These wait for a person whatever the rules say: mailboxes, sending servers, senders, sign-ins, API tokens, webhooks, connections, email providers, the suppression list, company context, one-off emails, and the fixes that [fix autonomy](/docs/guides/fix-autonomy/) holds. Every email still passes the [policy check](/docs/concepts/policy-check/).
 
-## Low-risk changes run on their own
+## Approval levels
 
-Everyday work that stays inside Outflare, keeps its history and can be undone runs without asking, for every agent in the company. You see and change it at the top of **Agents → Rules**:
+Pick once how much agents may do without asking, on **Agents → Approval level**:
+
+| Level | What runs without asking | For example |
+| --- | --- | --- |
+| **Ask me first** | Nothing: every change waits for you. | An agent wants to add a note to a company: you approve it. |
+| **Everyday work runs** (the default) | Work inside Outflare that keeps its history and can be undone. | Claude adds 15 rows to a content plan: done, listed under All changes. |
+| **Trusted** | Everyday work, plus paid look-ups on your own connected accounts up to a limit you type, a day, week or month. Past it, each look-up asks. | Claude checks search volume for 200 keywords: runs, inside your limit. |
 
 | Kind | What it covers |
 | --- | --- |
@@ -60,14 +66,22 @@ Everyday work that stays inside Outflare, keeps its history and can be undone ru
 | Lists | Smart lists, and adding and taking people off lists |
 | What Outflare knows | Memories, brand facts, personas, findings and suggested answers |
 | Goals and work | Goals, projects, tasks and decisions |
+| Plans and drafts | Content plans and their rows, content ideas, ideal customer profiles, tracked competitors, new email templates and saved questions |
+| Paid look-ups | Search volume, web searches, backlink and SEO reports from your own connected accounts (Trusted) |
+| Publishing | A post or page on your site, a new email template version or a journey: only when you switch it on |
 
-Each kind has its own switch, and one switch turns them all off. A rule for one agent still wins, so a rule that holds or refuses a change still does. Sending, spending money and deleting always wait for you. Publishing, connections, members and settings wait too, unless you tick **Always approve** on one. Every change is still listed under **All changes**.
+Each kind starts from the level, and you can switch any one on or off, then **Save**. A rule for one agent still wins. Sending, spending money past your limit, deleting, and changing members and permissions always wait for you. Every change is still listed under **All changes**. Downloading customer data as CSV follows your customer export rules (Settings → Customer exports).
 
-With the API: `GET` and `PATCH /v1/workspaces/{ws}/agent-rules` (`{"modes": {"records": "hold"}}` or `{"enabled": false}`); agents read them with the MCP tool `get_company_agent_rules`.
+- **One agent's own level.** Pick it when you connect an app, or under **One agent's own level** on the same page. It wins over the company's level.
+- **"Approve it from now on?"** After you approve the same kind of change 3 times without saying no, **Waiting for you** asks whether to approve it from now on, for that agent or for every agent. **Keep asking** hides the question for a month. You can turn these questions off, and take back anything you said yes to (**Ask again**).
+- **Approve a task's plan once.** Before a task that needs many changes, an agent can list them with how many and how much they may spend (MCP `propose_action_plan`). Approve the plan once, and those changes run for up to a day within their limits. Anything not in the plan still asks, and a plan can never send, delete or spend money.
+- **Scheduled playbooks.** Approving an agent's request to run a playbook on a schedule turns it on: there is no second approval.
+
+With the API: `GET` and `PATCH /v1/workspaces/{ws}/agent-rules` (`{"level": "trusted", "paid_limit_cents": 2000, "paid_limit_period": "day"}`), `PUT /v1/workspaces/{ws}/agent-rules/agents/{token}` for one agent, `/v1/workspaces/{ws}/action-offers` and `/action-plans`. Agents read the level with the MCP tool `get_company_agent_rules`.
 
 ## Rules for an agent
 
-A rule (a **grant** in the API) says what happens to one agent's changes that match it. Only a signed-in person who may manage agent actions sets them, on **Agents → Rules** or with the API:
+A rule (a **grant** in the API) says what happens to one agent's changes that match it. Only a signed-in person who may manage agent actions sets them, on **Agents → Approval level** or with the API:
 
 ```sh
 # Let the agent create sequences on its own, at most 5 a day.
@@ -108,7 +122,7 @@ curl -X POST "$OUTFLARE_URL/v1/workspaces/$WS/action-grants" \
 
 Every waiting change has **Always approve this from now on**. Rules you set for an app you connected stay when it connects again. Tick it and approve, and the agent makes changes of that kind on its own from then on, for every item of the kind, not only the one you approved: approve one edit to a customer record, and the agent's next edits to any record in that brand run without asking. **Narrow it down** adds a daily limit, or fields that must match this change.
 
-When you tick several changes and press **Approve**, a box lists each kind of change in them (for example "Change or archive a customer record, 48 changes"), each with its own tick. After you approve, a message says what the new rule allows, with **Undo**. Every rule is under **What agents may do**, **Rules**, in words, and you can remove it there. **Waiting for you** links there too.
+When you tick several changes and press **Approve**, a box lists each kind of change in them (for example "Change or archive a customer record, 48 changes"), each with its own tick. After you approve, a message says what the new rule allows, with **Undo**. Every rule is under **What agents may do**, **Approval level**, in words, and you can remove it there. **Waiting for you** links there too.
 
 Always approve is never offered for changes that can't be undone, spend or move money, or send to people: deleting, removing ads, campaigns or keywords, approving or paying for plans, orders, payouts, invoices and budgets, sending, and changes that always need a person. Those cards say why in one line, and each one waits for you every time.
 
