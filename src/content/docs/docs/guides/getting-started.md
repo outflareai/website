@@ -1,6 +1,6 @@
 ---
 title: Get started
-description: "A new company's first minutes: one brand set up from start to finish, with your AI key, its website script and DNS in one step, the tools your goal needs and a first mission. Every step can be skipped."
+description: "A new company's first minutes: one brand set up end to end, with your AI key, its website script and DNS in one step and the tools your goal needs."
 sidebar:
   order: 0.5
 ---

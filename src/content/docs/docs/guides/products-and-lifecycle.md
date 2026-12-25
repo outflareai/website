@@ -1,6 +1,6 @@
 ---
 title: Products and lifecycle stages
-description: Keep where each company and person stands with each product a brand sells, from trial to active to churned, and emit an event on every move for rules, journeys and webhooks.
+description: Keep where each company and person stands with each product, from trial to active to churned, with an event on every move for rules and journeys.
 sidebar:
   order: 9.53
 ---

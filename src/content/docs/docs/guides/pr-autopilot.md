@@ -1,6 +1,6 @@
 ---
 title: PR autopilot
-description: On Outflare Cloud, the PR autopilot reads the news on your experts' topics every morning and, when a story is worth it, drafts your expert's comment and pitches the journalists covering it. You approve each quote, release and pitch.
+description: On Outflare Cloud, the PR autopilot reads the news on your experts' topics, drafts comments and pitches the journalists covering them. You approve each one.
 sidebar:
   order: 15
   badge:

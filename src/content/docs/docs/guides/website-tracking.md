@@ -1,6 +1,6 @@
 ---
 title: Website tracking
-description: Record visits to your own sites with the campaign tags, ad click ids and referral codes they arrived with, so sign-ups and revenue can be credited to the channel that brought them.
+description: "Record visits to your sites with the campaign tags, ad click ids and referral codes they came with, so sign-ups and revenue go to the channel that brought them."
 sidebar:
   order: 9.6
 ---

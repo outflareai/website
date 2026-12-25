@@ -1,6 +1,6 @@
 ---
 title: Rules
-description: Turn what happens to people and companies into business events of your own, such as "stalled after sign-up", that journeys, webhooks and smart lists act on. Dry-run any rule first.
+description: "Turn what happens to people and companies into business events of your own, such as \"stalled after sign-up\", for journeys and webhooks. Dry-run any rule first."
 sidebar:
   order: 13.4
 ---

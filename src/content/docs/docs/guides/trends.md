@@ -1,6 +1,6 @@
 ---
 title: Trends
-description: Chart any number over time, such as visits, sign-ups, active people, revenue or ad spend, with breakdowns, a formula like cost per sign-up, a forecast and the period before.
+description: Chart any number over time, such as visits, sign-ups, revenue or ad spend, with breakdowns, formulas like cost per sign-up, a forecast and the period before.
 sidebar:
   order: 9.7
 ---

@@ -1,6 +1,6 @@
 ---
 title: Brand agent
-description: On Outflare Cloud, each brand can have its own agent that keeps working toward the objectives you set, asks before it changes anything, and tells you what it tried and whether it worked.
+description: On Outflare Cloud, each brand can have its own agent that works toward your objectives, asks before it changes anything and reports what worked.
 sidebar:
   order: 3
   badge:

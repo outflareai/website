@@ -38,7 +38,7 @@ related:
   - /solutions/cursor/
   - /best/ai-marketing-agents/
 checked: 2026-11-09
-updated: 2026-11-09
+updated: 2026-12-04
 order: 30
 ---
 
@@ -57,7 +57,7 @@ Every fact below was checked on the vendor's own website or repository in Novemb
 
 ### Outflare
 
-One server for most of a marketing workspace: run [missions](/docs/agents/missions/) with approvals, import leads, check them against the suppression list, build and start sequences, read and answer replies, check sending domains and warm-up, and read SEO, AI visibility and analytics. Connect any MCP app to `https://app.outflare.ai/mcp` and sign in; nothing to install. It has more than 500 tools and is open source.
+One server for most of a marketing workspace: run [playbooks](/docs/agents/playbooks/) with approvals, import leads, check them against the suppression list, build and start sequences, read and answer replies, check sending domains and warm-up, and read SEO, AI visibility and analytics. Connect any MCP app to `https://app.outflare.ai/mcp` and sign in; nothing to install. It has {{mcpTools}} tools and is open source.
 
 The agent can do only what its token allows, every email still passes the [policy check](/docs/concepts/policy-check/), and every change is in the audit log. **Best for:** running outreach, SEO and reporting from Claude, ChatGPT or Cursor. It doesn't replace your email marketing platform's or CRM vendor's own server if your data lives there.
 

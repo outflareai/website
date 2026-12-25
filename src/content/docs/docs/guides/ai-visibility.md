@@ -1,6 +1,6 @@
 ---
 title: See how AI answers mention you
-description: Ask AI models and AI assistants' own screens the questions your buyers ask, on your own accounts, and see whether the answers name and recommend your brand against your competitors, which pages to get onto, what AI says about you, and what AI answers bring your site.
+description: Ask AI models the questions your buyers ask, on your own accounts, and see whether the answers name your brand against competitors and what they bring.
 sidebar:
   order: 14
 ---

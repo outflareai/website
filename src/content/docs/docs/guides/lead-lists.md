@@ -1,6 +1,6 @@
 ---
 title: Lead lists
-description: Build lead lists from your own Apollo, People Data Labs or MoltSets account, find emails through a waterfall of providers with a cache and credit caps, score fit against an ideal customer profile, and refresh on a schedule.
+description: Build lead lists from your own Apollo, People Data Labs or MoltSets account, find emails through a provider waterfall and score fit against your ideal customer.
 sidebar:
   order: 6.5
 ---

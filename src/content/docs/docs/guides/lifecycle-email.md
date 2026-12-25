@@ -1,6 +1,6 @@
 ---
 title: Lifecycle email
-description: Send receipts, password resets, sign-in codes and onboarding email from your own Amazon SES, Postmark or Resend account, with delivery tracking and suppression built in.
+description: Send receipts, password resets, sign-in codes and onboarding email from your own Amazon SES, Postmark or Resend account, with delivery tracking.
 sidebar:
   order: 13
 ---

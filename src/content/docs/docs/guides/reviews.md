@@ -1,6 +1,6 @@
 ---
 title: Reviews
-description: Every review of your brands on Trustpilot, G2, Capterra, SourceForge and Google in one place, your review score and where it's heading, and answers drafted for you to post.
+description: Every review of your brands on Trustpilot, G2, Capterra, SourceForge and Google in one place, your score and its trend, and answers drafted for you.
 sidebar:
   order: 15
 ---

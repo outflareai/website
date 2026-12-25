@@ -1,6 +1,6 @@
 ---
 title: A/B tests
-description: Find out which version of a page wins. Pick a page (no code needed) or a feature flag, say what counts as success, and Outflare shows how likely each version is to beat the original, by how much, and when it's safe to stop.
+description: Find out which version of a page wins. Pick a page or a feature flag, say what counts as success, and see how likely each version is to beat the original.
 sidebar:
   order: 9.75
 ---

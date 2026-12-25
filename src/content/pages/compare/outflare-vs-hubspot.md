@@ -1,6 +1,6 @@
 ---
 title: Outflare vs HubSpot (2026) · Outflare
-description: "Outflare vs HubSpot: an open-source workspace for running your company with AI agents vs HubSpot's hubs. Pricing, contacts, email, API and MCP, and how to connect both."
+description: "Outflare vs HubSpot: an open-source workspace for running your company with AI agents vs HubSpot's hubs. Pricing, contacts, email, API and MCP."
 h1: Outflare vs HubSpot
 label: Outflare vs HubSpot
 lede: HubSpot is a hosted CRM with hubs for marketing and sales, priced by seats and marketing contacts. Outflare is an open-source workspace for running your company with AI agents. It has its own CRM, cold and lifecycle email, analytics and SEO, and a HubSpot connector for teams that keep HubSpot.

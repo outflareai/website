@@ -4,28 +4,28 @@ description: "Give your marketing team custom roles, brand-limited access, appro
 h1: "One workspace for your marketing team and its agents."
 label: Marketing teams
 lede: "Outflare gives each person and each agent exactly the access they need, keeps people to the brands they work on, holds risky changes for approval, and records every change in an audit log."
-answer: "Outflare is a shared marketing workspace for teams and AI agents. Each member has a role (Owner, Admin, Member, Viewer or a custom role built area by area), can be kept to some brands, and API tokens never hold more than the person who made them. Agents work inside missions whose changes run, wait for approval or are dry runs as you choose, sending and spending have their own permissions, and every significant change is written to the audit log in the same transaction, with who made it."
+answer: "Outflare is a shared marketing workspace for teams and AI agents. Each member has a role (Owner, Admin, Member, Viewer or a custom role built area by area), can be kept to some brands, and API tokens never hold more than the person who made them. Every change an agent makes runs, waits for approval or is refused by rules you set, sending and spending have their own permissions, and every significant change is written to the audit log in the same transaction, with who made it."
 points:
   - "Custom roles, area by area, with switches for sending and spending"
   - "People and tokens kept to the brands they work on"
-  - "Agents can never approve their own missions or changes"
+  - "Agents can never approve their own changes"
   - "An audit log of every significant change"
 docs:
   - label: Companies and access
     href: /docs/guides/workspaces-and-access/
   - label: Brands
     href: /docs/guides/brands/
-  - label: Missions
-    href: /docs/agents/missions/
+  - label: Agent actions
+    href: /docs/agents/actions/
   - label: API tokens
     href: /docs/api/authentication/
 faqs:
   - q: "What roles does Outflare have?"
-    a: "Every workspace starts with Owner, Admin, Member and Viewer. You can change Admin, Member and Viewer or add your own, such as a Content writer with only SEO and Social, by setting each area to None, View or Edit, plus switches for sending email, posting to social, approving missions and spending, the audit log and more."
+    a: "Every workspace starts with Owner, Admin, Member and Viewer. You can change Admin, Member and Viewer or add your own, such as a Content writer with only SEO and Social, by setting each area to None, View or Edit, plus switches for sending email, posting to social, approving agent changes and spending, the audit log and more."
   - q: "Can I keep a contractor to one brand?"
-    a: "Yes. An operator or viewer can be kept to some brands, and an API token or AI connection to one brand. They see those brands' records plus anything shared, change only their brands' records, and can't use workspace settings, webhooks, missions or connecting tools."
+    a: "Yes. An operator or viewer can be kept to some brands, and an API token or AI connection to one brand. They see those brands' records plus anything shared, change only their brands' records, and can't use workspace settings, webhooks or connecting tools."
   - q: "How do approvals work for AI agents?"
-    a: "Agents act inside missions. A mission's changes are dry runs, wait for a person to approve each one, or run autonomously within its limits. An agent can never approve its own mission or changes, even with the approve scope; approval comes from a person or a separate approver token."
+    a: "Every change an agent makes is an agent action. Rules you set for each agent say what runs on its own, with daily limits and spend caps, what waits for a person and what is refused. An agent never approves a change, its own or another agent's; approval comes from a person."
   - q: "Does Outflare have an audit log?"
     a: "Yes. Every significant change writes an audit event in the same transaction as the change, with the actor (a person or a token, by name), the action, the target and the request id. Read it under Audit log or through the API with the audit.read scope."
   - q: "Can several businesses share one workspace?"
@@ -37,7 +37,7 @@ related:
   - /product/mcp/
   - /solutions/founders/
   - /compare/outflare-vs-hubspot/
-updated: 2026-11-09
+updated: 2026-12-04
 order: 20
 ---
 
@@ -54,7 +54,7 @@ Most marketing tools were built for one person clicking in a browser. In Outflar
 | Member | All the marketing work and connecting tools; no settings, people, API tokens or audit log |
 | Viewer | Sees everything, changes nothing |
 
-Change these or add your own under **Settings → Members → Roles**. A role is a list of areas set to None, View or Edit, plus switches for actions that need their own say: sending email, posting to social accounts, approving missions and spending, the unsubscribe list, webhooks, settings, API tokens, the audit log, inviting and removing people, and editing roles.
+Change these or add your own under **Settings → Members → Roles**. A role is a list of areas set to None, View or Edit, plus switches for actions that need their own say: sending email, posting to social accounts, approving agent changes and spending, the unsubscribe list, webhooks, settings, API tokens, the audit log, inviting and removing people, and editing roles.
 
 - **You can't give what you don't have.** Every permission in a role you create or give must be one you hold.
 - **Taking access away is its own permission**, owners-only by default.
@@ -70,23 +70,24 @@ Owners and admins see every brand. An operator or viewer can be kept to some bra
 
 - they see those brands' records plus anything shared;
 - they change only their brands' records;
-- they can't use what needs every brand, such as workspace settings, webhooks, missions and connecting tools.
+- they can't use what needs every brand, such as workspace settings, webhooks and connecting tools.
 
 Reports compare brands side by side, and you can stop two brands cold emailing the same person within a number of days.
 
 ## Approvals for agents
 
-Agents, whether Outflare's own or Claude, ChatGPT and Cursor connected over MCP, make changes inside [missions](/docs/agents/missions/):
+Every change an agent makes, whether Outflare's own or Claude, ChatGPT and Cursor connected over MCP, is an [agent action](/docs/agents/actions/). Rules you set for each agent decide what happens to it:
 
-| Mission mode | A change |
+| A rule says | A change |
 | --- | --- |
-| Dry run | Recorded, never run |
-| Approve each change | Held until a person approves it |
-| Autonomous | Runs within the mission's email and spend limits |
+| Run | Runs, within the rule's daily limit and spend caps |
+| Hold, or no rule matches | Waits on the **Agents** page until a person approves it |
+| Refuse | Never runs |
 
-- **An agent can never approve its own mission or changes.** Approval comes from a person or a separate approver token, such as a Slack bot you run.
+- **Low-risk changes run on their own.** Everyday work that stays inside Outflare and can be undone, such as customer records, lists and notes, runs under the company's rules, which you can switch off.
+- **An agent can never approve a change**, its own or another agent's. Approval comes from a person.
 - **Spending is off by default** for connected AI apps; every purchase of domains or mailboxes waits for approval.
-- **Connected apps can never** invite or remove people, change the workspace, create API tokens, manage webhooks, edit the suppression list or approve their own missions.
+- **Connected apps can never** invite or remove people, change the workspace, create API tokens, manage webhooks, edit the suppression list or approve their own changes.
 - **Every email passes the [policy check](/docs/concepts/policy-check/)**, however an agent is prompted.
 
 Some modules add their own gates: a press release or pitch needs a person's approval, ad changes that spend more wait for a person, and A/B tests start only when a person approves.

@@ -10,10 +10,10 @@ points:
   - Agents decide their own steps; workflows follow predefined ones
   - Agents reach marketing tools through APIs and MCP servers
   - Limits belong in the tools, not only in the prompt
-  - Outflare runs agents as missions with approvals and send limits
+  - Outflare holds each agent change for approval unless your rules let it run
 docs:
-  - label: Missions
-    href: /docs/agents/missions/
+  - label: Agent actions
+    href: /docs/agents/actions/
   - label: Connect your AI
     href: /docs/agents/connect/
   - label: Playbooks
@@ -39,7 +39,7 @@ related:
   - /solutions/marketing-teams/
   - /solutions/founders/
 checked: 2026-11-09
-updated: 2026-11-09
+updated: 2026-12-04
 order: 80
 ---
 
@@ -77,12 +77,12 @@ The risk is just as real. An agent with access to your mailboxes, ads or CRM can
 
 ## Agentic marketing with Outflare
 
-In Outflare, an agent works through a [mission](/docs/agents/missions/): a goal with your brand's context, a mode, limits and approvals.
+In Outflare, every change an agent makes is an [agent action](/docs/agents/actions/): you decide what each agent may change on its own, and the rest waits for you.
 
 - **Who runs it.** Outflare's own agent, on the AI model you connect with your own key, or your own agent, such as Claude Code over MCP.
-- **Modes.** Dry run, approve each change, or autonomous within the mission's limits. Even in autonomous mode, Outflare's agent waits for you on changes that could send data out or change where mail goes, because it reads text from outside your workspace.
-- **Limits.** An email limit, a spend limit and an end date per mission, on top of the token's own sending limits. Every email still passes the [policy check](/docs/concepts/policy-check/).
-- **A record.** Every call is logged against the mission, with its reason.
-- **Recipes.** [Playbooks](/docs/agents/playbooks/) are ready-made missions for common goals, and anyone can add one.
+- **Modes.** A playbook run is copilot (every change waits for you), autonomous within the budget you set, or a dry run. Changes to mailboxes, sign-ins, API tokens, webhooks, connections and the suppression list always wait for a person.
+- **Limits.** Daily limits and spend caps per agent, on top of the token's own sending limits. Every email still passes the [policy check](/docs/concepts/policy-check/).
+- **A record.** Every change is kept: what it was, why the agent made it and who approved it.
+- **Recipes.** [Playbooks](/docs/agents/playbooks/) are ready-made recipes for common goals, and anyone can add one.
 
-Agents that keep working toward a target on their own, such as the [PR autopilot](/docs/guides/pr-autopilot/), are Outflare Cloud features; missions, approvals and the built-in agent are in the open-source engine. Outflare never supplies an AI key, data or mailboxes. Compare options on [the best AI marketing agents](/best/ai-marketing-agents/).
+Agents that keep working toward a target on their own, such as the [PR autopilot](/docs/guides/pr-autopilot/), are Outflare Cloud features; agent actions, approvals and the built-in agent are in the open-source engine. Outflare never supplies an AI key, data or mailboxes. Compare options on [the best AI marketing agents](/best/ai-marketing-agents/).

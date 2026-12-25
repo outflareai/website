@@ -1,6 +1,6 @@
 ---
 title: Build a connector
-description: Add your service to Outflare with a short YAML manifest and a pull request on GitHub, without writing Go. How manifests work, what they can do today, and the Verified and Community badges.
+description: Add your service to Outflare with a short YAML manifest and a GitHub pull request, without writing Go. What manifests can do and how badges work.
 sidebar:
   order: 9
 ---

@@ -6,7 +6,7 @@ export const posts: Post[] = [
 		slug: 'why-we-built-outflare',
 		title: 'Why we built Outflare',
 		description:
-			'We ran growth on a dozen tools that each kept their own copy of the customer. Why we replaced them with one, how it fits together, and what it changes for sales, marketing, product and support.',
+			'We ran growth on a dozen tools that each kept their own copy of the customer. Why we replaced them with one, and what it changes for each team.',
 		published: '2026-11-20',
 		updated: '2026-11-20',
 		minutes: 12,

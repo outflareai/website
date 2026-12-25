@@ -1,6 +1,6 @@
 ---
 title: Where your brand appears
-description: Track where your brand appears online (articles, backlinks, influencer posts, YouTube videos, forums, MCP directories, app listings and paid placements) with the partners behind them, publication checks, commercial delivery, maintenance work and growth reports.
+description: Track where your brand appears online, from articles and backlinks to videos, forums and paid placements, with the partners behind them and growth reports.
 sidebar:
   order: 15
 ---

@@ -1,6 +1,6 @@
 ---
 title: Content
-description: Posts and pages written for your own website, approved by you, and sent to your site through a webhook or copied and downloaded, without giving Outflare access to your code or CMS.
+description: Posts and pages for your own website, approved by you and sent through a webhook or downloaded, without giving Outflare access to your code or CMS.
 sidebar:
   order: 16
 ---

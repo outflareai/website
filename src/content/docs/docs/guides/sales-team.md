@@ -1,6 +1,6 @@
 ---
 title: Sales team and commission
-description: Give leads, companies and deals an owner, set each person's quota for the quarter, and work out commission from rules you write, such as inbound or outbound, new or returning customers, and how long ago they started paying.
+description: Give leads, companies and deals an owner, set each person's quarterly quota, and work out commission from rules you write.
 sidebar:
   order: 9.54
 ---

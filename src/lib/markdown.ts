@@ -2,6 +2,7 @@
 // a .md copy of every docs page (src/pages/docs/[...slug].md.ts). MDX imports
 // and component tags are dropped so only the words and code stay.
 import { getCollection, type CollectionEntry } from 'astro:content';
+import { fillFacts } from './facts';
 
 export type Doc = CollectionEntry<'docs'>;
 
@@ -29,7 +30,7 @@ export function toMarkdown(d: Doc, site: URL) {
 		// Status pills (<span class="pill shipped">Shipped</span>) read as bold words.
 		out.push(fence ? line : line.replace(/<span class="pill[^"]*">([^<]+)<\/span>/g, '**$1**'));
 	}
-	const body = out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+	const body = fillFacts(out.join('\n').replace(/\n{3,}/g, '\n\n').trim());
 	const url = new URL(docPath(d), site).href;
 	const head = [`# ${d.data.title}`, '', `Source: ${url}`];
 	if (d.data.description) head.push('', `> ${d.data.description}`);

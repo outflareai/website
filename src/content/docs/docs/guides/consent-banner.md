@@ -1,6 +1,6 @@
 ---
 title: Consent banner and cookie policy
-description: Show your cookie banner from Outflare's website script, follow each region's law and the ad platforms' consent signals, and keep a cookie policy that updates itself from what your site uses.
+description: Show your cookie banner from Outflare's website script, follow each region's law and ad platforms' consent signals, and keep a self-updating cookie policy.
 sidebar:
   order: 9.65
 ---

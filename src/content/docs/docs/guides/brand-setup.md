@@ -1,6 +1,6 @@
 ---
 title: Brand setup
-description: "One checklist per brand: the website script, every DNS record in one go, then analytics, Search Console, email, payments, ads, social and a CRM. One click where it can be, and you can stop and pick up again any time."
+description: "One checklist per brand: the website script, every DNS record in one go, then analytics, Search Console, email, payments, ads, social and a CRM."
 sidebar:
   order: 1.5
 ---

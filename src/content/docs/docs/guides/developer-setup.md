@@ -1,6 +1,6 @@
 ---
 title: Developer setup
-description: "A live checklist of what each brand's developer sends: sign-ups, orders, payments and refunds, and whether the website and server agree, with what to send to fix anything that's off."
+description: A live checklist of what each brand's developer sends (sign-ups, orders, payments and refunds) and whether the website and server agree.
 sidebar:
   order: 9.53
 ---

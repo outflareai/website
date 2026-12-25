@@ -1,6 +1,6 @@
 ---
 title: AI usage and limits
-description: See where your AI spend goes inside Outflare, tool by tool, set a monthly limit for each tool, and get warned before a limit is reached. Every call runs on your own AI key.
+description: See where your AI spend goes inside Outflare, tool by tool, set a monthly limit for each tool, and get warned before a limit is reached.
 sidebar:
   order: 16
 ---

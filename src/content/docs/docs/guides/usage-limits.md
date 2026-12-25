@@ -1,6 +1,6 @@
 ---
 title: Usage limits for paid connectors
-description: See what Outflare's calls to Ahrefs, DataForSEO, Apollo, email verifiers and Geonode used today and this month, set a daily and monthly limit on each, and get warned before a limit is reached. Every call runs on your own account.
+description: See what Outflare's calls to Ahrefs, DataForSEO, Apollo, email verifiers and Geonode used, set daily and monthly limits, and get warned before you reach one.
 sidebar:
   order: 17
 ---

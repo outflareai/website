@@ -1,6 +1,6 @@
 ---
 title: Watch the news and find journalists
-description: Save news searches that run on your own Geonode account, keep every article about your brand as its coverage, and find the journalists who cover your topics, with media lists that keep themselves up to date.
+description: Save news searches on your own Geonode account, keep every article about your brand as coverage, and find the journalists who cover your topics.
 sidebar:
   order: 15
 ---

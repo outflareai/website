@@ -2,17 +2,17 @@
 title: AI marketing agent with approvals and limits · Outflare
 description: An open-source AI marketing agent that works toward a goal on your own accounts, with your AI key, inside limits you set and approvals you choose.
 h1: An AI marketing agent that works inside your limits.
-label: Agents and missions
-lede: Type a goal in plain words. Your own AI model drafts the plan, reads what Outflare knows about your company, and carries it out in your workspace, with every call logged and every risky change held for you.
-answer: Outflare is an open-source AI marketing agent. You give it a goal, such as "book 10 meetings with fintech CFOs in Australia by 30 November", and the AI model you connect with your own key drafts a mission plan. Once you approve it, the agent works through the same API as a person, inside the mission's email and spend limits, and you choose whether its changes are dry runs, wait for your approval or run on their own.
+label: Agents and approvals
+lede: Start a playbook or connect your own AI app. The agent reads what Outflare knows about your company and does the work in your workspace, with every change kept and anything you haven't allowed held for you.
+answer: Outflare is an open-source AI marketing agent. Start a playbook, such as answering interested replies within the hour, and Outflare's agent carries it out on the AI model you connect with your own key. It works through the same API as a person, every change it makes is kept as an agent action, and you decide what it may change on its own; the rest waits for you on the Agents page.
 points:
   - Runs on your own Claude, OpenAI, Gemini, Mistral, xAI or DeepSeek key, or a router
-  - Three modes, dry run, approve each change, or autonomous
+  - Three modes for a run, copilot, autonomous or dry run
   - Remembers your company and brands for every agent and chat
   - Ready-made playbooks, open source under Apache-2.0
 docs:
-  - label: Missions
-    href: /docs/agents/missions/
+  - label: Agent actions
+    href: /docs/agents/actions/
   - label: AI models
     href: /docs/agents/ai-models/
   - label: Memory and status
@@ -21,15 +21,15 @@ docs:
     href: /docs/agents/playbooks/
 faqs:
   - q: What is an AI marketing agent?
-    a: It is software that takes a marketing goal, plans the steps and carries them out with real tools, such as building a lead list, writing a sequence or checking what blocks your outreach. In Outflare the agent works through the same API and limits as a person, and every call it makes is logged with the reason it gave.
+    a: It is software that takes a marketing goal, plans the steps and carries them out with real tools, such as building a lead list, writing a sequence or checking what blocks your outreach. In Outflare the agent works through the same API and limits as a person, and every change it makes is kept with the reason it gave.
   - q: Do I need my own AI key?
     a: For Outflare's built-in agent, yes. Each workspace connects its own Claude, OpenAI, Gemini, Mistral, xAI or DeepSeek key, or a router such as OpenRouter, and the provider bills that account. Outflare never supplies or pays for an AI key. If you run Outflare from Claude, ChatGPT or Cursor over MCP instead, no key is needed in Outflare.
   - q: Can the agent send email or spend money without me?
-    a: Only within the mode and limits you approve. Every email still passes the policy check, a mission has its own email and spend limits, and changes that could send data out or change where mail goes, such as email replies, mailboxes, webhooks or connectors, wait for a person even in autonomous mode.
+    a: Only within the rules and limits you set. Every email still passes the policy check, sending and spending wait for you unless a rule lets them run, each agent can have daily limits and spend caps, and changes to mailboxes, sign-ins, API tokens, webhooks, connections and the suppression list always wait for a person.
   - q: Can an agent approve its own work?
-    a: No. An agent can never approve its own mission or its own changes. Approval comes from a person, or from a separate approver token such as a Slack bot you run.
+    a: No. An agent never approves a change, its own or another agent's. Approval comes from a person who may approve agent changes.
   - q: Is the agent open source?
-    a: Yes. Missions, the approval gate, send and spend limits and the built-in agent are in the open-source engine (AGPL-3.0) and in Outflare Cloud. Autopilots that keep working toward a target on their own, such as the PR autopilot, are Outflare Cloud features.
+    a: Yes. Agent actions, playbook runs, send and spend limits and the built-in agent are in the open-source engine (AGPL-3.0) and in Outflare Cloud. Autopilots that keep working toward a target on their own, such as the PR autopilot, are Outflare Cloud features.
 related:
   - /product/mcp/
   - /glossary/agentic-marketing/
@@ -37,38 +37,34 @@ related:
   - /solutions/founders/
   - /solutions/marketing-teams/
   - /product/cold-email/
-updated: 2026-11-09
+updated: 2026-12-04
 order: 10
 ---
 
-## How a mission works
+## How the agent works
 
-A **mission** is a goal an agent works toward. You can start one from the goal box on the Missions page, from a [playbook](/docs/agents/playbooks/), or from your own agent over the [API](/docs/api/) or [MCP](/product/mcp/).
+Every change an agent makes in your workspace is an [agent action](/docs/agents/actions/), whether the agent is Outflare's own running a [playbook](/docs/agents/playbooks/), Claude, ChatGPT or Cursor connected over [MCP](/product/mcp/), or a script with an [API](/docs/api/) token.
 
-1. **State the goal.** Your AI model drafts the mission from a summary of your workspace: mailbox counts and capacity, lead and suppression counts, sequence names, your company context and which connectors are connected. Lead lists, email addresses and credentials are never sent to the model.
-2. **Read the draft.** It holds a name, a goal to track, the steps, instructions, email and spend limits, an end date, the connectors it needs and its questions. Nothing runs yet: every write in a draft is a dry run.
-3. **Approve and choose how it runs.** Pick who carries it out (Outflare's built-in agent, or your own agent such as Claude Code) and how its changes run.
-4. **Watch it work.** The mission page shows progress toward the goal and a **Needs you** box with questions, connect requests and held changes. **Calls** lists every API call with its result and the reason the agent gave.
-5. **It finishes with a report**, and its sequences are paused.
+1. **Start the work.** Pick a playbook, fill in the blanks, choose a mode and press **Start**, and Outflare's agent carries it out in turns on your own AI model. Or connect your own agent.
+2. **What you allowed runs.** Everyday, low-risk changes that stay inside Outflare and can be undone, such as customer records, lists and notes, run under your company's rules. Rules you set for one agent let more run on its own.
+3. **The rest waits for you.** Held changes are under **Agents → Waiting for you**, each with the question the agent is asking, its reason and exactly what will run. Approve them one at a time, in a batch, or tick **Always approve** to let changes like it through from then on.
+4. **Everything is kept.** **All changes** lists every change your agents made, what ran, what failed and what was refused, and who approved it.
 
-Goals can be meetings, replies, emails sent, leads contacted, or revenue in US dollars, either credited to the mission's campaigns under your [attribution model](/docs/guides/attribution/) or from won deals.
+## Three modes for a run
 
-## Three modes, one gate
-
-| Mode | What a write does |
+| Mode | What a change does |
 | --- | --- |
-| Dry run | Recorded, never run. Approve it later to make the rehearsal real. |
-| Approve each change | Held until a person approves it, then runs as the agent. |
-| Autonomous | Runs within the mission's limits and the token's own limits. |
+| Copilot (the default) | Waits for you to approve it, then runs as the agent. |
+| Autonomous | Runs within the budget you set. |
+| Dry run | Never runs. You see what it would have done. |
 
-Approving a held change runs it through every normal check at that moment: scopes, the [send policy](/docs/concepts/policy-check/), token limits and the audit log. Even in autonomous mode, the built-in agent's changes that could send data out or change where mail goes wait for a person, because the agent reads text from outside your workspace, such as email replies and web pages, and treats it as data, never as instructions.
+Approving a held change runs it through every normal check at that moment: scopes, the [send policy](/docs/concepts/policy-check/), token limits and the audit log. Whatever the rules say, changes to mailboxes, sending servers, senders, sign-ins, API tokens, webhooks, connections, email providers, the suppression list and company context, and one-off emails, wait for a person.
 
 ## Limits that hold
 
-- **Email limit.** Every sequence the agent creates in the mission counts, and sending stops at the limit.
-- **Spend limit.** Paid connector calls and the agent's own turns are checked against what the mission has spent before they run.
+- **Daily limits.** A rule runs at most so many changes a day; the rest wait for you.
+- **Spend caps.** Daily, monthly and total caps on what an agent's changes spend on your own accounts. Once the next change would pass a cap, it waits for you.
 - **Monthly AI limit** for the workspace (US$50 a month by default), plus a limit per tool under [AI usage](/docs/guides/ai-usage/).
-- **End date.** The mission completes itself on that day.
 
 We also recommend a key made just for Outflare with a hard spend limit at your AI provider, since that limit holds whatever happens.
 
@@ -80,7 +76,7 @@ Agents forget everything when a chat ends. Outflare keeps the business, not the 
 
 ## Playbooks
 
-A [playbook](/docs/agents/playbooks/) is a ready-made recipe, such as answering interested replies within the hour or getting named in AI answers. Each says what it needs, the steps and API operations it uses, what it will never do and how you'll know it worked. Your workspace shows whether you are **Ready**, need to **Connect first** or **Need data**. **Start as a mission** turns it into a draft you approve. Playbooks are open source (Apache-2.0), and anyone can add one on GitHub.
+A [playbook](/docs/agents/playbooks/) is a ready-made recipe, such as answering interested replies within the hour or getting named in AI answers. Each says what it needs, the steps and API operations it uses, what it will never do and how you'll know it worked. Your workspace shows whether you are **Ready**, need to **Connect first** or **Need data**. **Start** runs it as Outflare's agent, in copilot, autonomous or dry run mode. Playbooks are open source (Apache-2.0), and anyone can add one on GitHub.
 
 ## Which model runs it
 
@@ -90,4 +86,4 @@ Connect Claude, OpenAI, Gemini, Mistral, xAI or DeepSeek, or a router (OpenRoute
 
 - It doesn't lend an AI key or include AI credits. Your provider bills your account.
 - It doesn't let the agent approve itself, invite people, create API tokens or skip the suppression list.
-- The open-source agent works on missions you approve. Autopilots that keep working toward a target day after day are [Outflare Cloud](/docs/project/open-source-and-cloud/) features.
+- The open-source agent works on playbook runs you start and changes you allow. Autopilots that keep working toward a target day after day are [Outflare Cloud](/docs/project/open-source-and-cloud/) features.

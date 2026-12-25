@@ -1,6 +1,6 @@
 ---
 title: Reply inbox
-description: One inbox for replies across every connected mailbox and sequencer, labelled by what they mean, with tags, saved views, stop on reply, opt-outs and bounce reports handled for you.
+description: One inbox for replies across every mailbox and sequencer, labelled by meaning, with tags, saved views, stop on reply, opt-outs and bounces handled.
 sidebar:
   order: 8
 ---

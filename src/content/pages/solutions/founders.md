@@ -1,6 +1,6 @@
 ---
 title: "Run your company with AI agents: Outflare for founders"
-description: "For founders of online businesses: all your data in one place, AI agents do the work, you approve. Starts with outreach, SEO, analytics and lifecycle email, on your own AI key."
+description: "For founders of online businesses: all your data in one place, AI agents do the work, you approve. Outreach, SEO, analytics and email on your own AI key."
 h1: "Run your company with AI agents that ask first."
 label: Founders
 lede: "Outflare is the operating system for an online business. It puts your company's data in one open-source workspace, starting with analytics, SEO, cold email, customer records and lifecycle email, and lets AI agents work across all of it toward a goal you set, inside limits you approve. Money, people and goals are coming next."
@@ -13,8 +13,8 @@ points:
 docs:
   - label: Get started
     href: /docs/guides/getting-started/
-  - label: Missions
-    href: /docs/agents/missions/
+  - label: Agent actions
+    href: /docs/agents/actions/
   - label: Playbooks
     href: /docs/agents/playbooks/
   - label: Connect your AI
@@ -23,15 +23,15 @@ docs:
     href: /docs/agents/ai-models/
 faqs:
   - q: "Can one person run all their marketing with Outflare?"
-    a: "That's what missions are for. You type a goal, your own AI model drafts the steps, limits and the tools it needs, and nothing runs until you approve. The agent then works across Outflare's modules (outreach, SEO, analytics, lifecycle email) and asks you only where its mode or limits say it must."
+    a: "That's what playbooks are for. Pick one, such as answering interested replies within the hour, and Outflare's agent carries it out on your own AI model across Outflare's modules (outreach, SEO, analytics, lifecycle email). In copilot mode every change waits for you; in autonomous mode it works within the budget you set."
   - q: "Do I need my own AI key?"
     a: "Yes. Outflare has no AI of its own and never pays for yours. Connect your own Claude, OpenAI, Gemini, Mistral, xAI, DeepSeek or router key, and you pay your provider directly. Reports, tracking and connections work without one; anything that needs AI waits until you add it."
   - q: "How much does Outflare cost for a solo founder?"
     a: "Self-hosting is free under AGPL-3.0, and Outflare Cloud at app.outflare.ai is free during early access. The tools you connect (your AI provider, mailboxes, data providers) bill you directly."
   - q: "Will the agent send emails or spend money without asking?"
-    a: "Only if you let it. Each mission runs in dry run, approve each change, or autonomous mode, with its own email and spend limits, and every email passes the policy check that blocks suppressed recipients and enforces send limits. A connected AI app can't approve its own missions."
+    a: "Only if you let it. Sending and spending wait for you unless a rule you set lets them run, each agent can have daily limits and spend caps, and every email passes the policy check that blocks suppressed recipients and enforces send limits. A connected AI app can't approve its own changes."
   - q: "Can I use Claude or ChatGPT instead of Outflare's own agent?"
-    a: "Yes. Connect Claude, ChatGPT, Cursor or another MCP app to https://app.outflare.ai/mcp, approve it, and ask in plain words. It makes changes only inside a mission you approved unless you turn that off."
+    a: "Yes. Connect Claude, ChatGPT, Cursor or another MCP app to https://app.outflare.ai/mcp, approve it, and ask in plain words. Each change it makes waits for your approval unless you turn that off."
 related:
   - /product/agents/
   - /product/mcp/
@@ -39,7 +39,7 @@ related:
   - /product/seo/
   - /solutions/claude/
   - /best/ai-marketing-agents/
-updated: 2026-11-09
+updated: 2026-12-04
 order: 10
 ---
 
@@ -58,19 +58,19 @@ Outflare puts those jobs in one workspace with one API, so an agent can read you
 3. **Pick what to do first**: find and email new customers, grow search traffic, see what's working, or nurture existing customers.
 4. **Connect your website**: one script line for visits and sign-ups, and every DNS record the brand needs in one list.
 5. **Connect what your goal needs**, such as Search Console and Google Analytics for search, or your CRM and lead data for outreach.
-6. **Start your first mission.** A first goal is already written for what you picked; edit it and approve the plan.
+6. **Run your first playbook.** Pick one for what you chose, choose a mode and press **Start**. In copilot mode every change waits for you.
 
 ## How the agent works for you
 
-A [mission](/docs/agents/missions/) is a goal the agent works toward. Your AI model drafts it from a summary of your workspace (lead lists, email addresses and credentials are never sent): the steps, instructions, email and spend limits, an end date, the connectors it needs and its questions.
+Start a [playbook](/docs/agents/playbooks/) and Outflare's agent carries it out in turns on your own AI model. Every change it makes is an [agent action](/docs/agents/actions/), and the mode you pick says how much it may do on its own:
 
 | Mode | What a change does |
 | --- | --- |
-| Dry run | Recorded, never run |
-| Approve each change | Waits for you to approve, then runs |
-| Autonomous | Runs within the mission's limits |
+| Copilot (the default) | Waits for you to approve, then runs |
+| Autonomous | Runs within the budget you set |
+| Dry run | Never runs; you see what it would have done |
 
-Even in autonomous mode, changes that could send data out or change where mail goes, such as email replies, mailboxes, webhooks and connectors, wait for you. The mission page has a **Needs you** box with its plan, questions and held changes, and **Calls** lists every API call it made and why.
+Even in autonomous mode, changes to mailboxes, sign-ins, API tokens, webhooks, connections and the suppression list wait for you. **Agents → Waiting for you** shows each held change with the question the agent is asking and its reason, and **All changes** lists everything it did.
 
 ## What it can work on
 
@@ -79,7 +79,7 @@ Even in autonomous mode, changes that could send data out or change where mail g
 - **Knowing what works**: [website analytics](/product/analytics/), [product analytics](/product/product-analytics/) and [cost per meeting](/product/outcomes/).
 - **Customers**: [customer records](/product/customer-data/), [lifecycle email](/product/lifecycle-email/) and [journeys](/product/journeys/).
 
-[Playbooks](/docs/agents/playbooks/) are ready-made recipes, such as welcoming new sign-ups or answering interested replies within the hour. Each says what it needs, what it will never do and how you'll know it worked, and starts as a mission you approve.
+[Playbooks](/docs/agents/playbooks/) are ready-made recipes, such as welcoming new sign-ups or answering interested replies within the hour. Each says what it needs, what it will never do and how you'll know it worked, and runs in the mode you choose.
 
 ## Or run it from the AI app you already use
 
